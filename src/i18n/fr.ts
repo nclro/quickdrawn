@@ -34,6 +34,38 @@ export const fr = {
     cropSize: (width: number, height: number) => `Cadre : ${width} × ${height} px`,
     help: 'Glissez les bords ou les coins du cadre pour ne garder que le mur, ou son intérieur pour le déplacer. Molette : zoom. Pour déplacer la vue, glissez hors du cadre, avec le bouton du milieu, ou en tenant Espace.',
   },
+  steps: {
+    label: 'Étapes',
+    framing: 'Recadrage',
+    detection: 'Détection',
+  },
+  detection: {
+    kindButtons: 'Genre des points',
+    quickdraw: 'Dégaine',
+    anchor: 'Relais',
+    sensitivity: 'Sensibilité',
+    fitToWindow: 'Voir tout le cadre',
+    noExamples: "Pas encore d'exemple",
+    searching: 'Recherche des semblables…',
+    searchingShare: (share: string) => `Recherche des semblables… ${share}`,
+    searchFailed: (message: string) => `La recherche a échoué : ${message}`,
+    counts: (quickdraws: number, anchors: number, doubtful: number) =>
+      `${quickdraws} ${quickdraws >= 2 ? 'dégaines' : 'dégaine'}, ${anchors} relais, dont ${doubtful} douteux`,
+    menu: 'Que faire de ce cadre ?',
+    addPoint: { quickdraw: 'Ajouter cette dégaine', anchor: 'Ajouter ce relais' },
+    addExample: 'Ajouter et chercher les semblables',
+    validate: 'Valider',
+    validateDoubtful: {
+      quickdraw: (count: number) => `Valider les ${count} dégaines douteuses`,
+      anchor: (count: number) => `Valider les ${count} relais douteux`,
+    },
+    makeDoubtful: 'Rendre douteux',
+    remove: 'Retirer',
+    putBack: 'Remettre',
+    removeExample: "Retirer l'exemple",
+    cancel: 'Annuler',
+    help: "Maj + glisser : entourer un relais ou une dégaine. Clic sur un cadre : ce qu'on peut en faire. En orange, les points gardés de justesse. Glisser : déplacer le plan ; molette : zoom.",
+  },
   failures: {
     unknownFormat: "Ce fichier n'est ni une image ni un PDF.",
     unsupportedFormat: (format: string) =>

@@ -18,12 +18,54 @@ export interface Rectangle {
   height: number;
 }
 
+/** A rectangle given by its centre and its size, in pixels. */
+export interface CentredBox {
+  centre: Point;
+  size: Size;
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
 export function degreesToRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
+}
+
+export function rectangleAround({ centre, size }: CentredBox): Rectangle {
+  return { left: centre.x - size.width / 2, top: centre.y - size.height / 2, width: size.width, height: size.height };
+}
+
+export function centredBox({ left, top, width, height }: Rectangle): CentredBox {
+  return { centre: { x: left + width / 2, y: top + height / 2 }, size: { width, height } };
+}
+
+export function rectangleFromCorners(corner: Point, oppositeCorner: Point): Rectangle {
+  return {
+    left: Math.min(corner.x, oppositeCorner.x),
+    top: Math.min(corner.y, oppositeCorner.y),
+    width: Math.abs(oppositeCorner.x - corner.x),
+    height: Math.abs(oppositeCorner.y - corner.y),
+  };
+}
+
+/** Whether a point is inside a rectangle, or on its edges. */
+export function rectangleContains(rectangle: Rectangle, point: Point): boolean {
+  return (
+    point.x >= rectangle.left &&
+    point.x <= rectangle.left + rectangle.width &&
+    point.y >= rectangle.top &&
+    point.y <= rectangle.top + rectangle.height
+  );
+}
+
+/** The part of a rectangle inside the bounds: of no width or no height when they do not meet. */
+export function rectangleCutTo(rectangle: Rectangle, bounds: Rectangle): Rectangle {
+  const left = Math.max(rectangle.left, bounds.left);
+  const top = Math.max(rectangle.top, bounds.top);
+  const right = Math.min(rectangle.left + rectangle.width, bounds.left + bounds.width);
+  const bottom = Math.min(rectangle.top + rectangle.height, bounds.top + bounds.height);
+  return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
 export function sameRectangle(first: Rectangle, second: Rectangle): boolean {

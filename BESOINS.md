@@ -168,6 +168,8 @@ le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le 0
 
 ## Les étapes
 
+**À chaque étape, on peut annuler ses actions et les rétablir** (demandé le 04/12/2026).
+
 ### 1. Ouverture du fichier
 
 - Les navigateurs lisent seuls le JPEG, le PNG, le WebP, l'AVIF, le GIF et le BMP. Le PDF se lit
@@ -203,22 +205,41 @@ le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le 0
 
 ### 3. Réglage de la détection par l'exemple
 
-- On clique sur quelques dégaines et un relais comme exemples ; l'outil cherche dans l'image tout ce
+- On entoure quelques dégaines et un relais comme exemples ; l'outil cherche dans l'image tout ce
   qui leur ressemble. Rien n'est écrit en dur sur l'allure d'une dégaine : la même méthode sert pour
   les plans d'autres fabricants et pour les photos.
+- **Les gestes** (décidés le 04/12/2026) : on choisit Relais ou Dégaine avec deux boutons, dans
+  cet ordre, bien distincts selon qu'ils sont choisis ou non ; Relais est choisi au départ. Glisser
+  déplace le plan ; Maj + glisser entoure un relais ou une dégaine. Un menu demande alors s'il faut
+  l'ajouter seul (un point validé, sans recherche), ou l'ajouter et chercher les semblables (un
+  exemple). Un clic sur un point ou un exemple ouvre le même genre de menu, avec ce qu'on peut en
+  faire ; pas de clic droit. Seuls les points et les exemples du genre choisi répondent aux clics :
+  en mode Dégaine, on ne touche pas aux relais, et inversement. Les étapes se suivent dans des
+  onglets (« Recadrage · Détection ») : revenir à la détection retrouve les points tels qu'on les a
+  laissés, sans refaire la recherche si le cadre n'a pas changé. L'aide ne redit pas ce que les
+  menus montrent.
 - **La sensibilité est utile** : un curseur décide à partir de quelle ressemblance on garde un point.
-  Le rechargement en direct est possible. Le calcul long (comparer chaque endroit de l'image aux
-  exemples) se fait une seule fois, en arrière-plan. Bouger le curseur ne fait que changer le seuil :
-  le résultat est immédiat.
-- Contre-exemples : cliquer sur une fausse détection (bord de panneau, prise sombre, corde) pour dire
-  « ce n'est pas une dégaine ». QuickDrawn écarte ce point, et tous ceux qui ressemblent davantage au
-  contre-exemple qu'aux vrais exemples (validé le 04/12/2026).
+  Chaque genre a la sienne (décidé le 04/12/2026) : le curseur, unique, règle celle du genre choisi,
+  et la molette le fait avancer d'un cran. Le rechargement en direct est possible. Le calcul long
+  (comparer chaque endroit de l'image aux exemples) se fait une seule fois, en arrière-plan. Bouger
+  le curseur ne fait que changer le seuil : le résultat est immédiat.
+- **Décider point par point** (décidé le 04/12/2026) : le menu d'un point douteux propose de le
+  valider, ou de valider d'un coup tous les points douteux de son genre (« Valider les 7 dégaines
+  douteuses ») ; celui d'un point sûr propose de le rendre douteux ; tous deux proposent de le
+  retirer (bord de panneau, prise sombre, corde), et lui seul. Un point trouvé puis retiré reste affiché en gris
+  barré, et son menu propose de le remettre ; un point ajouté seul puis retiré disparaît. Le menu
+  d'un exemple propose de le retirer. QuickDrawn garde ces décisions après une nouvelle recherche ; un point
+  validé ou rendu douteux reste affiché quelle que soit la sensibilité, et aucun point d'un autre
+  genre n'est trouvé à sa place : un relais validé écarte toute dégaine qui touche son cadre, car
+  certains relais sont faits de deux dégaines, et inversement. Les
+  contre-exemples prévus d'abord, qui retiraient aussi tous les points semblables, sont abandonnés :
+  un clic qui retire plusieurs points à la fois surprend.
 - Afficher le nombre de points trouvés, mis à jour en direct (« 207 dégaines, 27 relais »), et les
   points douteux d'une autre couleur (orange) : ceux dont la ressemblance est proche du seuil réglé
   par le curseur. Ce sont eux qu'il faut regarder de près (validé le 04/12/2026).
 - Réutiliser les réglages d'un autre projet : un bouton « reprendre les réglages d'un autre projet »
   propose les projets enregistrés dans le navigateur ; QuickDrawn reprend leurs exemples (petites
-  images découpées autour des points cliqués), contre-exemples et sensibilité, et lance la détection.
+  images découpées autour des points entourés) et sensibilité, et lance la détection.
   Utile pour une nouvelle image du même mur ou d'un mur de la même salle ; ne marche bien qu'entre
   images qui se ressemblent (validé le 04/12/2026).
 - **Plus tard, si ce n'est pas trop complexe** : lire des lignes déjà dessinées sur un plan, comme
@@ -236,6 +257,10 @@ Automatique, puis vérifié par les corrections manuelles :
    et une déviation (comme la 24b) ;
 4. numéroter les lignes selon le réglage (sens, premier numéro) ;
 5. placer les disques sous la dégaine la plus basse de chaque ligne, écartés s'ils se touchent.
+
+À faire au début de cette étape (décidé le 04/12/2026) : les relais sont alignés en haut du mur et
+les dégaines forment des colonnes. On s'en servira pour garder un point douteux aligné avec
+d'autres, et pour reclasser en relais un point trouvé en haut d'une colonne.
 
 C'est ce qui est fait à la main aujourd'hui dans `_existant/plan-reglages.json`.
 

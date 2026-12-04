@@ -3,13 +3,16 @@ import { degreesToRadians, type Rectangle, type Size } from '../geometry';
 import {
   cropPartAt,
   croppableArea,
+  fromUprightBox,
   initialFraming,
+  isInCrop,
   keepAll,
   MAX_STRAIGHTENING,
   MIN_CROP_SIDE,
   moveCrop,
   resizeCrop,
   straighten,
+  toUprightBox,
   turnQuarter,
   uprightBounds,
 } from './framing';
@@ -20,6 +23,29 @@ const LEFT_QUARTER = { left: -200, top: -100, width: 100, height: 200 };
 describe('framing', () => {
   it('starts with the whole image, measured from its centre', () => {
     expect(initialFraming(IMAGE).crop).toEqual({ left: -200, top: -100, width: 400, height: 200 });
+  });
+
+  it('measures the image turned upside down exactly, to the pixel', () => {
+    const image = { width: 1700, height: 1203 };
+    const upsideDown = turnQuarter(turnQuarter(initialFraming(image), 1), 1);
+    expect(keepAll(upsideDown, image).crop).toEqual({ left: -850, top: -601.5, width: 1700, height: 1203 });
+  });
+
+  it('turns a box with the image, its size by quarter turns only, and back', () => {
+    const framing = straighten(turnQuarter(initialFraming(IMAGE), 1), 3, IMAGE);
+    const box = { centre: { x: 120, y: 40 }, size: { width: 10, height: 26 } };
+    const upright = toUprightBox(box, framing, IMAGE);
+    expect(upright).toMatchObject({ width: 26, height: 10 });
+    const back = fromUprightBox(upright, framing, IMAGE);
+    expect(back.size).toEqual(box.size);
+    expect(back.centre.x).toBeCloseTo(box.centre.x);
+    expect(back.centre.y).toBeCloseTo(box.centre.y);
+  });
+
+  it('tells which points of the image the crop keeps', () => {
+    const framing = { ...initialFraming(IMAGE), crop: LEFT_QUARTER };
+    expect(isInCrop({ x: 50, y: 150 }, framing, IMAGE)).toBe(true);
+    expect(isInCrop({ x: 150, y: 150 }, framing, IMAGE)).toBe(false);
   });
 
   it('measures the turned image', () => {

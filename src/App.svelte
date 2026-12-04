@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { BackgroundDetection } from './engine/detection/backgroundDetection';
+  import { initialDetectionSettings, type DetectionSettings } from './engine/detection/detection';
   import { initialFraming, type Framing } from './engine/framing/framing';
   import { openFile } from './engine/open/openFile';
   import type { PdfFile } from './engine/open/pdf';
@@ -6,13 +8,29 @@
   import { languageName, languages, translation } from './i18n/translation.svelte';
   import OpenFilePanel from './ui/OpenFilePanel.svelte';
   import PdfPagePicker from './ui/PdfPagePicker.svelte';
+  import DetectionEditor from './ui/DetectionEditor.svelte';
   import FramingEditor from './ui/FramingEditor.svelte';
 
-  /** What the main area shows: the choice of a file, the pages of a PDF, or the framing of the wall image. */
+  /** The steps of the work on a wall image, in their order. */
+  const STEPS = ['framing', 'detection'] as const;
+  type Step = (typeof STEPS)[number];
+  /**
+   * What the steps share, made once for the project: the wall image decoded, and the search that
+   * keeps what it has compared, so that coming back to a step does not do it again.
+   */
+  type ProjectTools = { picture: Promise<ImageBitmap>; backgroundDetection: BackgroundDetection };
+  /** What the main area shows: the choice of a file, the pages of a PDF, or a step of the work on the wall image. */
   type Screen =
     | { name: 'openFile' }
     | { name: 'pdfPages'; pdf: PdfFile }
-    | { name: 'framing'; wallImage: WallImage; framing: Framing };
+    | {
+        name: 'project';
+        step: Step;
+        wallImage: WallImage;
+        tools: ProjectTools;
+        framing: Framing;
+        detection: DetectionSettings;
+      };
   type Failure = OpenFileFailure | { reason: 'unexpected'; message: string };
   type Task = 'opening' | 'extracting';
 
@@ -45,7 +63,7 @@
   function openChosenFile(file: File) {
     run('opening', async () => {
       const opened = await openFile(file);
-      return opened.kind === 'image' ? framingScreen(opened.wallImage) : { name: 'pdfPages', pdf: opened.pdf };
+      return opened.kind === 'image' ? projectScreen(opened.wallImage) : { name: 'pdfPages', pdf: opened.pdf };
     });
   }
 
@@ -54,20 +72,44 @@
     run('extracting', async () => {
       const wallImage = await takeImage();
       pdf.close();
-      return framingScreen(wallImage);
+      return projectScreen(wallImage);
     });
   }
 
-  function framingScreen(wallImage: WallImage): Screen {
-    return { name: 'framing', wallImage, framing: initialFraming(wallImage) };
+  function projectScreen(wallImage: WallImage): Screen {
+    return {
+      name: 'project',
+      step: 'framing',
+      wallImage,
+      tools: projectTools(wallImage),
+      framing: initialFraming(wallImage),
+      detection: initialDetectionSettings(),
+    };
   }
 
-  /** The pages are taken off the screen first, so that they stop asking the PDF for thumbnails. */
+  /** The previous screen is taken off first, so that it stops using what is then closed. */
   function startAgain() {
     const previousScreen = screen;
     failure = null;
     screen = { name: 'openFile' };
     if (previousScreen.name === 'pdfPages') previousScreen.pdf.close();
+    if (previousScreen.name === 'project') closeTools(previousScreen.tools);
+  }
+
+  function projectTools(wallImage: WallImage): ProjectTools {
+    const picture = createImageBitmap(wallImage.blob);
+    // Reported here, once: each step shows the image, and would report it again whenever shown.
+    picture.catch(showFailure);
+    return { picture, backgroundDetection: new BackgroundDetection() };
+  }
+
+  function closeTools({ picture, backgroundDetection }: ProjectTools) {
+    backgroundDetection.close();
+    // An image that could not be decoded has nothing to close, and was reported when it failed.
+    picture.then(
+      (bitmap) => bitmap.close(),
+      () => undefined,
+    );
   }
 
   /** Firefox would open a file dropped beside the drop zone in place of QuickDrawn, losing the work. */
@@ -140,7 +182,31 @@
         onWholePage={(pageNumber) => takeFromPdf(pdf, () => pdf.drawPage(pageNumber))}
       />
     {:else}
-      <FramingEditor wallImage={screen.wallImage} bind:framing={screen.framing} onFailure={showFailure} />
+      {@const project = screen}
+      <div class="project">
+        <nav class="steps" aria-label={translation.texts.steps.label}>
+          {#each STEPS as step (step)}
+            <button aria-current={project.step === step ? 'step' : undefined} onclick={() => (project.step = step)}>
+              {translation.texts.steps[step]}
+            </button>
+          {/each}
+        </nav>
+        {#if project.step === 'framing'}
+          <FramingEditor
+            wallImage={project.wallImage}
+            picture={project.tools.picture}
+            bind:framing={project.framing}
+          />
+        {:else}
+          <DetectionEditor
+            wallImage={project.wallImage}
+            picture={project.tools.picture}
+            framing={project.framing}
+            backgroundDetection={project.tools.backgroundDetection}
+            bind:settings={project.detection}
+          />
+        {/if}
+      </div>
     {/if}
   </div>
 </main>
@@ -190,5 +256,32 @@
   /* Only there to make the screen inert: it must not change the layout. */
   .screen {
     display: contents;
+  }
+
+  .project {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .steps {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .steps button {
+    padding: 0.4rem 1rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .steps button[aria-current='step'] {
+    border-bottom-color: #1e88e5;
+    font-weight: bold;
   }
 </style>

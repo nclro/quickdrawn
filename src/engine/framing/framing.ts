@@ -1,4 +1,15 @@
-import { clamp, degreesToRadians, sameRectangle, type Point, type Rectangle, type Size } from '../geometry';
+import {
+  centredBox,
+  clamp,
+  degreesToRadians,
+  rectangleAround,
+  rectangleContains,
+  sameRectangle,
+  type CentredBox,
+  type Point,
+  type Rectangle,
+  type Size,
+} from '../geometry';
 
 /**
  * How the wall image is turned and cut. The image itself is never changed: the framing is a
@@ -37,6 +48,42 @@ export function sameFraming(first: Framing, second: Framing): boolean {
     first.straightening === second.straightening &&
     sameRectangle(first.crop, second.crop)
   );
+}
+
+/** A point of the image as opened (from its top left corner), in the upright image (from its centre). */
+export function toUpright(point: Point, framing: Framing, image: Size): Point {
+  return turnPoint({ x: point.x - image.width / 2, y: point.y - image.height / 2 }, rotationDegrees(framing));
+}
+
+/** A point of the upright image (from its centre), in the image as opened (from its top left corner). */
+export function fromUpright(point: Point, framing: Framing, image: Size): Point {
+  const turnedBack = turnPoint(point, -rotationDegrees(framing));
+  return { x: turnedBack.x + image.width / 2, y: turnedBack.y + image.height / 2 };
+}
+
+/**
+ * A size measured along the sides of the image as opened, measured along the sides of the upright
+ * image, or the other way round: an odd number of quarter turns swaps them. The straightening, a
+ * few degrees, is too small to matter.
+ */
+export function turnSize(size: Size, framing: Framing): Size {
+  return framing.quarterTurns % 2 === 0 ? size : { width: size.height, height: size.width };
+}
+
+/** A box of the image as opened, in the upright image: its centre follows the whole turn, its size only the quarter turns. */
+export function toUprightBox({ centre, size }: CentredBox, framing: Framing, image: Size): Rectangle {
+  return rectangleAround({ centre: toUpright(centre, framing, image), size: turnSize(size, framing) });
+}
+
+/** A rectangle of the upright image, as a box of the image as opened. */
+export function fromUprightBox(rectangle: Rectangle, framing: Framing, image: Size): CentredBox {
+  const { centre, size } = centredBox(rectangle);
+  return { centre: fromUpright(centre, framing, image), size: turnSize(size, framing) };
+}
+
+/** Whether a point of the image as opened is kept by the crop. */
+export function isInCrop(point: Point, framing: Framing, image: Size): boolean {
+  return rectangleContains(framing.crop, toUpright(point, framing, image));
 }
 
 /** The rectangle that holds the turned image, from its centre. */
@@ -165,10 +212,38 @@ function cutSpan(start: number, end: number, min: number, max: number): [number,
   return [widenedStart, widenedStart + MIN_CROP_SIDE];
 }
 
+/** With y going down, a positive turn is clockwise, as on the canvas. */
+function turnPoint(point: Point, degrees: number): Point {
+  const { cos, sin } = cosAndSin(degrees);
+  return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos };
+}
+
 /** The cosine and sine of a turn, without their sign: a turn either way takes up the same room. */
 function absoluteCosAndSin(degrees: number): { cos: number; sin: number } {
+  const { cos, sin } = cosAndSin(degrees);
+  return { cos: Math.abs(cos), sin: Math.abs(sin) };
+}
+
+/** The cosine and sine of no turn, then of one, two and three quarter turns clockwise. */
+const QUARTER_TURNS = [
+  { cos: 1, sin: 0 },
+  { cos: 0, sin: 1 },
+  { cos: -1, sin: 0 },
+  { cos: 0, sin: -1 },
+];
+const QUARTER_TURN_DEGREES = 90;
+
+/**
+ * The cosine and sine of a turn, exact for whole quarter turns: computed, the sine of a half turn
+ * is not quite 0, and the image upside down would then lose a row of pixels where it is cut.
+ */
+function cosAndSin(degrees: number): { cos: number; sin: number } {
+  if (degrees % QUARTER_TURN_DEGREES === 0) {
+    const quarterTurns = degrees / QUARTER_TURN_DEGREES;
+    return QUARTER_TURNS[((quarterTurns % QUARTER_TURNS.length) + QUARTER_TURNS.length) % QUARTER_TURNS.length]!;
+  }
   const radians = degreesToRadians(degrees);
-  return { cos: Math.abs(Math.cos(radians)), sin: Math.abs(Math.sin(radians)) };
+  return { cos: Math.cos(radians), sin: Math.sin(radians) };
 }
 
 function centredRectangle(width: number, height: number): Rectangle {

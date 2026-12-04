@@ -8,6 +8,9 @@ export interface View {
   offsetY: number;
 }
 
+/** The view before it is fitted to the size of the window, once known. */
+export const INITIAL_VIEW: View = { scale: 1, offsetX: 0, offsetY: 0 };
+
 /** Zoom limits, in screen pixels per image pixel. */
 const MIN_SCALE = 0.01;
 const MAX_SCALE = 8;
@@ -16,7 +19,7 @@ const FIT_MARGIN = 24;
 /** Zoom factor for one notch of a mouse wheel. */
 const ZOOM_PER_NOTCH = 1.15;
 /** What one notch of a mouse wheel scrolls, in pixels; a touchpad sends small parts of it. */
-const PIXELS_PER_NOTCH = 100;
+export const PIXELS_PER_NOTCH = 100;
 /** Firefox counts a notch as 3 lines. */
 const LINES_PER_NOTCH = 3;
 /** The units of a wheel event (WheelEvent.deltaMode), other than pixels. */
@@ -62,9 +65,14 @@ export function zoomAt(view: View, screenPoint: Point, factor: number): View {
  * sends a few large turns, a touchpad many small ones. Turning the wheel down zooms out.
  */
 export function wheelZoomFactor(deltaY: number, deltaMode: number, pageHeight: number): number {
+  return ZOOM_PER_NOTCH ** (-wheelPixels(deltaY, deltaMode, pageHeight) / PIXELS_PER_NOTCH);
+}
+
+/** How far a turn of the wheel scrolls, in pixels, whatever the unit of the event. */
+export function wheelPixels(deltaY: number, deltaMode: number, pageHeight: number): number {
   const pixelsPerUnit =
     deltaMode === DELTA_IN_LINES ? PIXELS_PER_NOTCH / LINES_PER_NOTCH : deltaMode === DELTA_IN_PAGES ? pageHeight : 1;
-  return ZOOM_PER_NOTCH ** (-(deltaY * pixelsPerUnit) / PIXELS_PER_NOTCH);
+  return deltaY * pixelsPerUnit;
 }
 
 export function panBy(view: View, dx: number, dy: number): View {
