@@ -168,7 +168,13 @@ le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le 0
 
 ## Les étapes
 
-**À chaque étape, on peut annuler ses actions et les rétablir** (demandé le 04/12/2026).
+**À chaque étape, on peut annuler ses actions et les rétablir** (demandé le 04/12/2026). Chaque étape a
+son propre historique (décidé le 04/12/2026) : on annule toujours ce qu'on voit, et revenir à une
+étape précédente ne défait rien de la suivante. Ctrl+Z annule, Ctrl+Y ou Ctrl+Maj+Z rétablit, et
+les boutons « Annuler » et « Rétablir » ouvrent la barre d'outils de chaque étape. Un geste continu
+compte pour une seule action : glisser un curseur, lui donner plusieurs crans de molette, tirer un
+bord du cadre. Le zoom, la place de la vue et le genre choisi ne sont pas des actions : ils ne
+s'annulent pas. Chaque étape garde ses 100 dernières actions, tant que l'image reste ouverte.
 
 ### 1. Ouverture du fichier
 

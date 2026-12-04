@@ -15,7 +15,9 @@ Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici com
 | 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », qui attend l'enregistrement des projets (étape 8) |
 | 4 à 8 | à faire |
 
-Reste aussi, pour toutes les étapes : annuler les actions et les rétablir (demandé le 04/12/2026).
+Annuler et rétablir : fait le 04/12/2026 pour le recadrage et la détection, avec un historique par
+étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et les boutons « Annuler » et « Rétablir ») ; les étapes
+suivantes auront chacune le leur.
 
 À la racine :
 
@@ -92,8 +94,8 @@ exemple que tous ses voisins devient un point trouvé.
   largeur. En dessous, les formes fines comme les dégaines se reconnaissent moins bien.
 - **Comparer l'image à un exemple** prend environ une seconde sur le plan d'essai. QuickDrawn garde
   le résultat de chaque comparaison tant que l'image reste ouverte : un exemple ajouté ne demande
-  que la sienne, un exemple retiré presque rien, et revenir à cette étape sans avoir changé le cadre
-  ne refait que le tri, aussitôt. De chaque comparaison, il ne garde que les endroits qui
+  que la sienne, un exemple retiré presque rien, et revenir à cette étape sans avoir changé le cadre,
+  ou annuler une décision, retrouve aussitôt les points de la dernière recherche. De chaque comparaison, il ne garde que les endroits qui
   ressemblent assez à l'exemple (au moins 0,4), les autres ne changeant jamais le résultat : la
   mémoire utilisée reste petite, même sur une grande photo. Changer le cadre refait toutes les
   comparaisons. Sur une grande photo, ajouter ou retirer le plus petit exemple aussi : il fixe

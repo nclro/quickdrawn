@@ -34,6 +34,13 @@ export const fr = {
     cropSize: (width: number, height: number) => `Cadre : ${width} × ${height} px`,
     help: 'Glissez les bords ou les coins du cadre pour ne garder que le mur, ou son intérieur pour le déplacer. Molette : zoom. Pour déplacer la vue, glissez hors du cadre, avec le bouton du milieu, ou en tenant Espace.',
   },
+  undo: {
+    label: 'Annuler et rétablir',
+    undo: 'Annuler',
+    redo: 'Rétablir',
+    undoTitle: 'Annuler la dernière action (Ctrl+Z)',
+    redoTitle: "Rétablir ce qui vient d'être annulé (Ctrl+Y)",
+  },
   steps: {
     label: 'Étapes',
     framing: 'Recadrage',
@@ -63,7 +70,7 @@ export const fr = {
     remove: 'Retirer',
     putBack: 'Remettre',
     removeExample: "Retirer l'exemple",
-    cancel: 'Annuler',
+    close: 'Fermer',
     help: "Maj + glisser : entourer un relais ou une dégaine. Clic sur un cadre : ce qu'on peut en faire. En orange, les points gardés de justesse. Glisser : déplacer le plan ; molette : zoom.",
   },
   failures: {

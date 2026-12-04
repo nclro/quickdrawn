@@ -19,10 +19,12 @@ export const stepWithWheel: Attachment<HTMLInputElement> = (slider) => {
     event.preventDefault();
     pendingPixels += wheelPixels(event.deltaY, event.deltaMode, window.innerHeight);
     if (Math.abs(pendingPixels) < PIXELS_PER_STEP) return;
+    const before = slider.value;
     if (pendingPixels < 0) slider.stepUp();
     else slider.stepDown();
     pendingPixels = 0;
-    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    // At either end, the slider does not move: dragged, it would tell of no change either.
+    if (slider.value !== before) slider.dispatchEvent(new Event('input', { bubbles: true }));
   }
   // Not passive: the page must not scroll as well.
   slider.addEventListener('wheel', handleWheel, { passive: false });

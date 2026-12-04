@@ -24,6 +24,8 @@ export type WorkerReply =
 
 interface RunningSearch {
   id: number;
+  /** What it searches for, to know it again. */
+  key: string;
   onProgress: (done: number, total: number) => void;
   resolve: (points: DetectedPoint[] | null) => void;
   reject: (error: Error) => void;
@@ -40,14 +42,19 @@ export class BackgroundDetection {
   #blob: Blob | null = null;
   #lastSearchId = 0;
   #running: RunningSearch | null = null;
+  /** What the last search to end found, and what it searched for. */
+  #lastFound: { key: string; points: DetectedPoint[] } | null = null;
 
   /** Everything that resembles the examples, most alike first; null when a newer search replaced this one. */
   search(request: DetectionRequest, onProgress: (done: number, total: number) => void): Promise<DetectedPoint[] | null> {
     this.stop();
+    const key = JSON.stringify({ framing: request.framing, examples: request.examples });
+    // Asked again the same, when the step is shown again or an action undone: found already.
+    if (request.blob === this.#blob && key === this.#lastFound?.key) return Promise.resolve(this.#lastFound.points);
     const worker = this.#workerFor(request.blob, request.image);
     const id = ++this.#lastSearchId;
     return new Promise((resolve, reject) => {
-      this.#running = { id, onProgress, resolve, reject };
+      this.#running = { id, key, onProgress, resolve, reject };
       worker.postMessage({ kind: 'search', id, framing: request.framing, examples: request.examples } satisfies WorkerRequest);
     });
   }
@@ -66,6 +73,7 @@ export class BackgroundDetection {
     this.#worker?.terminate();
     this.#worker = null;
     this.#blob = null;
+    this.#lastFound = null;
   }
 
   #workerFor(blob: Blob, image: Size): Worker {
@@ -91,8 +99,12 @@ export class BackgroundDetection {
       return;
     }
     this.#running = null;
-    if (reply.kind === 'found') running.resolve(reply.points);
-    else running.reject(new Error(reply.message));
+    if (reply.kind === 'failed') {
+      running.reject(new Error(reply.message));
+      return;
+    }
+    this.#lastFound = { key: running.key, points: reply.points };
+    running.resolve(reply.points);
   }
 
   /** An error the worker could not report itself: it may be broken, so the next search starts a new one. */

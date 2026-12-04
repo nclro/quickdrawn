@@ -18,6 +18,8 @@
   import type { WallImage } from '../engine/open/wallImage';
   import { translation } from '../i18n/translation.svelte';
   import Slider from './Slider.svelte';
+  import UndoButtons from './UndoButtons.svelte';
+  import type { UndoHistory } from './undoHistory.svelte';
   import { INITIAL_VIEW, rectangleToScreen, toImage, type View } from './viewTransform';
   import WallView from './WallView.svelte';
   import { sourceText } from './wallImageText';
@@ -26,7 +28,8 @@
     wallImage,
     picture,
     framing = $bindable(),
-  }: { wallImage: WallImage; picture: Promise<ImageBitmap>; framing: Framing } = $props();
+    history,
+  }: { wallImage: WallImage; picture: Promise<ImageBitmap>; framing: Framing; history: UndoHistory<Framing> } = $props();
 
   /** How close to a side of the frame the pointer grabs it, in screen pixels. */
   const GRAB_DISTANCE = 8;
@@ -56,17 +59,40 @@
 
   const hovered: CropPart = $derived(pointer === null ? 'outside' : partAt(pointer));
 
+  /** The framing now, as a plain value: kept in the history, it must not follow the later changes. */
+  function currentFraming(): Framing {
+    return $state.snapshot(framing);
+  }
+
+  /** A framing that stays the same is no action: undoing it would seem to do nothing. */
+  function change(next: Framing, control?: string) {
+    if (sameFraming(next, framing)) return;
+    history.record(currentFraming, control);
+    framing = next;
+  }
+
+  /**
+   * Undone or redone: a quarter turn shows the whole image again, as the buttons do. A drag of the
+   * frame under way stops, or it would carry on from where it started, and keep that as an action.
+   */
+  function restore(previous: Framing) {
+    const isTurned = previous.quarterTurns !== framing.quarterTurns;
+    drag = null;
+    framing = previous;
+    if (isTurned) wallView.fitToWindow();
+  }
+
   function turn(direction: 1 | -1) {
-    framing = turnQuarter(framing, direction);
+    change(turnQuarter(framing, direction));
     wallView.fitToWindow();
   }
 
-  function setStraightening(degrees: number) {
+  function setStraightening(degrees: number, control?: string) {
     const start =
       lastStraightening !== null && sameFraming(lastStraightening.after, framing) ? lastStraightening.before : framing;
     const straightened = straighten(start, degrees, wallImage);
     lastStraightening = { before: start, after: straightened };
-    framing = straightened;
+    change(straightened, control);
   }
 
   /** The part of the frame at a point of the canvas. */
@@ -90,7 +116,7 @@
   function grabFrame(point: Point): boolean {
     const part = partAt(point);
     if (part === 'outside') return false;
-    drag = { grabbed: part, start: toImage(view, point), startFraming: framing };
+    drag = { grabbed: part, start: toImage(view, point), startFraming: currentFraming() };
     return true;
   }
 
@@ -103,6 +129,14 @@
       drag.grabbed === 'inside'
         ? moveCrop(drag.startFraming, dx, dy, wallImage)
         : resizeCrop(drag.startFraming, drag.grabbed, dx, dy, wallImage);
+  }
+
+  /** A drag of the frame makes one action, kept when it is let go. */
+  function releaseFrame() {
+    if (drag === null) return;
+    const { startFraming } = drag;
+    drag = null;
+    if (!sameFraming(startFraming, framing)) history.record(() => startFraming);
   }
 
   // Made anew whenever the frame moves on the screen: the view paints it at its next frame.
@@ -160,9 +194,10 @@
   {drawOverlay}
   onToolPress={grabFrame}
   onToolDrag={dragFrame}
-  onToolRelease={() => (drag = null)}
+  onToolRelease={releaseFrame}
 >
   {#snippet toolbar()}
+    <UndoButtons {history} current={currentFraming} onRestore={restore} />
     <span class="source">{sourceText(wallImage.source)} — {translation.texts.wallImage.size(wallImage.width, wallImage.height)}</span>
     <button onclick={() => turn(-1)} title={translation.texts.framing.turnLeft} aria-label={translation.texts.framing.turnLeft}>↺</button>
     <button onclick={() => turn(1)} title={translation.texts.framing.turnRight} aria-label={translation.texts.framing.turnRight}>↻</button>
@@ -173,10 +208,10 @@
       step={STRAIGHTENING_STEP}
       value={framing.straightening}
       valueText="{framing.straightening.toFixed(1)}°"
-      onChange={setStraightening}
+      onChange={(degrees) => setStraightening(degrees, 'straightening')}
     />
     <button onclick={() => setStraightening(0)}>{translation.texts.framing.noStraightening}</button>
-    <button onclick={() => (framing = keepAll(framing, wallImage))}>{translation.texts.framing.keepAll}</button>
+    <button onclick={() => change(keepAll(framing, wallImage))}>{translation.texts.framing.keepAll}</button>
     <button onclick={() => wallView.fitToWindow()}>{translation.texts.framing.fitToWindow}</button>
     <span class="crop-size">
       {translation.texts.framing.cropSize(Math.round(framing.crop.width), Math.round(framing.crop.height))}

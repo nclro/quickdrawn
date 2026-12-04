@@ -22,6 +22,8 @@
   import type { WallImage } from '../engine/open/wallImage';
   import { translation } from '../i18n/translation.svelte';
   import Slider from './Slider.svelte';
+  import UndoButtons from './UndoButtons.svelte';
+  import type { UndoHistory } from './undoHistory.svelte';
   import { INITIAL_VIEW, rectangleToScreen, toImage, type View } from './viewTransform';
   import WallView from './WallView.svelte';
 
@@ -31,6 +33,7 @@
     framing,
     settings = $bindable(),
     backgroundDetection,
+    history,
   }: {
     wallImage: WallImage;
     /** The wall image decoded, once for the project. */
@@ -39,6 +42,7 @@
     settings: DetectionSettings;
     /** Kept with the project: coming back to this step finds what it has already compared. */
     backgroundDetection: BackgroundDetection;
+    history: UndoHistory<DetectionSettings>;
   } = $props();
 
   /** The colour of each kind, on the image and on the button that chooses it, where white is written on it. */
@@ -121,7 +125,7 @@
   });
 
   // Searched again whenever the examples kept by the crop or the framing change, and when this step
-  // is shown again, which only sorts again what the detection kept; the sensitivity only chooses
+  // is shown again, which finds at once what the last search found; the sensitivity only chooses
   // among the points found, at once.
   $effect(() => {
     const request = {
@@ -222,8 +226,14 @@
     menu = clickTarget(place);
   }
 
+  /** The settings now, as a plain value: kept in the history, they must not follow the later changes. */
+  function currentSettings(): DetectionSettings {
+    return $state.snapshot(settings);
+  }
+
   /** Does what was chosen in the menu, then closes it. */
   function choose(action: () => void) {
+    history.record(currentSettings);
     action();
     menu = null;
   }
@@ -262,6 +272,7 @@
   }
 
   function setSensitivity(sensitivity: number) {
+    history.record(currentSettings, `sensitivity of ${chosenKind}`);
     settings.sensitivity = { ...settings.sensitivity, [chosenKind]: sensitivity };
   }
 
@@ -349,6 +360,7 @@
   onClick={openMenu}
 >
   {#snippet toolbar()}
+    <UndoButtons {history} current={currentSettings} onRestore={(previous) => (settings = previous)} />
     <div class="kinds" role="group" aria-label={translation.texts.detection.kindButtons}>
       {#each KIND_BUTTONS as kind (kind)}
         <button class="kind" style:--kind-colour={KIND_COLOURS[kind]} aria-pressed={chosenKind === kind} onclick={() => (chosenKind = kind)}>
@@ -407,7 +419,7 @@
           {:else}
             <button {@attach takeFocus} onclick={() => choose(() => removeExample(target.box))}>{texts.removeExample}</button>
           {/if}
-          <button onclick={() => (menu = null)}>{texts.cancel}</button>
+          <button onclick={() => (menu = null)}>{texts.close}</button>
         </div>
       {/key}
     {/if}

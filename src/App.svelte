@@ -10,6 +10,7 @@
   import PdfPagePicker from './ui/PdfPagePicker.svelte';
   import DetectionEditor from './ui/DetectionEditor.svelte';
   import FramingEditor from './ui/FramingEditor.svelte';
+  import { UndoHistory } from './ui/undoHistory.svelte';
 
   /** The steps of the work on a wall image, in their order. */
   const STEPS = ['framing', 'detection'] as const;
@@ -30,6 +31,8 @@
         tools: ProjectTools;
         framing: Framing;
         detection: DetectionSettings;
+        /** One for each step: undoing in a step only undoes what was done in it. */
+        histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings> };
       };
   type Failure = OpenFileFailure | { reason: 'unexpected'; message: string };
   type Task = 'opening' | 'extracting';
@@ -84,6 +87,7 @@
       tools: projectTools(wallImage),
       framing: initialFraming(wallImage),
       detection: initialDetectionSettings(),
+      histories: { framing: new UndoHistory(), detection: new UndoHistory() },
     };
   }
 
@@ -196,6 +200,7 @@
             wallImage={project.wallImage}
             picture={project.tools.picture}
             bind:framing={project.framing}
+            history={project.histories.framing}
           />
         {:else}
           <DetectionEditor
@@ -204,6 +209,7 @@
             framing={project.framing}
             backgroundDetection={project.tools.backgroundDetection}
             bind:settings={project.detection}
+            history={project.histories.detection}
           />
         {/if}
       </div>

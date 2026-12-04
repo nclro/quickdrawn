@@ -35,6 +35,13 @@ export const en: Texts = {
     cropSize: (width, height) => `Frame: ${width} × ${height} px`,
     help: 'Drag the sides or corners of the frame to keep only the wall, or its inside to move it. Mouse wheel: zoom. To move the view, drag outside the frame, with the middle button, or while holding Space.',
   },
+  undo: {
+    label: 'Undo and redo',
+    undo: 'Undo',
+    redo: 'Redo',
+    undoTitle: 'Undo the last action (Ctrl+Z)',
+    redoTitle: 'Redo what was just undone (Ctrl+Y)',
+  },
   steps: {
     label: 'Steps',
     framing: 'Framing',
@@ -64,7 +71,7 @@ export const en: Texts = {
     remove: 'Remove',
     putBack: 'Put back',
     removeExample: 'Remove the example',
-    cancel: 'Cancel',
+    close: 'Close',
     help: 'Shift + drag: draw a box around an anchor or a quickdraw. Click on a box: what can be done with it. In orange, the points kept narrowly. Drag: move the plan; mouse wheel: zoom.',
   },
   failures: {
