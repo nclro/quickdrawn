@@ -10,8 +10,8 @@ Le nom joue sur *quickdraw* (« dégaine » en anglais) et *quick-drawn* (« des
 
 ## Où en est le projet
 
-Démarré le 04/12/2026 pour un club d'escalade. Seul le squelette de l'application est en place :
-une page vide, en français et en anglais. Les besoins sont écrits dans `BESOINS.md`.
+Démarré le 04/12/2026 pour un club d'escalade. La première étape fonctionne : ouvrir une image ou
+un PDF, et y choisir l'image du mur. Les besoins sont écrits dans `BESOINS.md`.
 
 ## Installation
 

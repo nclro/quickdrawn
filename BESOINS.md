@@ -178,12 +178,11 @@ le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le 0
   autre page du même PDF, on ouvre un second projet (validé le 04/12/2026).
 - Quand une page de PDF contient une grande image, comme le plan d'essai du constructeur, on extrait
   cette image telle quelle, à sa pleine résolution (3941 px de large au lieu des 1700 de
-  `plan-salle.png`), sans
-  cadre ni cartouche ; sinon (plan dessiné en traits), on dessine la page. La pleine résolution sert
+  `plan-salle.png`), sans cadre ni cartouche ; sinon (plan dessiné en traits), on dessine la page. La pleine résolution sert
   à la détection ; l'image exportée pour le site est réduite (validé le 04/12/2026).
 - Tout se fait dans le navigateur, sur l'ordinateur : rien n'est envoyé sur internet, ni l'image, ni
-  la liste des voies, ni le projet (validé le 04/12/2026). Un plan de constructeur peut être confidentiel et les
-  photos peuvent montrer des personnes ; QuickDrawn marche sans connexion. Pour reprendre un projet
+  la liste des voies, ni le projet (validé le 04/12/2026). Un plan de constructeur peut être
+  confidentiel et les photos peuvent montrer des personnes ; QuickDrawn marche sans connexion. Pour reprendre un projet
   sur un autre ordinateur (où QuickDrawn est aussi installé), on télécharge son fichier
   `.quickdrawn`.
 - On peut aussi ouvrir un projet QuickDrawn (`.quickdrawn`), pour reprendre son travail, ou un

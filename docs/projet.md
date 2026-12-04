@@ -6,8 +6,12 @@ QuickDrawn et ce qu'on en attend. Les besoins détaillés, les étapes et les ch
 
 ## Où en est le projet
 
-Démarré le 04/12/2026. Le squelette de l'application est en place : une page vide, en français et
-en anglais. Le travail fait pour le site du club est copié ici comme point de départ.
+Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici comme point de départ.
+
+| Étape de `BESOINS.md` | État |
+|---|---|
+| 1. Ouverture du fichier | faite le 04/12/2026 pour les images (JPEG, PNG, WebP, AVIF, GIF, BMP) et les PDF : une vignette par page, et pour chaque page son image en pleine résolution, JPEG 2000 et JBIG2 compris (le logo, les petites images et les masques sont écartés) ou la page entière dessinée à 300 dpi. Restent : le HEIC et le TIFF (un message demande de convertir l'image), l'ouverture d'un projet `.quickdrawn` ou d'un `plan.json` |
+| 2 à 8 | à faire |
 
 À la racine :
 
@@ -17,12 +21,12 @@ en anglais. Le travail fait pour le site du club est copié ici comme point de d
 | `BESOINS.md` | ce que doit faire QuickDrawn : vocabulaire, étapes, choix techniques |
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
-| `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) |
+| `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |
 | `.tool-versions` | la version de Node.js, pour asdf |
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran, `i18n/` contient les textes en français et en anglais |
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers) |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
 | `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
@@ -41,6 +45,7 @@ demande.
 | `npm install` | installe les outils, après avoir récupéré le projet ou changé `package.json` |
 | `npm run dev` | lance QuickDrawn pour travailler : la page se recharge à chaque modification du code |
 | `npm run check` | vérifie le code : types, textes oubliés dans une langue, erreurs Svelte |
+| `npm test` | lance les tests du moteur ; ceux qui portent sur `_exemples/` ne tournent que sur cet ordinateur |
 | `npm run build` | vérifie, puis construit QuickDrawn dans `_dist/` |
 | `npm run preview` | sert la version construite, pour l'essayer telle quelle |
 

@@ -10,8 +10,8 @@ The name plays on *quickdraw* and *quick-drawn*.
 
 ## Status
 
-Started on 4 December 2026 for a climbing club. Only the skeleton of the application is in place:
-an empty page, in French and English. The requirements are written in `BESOINS.md`.
+Started on 4 December 2026 for a climbing club. The first step works: opening an image or a PDF,
+and choosing the image of the wall in it. The requirements are written in `BESOINS.md`.
 
 ## Installation
 
