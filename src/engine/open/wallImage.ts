@@ -1,10 +1,9 @@
-/** The image of the wall chosen by the user: what every later step works on. */
-export interface WallImage {
+import type { Size } from '../geometry';
+
+/** The image of the wall chosen by the user, and its size: what every later step works on. */
+export interface WallImage extends Size {
   /** The image as opened, or as extracted from a PDF: kept unchanged in the project. */
   blob: Blob;
-  /** Size in pixels. */
-  width: number;
-  height: number;
   source: ImageSource;
 }
 

@@ -24,6 +24,16 @@ export const fr = {
     fromPdfPage: (fileName: string, pageNumber: number) => `${fileName}, page ${pageNumber}`,
     size: (width: number, height: number) => `${width} × ${height} px`,
   },
+  framing: {
+    turnLeft: "Tourner d'un quart de tour vers la gauche",
+    turnRight: "Tourner d'un quart de tour vers la droite",
+    straighten: 'Redresser',
+    noStraightening: 'Ne pas redresser',
+    keepAll: 'Tout garder',
+    fitToWindow: "Voir toute l'image",
+    cropSize: (width: number, height: number) => `Cadre : ${width} × ${height} px`,
+    help: 'Glissez les bords ou les coins du cadre pour ne garder que le mur, ou son intérieur pour le déplacer. Molette : zoom. Pour déplacer la vue, glissez hors du cadre, avec le bouton du milieu, ou en tenant Espace.',
+  },
   failures: {
     unknownFormat: "Ce fichier n'est ni une image ni un PDF.",
     unsupportedFormat: (format: string) =>

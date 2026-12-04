@@ -1,14 +1,18 @@
 <script lang="ts">
+  import { initialFraming, type Framing } from './engine/framing/framing';
   import { openFile } from './engine/open/openFile';
   import type { PdfFile } from './engine/open/pdf';
   import { OpenFileError, type OpenFileFailure, type WallImage } from './engine/open/wallImage';
   import { languageName, languages, translation } from './i18n/translation.svelte';
   import OpenFilePanel from './ui/OpenFilePanel.svelte';
   import PdfPagePicker from './ui/PdfPagePicker.svelte';
-  import WallImageView from './ui/WallImageView.svelte';
+  import FramingEditor from './ui/FramingEditor.svelte';
 
-  /** What the main area shows: the choice of a file, the pages of a PDF, or the image of the wall. */
-  type Screen = { name: 'openFile' } | { name: 'pdfPages'; pdf: PdfFile } | { name: 'wallImage'; wallImage: WallImage };
+  /** What the main area shows: the choice of a file, the pages of a PDF, or the framing of the wall image. */
+  type Screen =
+    | { name: 'openFile' }
+    | { name: 'pdfPages'; pdf: PdfFile }
+    | { name: 'framing'; wallImage: WallImage; framing: Framing };
   type Failure = OpenFileFailure | { reason: 'unexpected'; message: string };
   type Task = 'opening' | 'extracting';
 
@@ -41,9 +45,7 @@
   function openChosenFile(file: File) {
     run('opening', async () => {
       const opened = await openFile(file);
-      return opened.kind === 'image'
-        ? { name: 'wallImage', wallImage: opened.wallImage }
-        : { name: 'pdfPages', pdf: opened.pdf };
+      return opened.kind === 'image' ? framingScreen(opened.wallImage) : { name: 'pdfPages', pdf: opened.pdf };
     });
   }
 
@@ -52,8 +54,12 @@
     run('extracting', async () => {
       const wallImage = await takeImage();
       pdf.close();
-      return { name: 'wallImage', wallImage };
+      return framingScreen(wallImage);
     });
+  }
+
+  function framingScreen(wallImage: WallImage): Screen {
+    return { name: 'framing', wallImage, framing: initialFraming(wallImage) };
   }
 
   /** The pages are taken off the screen first, so that they stop asking the PDF for thumbnails. */
@@ -134,7 +140,7 @@
         onWholePage={(pageNumber) => takeFromPdf(pdf, () => pdf.drawPage(pageNumber))}
       />
     {:else}
-      <WallImageView wallImage={screen.wallImage} />
+      <FramingEditor wallImage={screen.wallImage} bind:framing={screen.framing} onFailure={showFailure} />
     {/if}
   </div>
 </main>

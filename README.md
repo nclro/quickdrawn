@@ -10,8 +10,9 @@ The name plays on *quickdraw* and *quick-drawn*.
 
 ## Status
 
-Started on 4 December 2026 for a climbing club. The first step works: opening an image or a PDF,
-and choosing the image of the wall in it. The requirements are written in `BESOINS.md`.
+Started on 4 December 2026 for a climbing club. The first two steps work: opening an image or a PDF
+and choosing the image of the wall in it, then turning it, straightening it and keeping only the
+wall. The requirements are written in `BESOINS.md`.
 
 ## Installation
 
