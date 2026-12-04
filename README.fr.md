@@ -10,13 +10,19 @@ Le nom joue sur *quickdraw* (« dégaine » en anglais) et *quick-drawn* (« des
 
 ## Où en est le projet
 
-Démarré le 04/12/2026 pour un club d'escalade. Rien n'est encore codé : les besoins sont
-écrits dans `BESOINS.md`.
+Démarré le 04/12/2026 pour un club d'escalade. Seul le squelette de l'application est en place :
+une page vide, en français et en anglais. Les besoins sont écrits dans `BESOINS.md`.
 
 ## Installation
 
-À venir. QuickDrawn tournera sur votre ordinateur, dans le navigateur, sans rien envoyer sur
-internet. Il faudra Node.js pour l'installer.
+QuickDrawn tourne sur votre ordinateur, dans le navigateur, sans rien envoyer sur internet. Il
+demande Node.js, dans la version indiquée par `.tool-versions` (avec asdf :
+`asdf plugin add nodejs`, puis `asdf install`).
+
+```sh
+npm install      # installe les outils, une seule fois
+npm run dev      # lance QuickDrawn : ouvrir l'adresse affichée (http://localhost:5173)
+```
 
 ## Documentation (en français)
 

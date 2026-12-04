@@ -6,8 +6,8 @@ QuickDrawn et ce qu'on en attend. Les besoins détaillés, les étapes et les ch
 
 ## Où en est le projet
 
-Démarré le 04/12/2026. Rien de nouveau n'est encore écrit, mais le travail fait pour le site du club
-est copié ici comme point de départ.
+Démarré le 04/12/2026. Le squelette de l'application est en place : une page vide, en français et
+en anglais. Le travail fait pour le site du club est copié ici comme point de départ.
 
 À la racine :
 
@@ -15,9 +15,14 @@ est copié ici comme point de départ.
 |---|---|
 | `README.md`, `README.fr.md` | la présentation courte, en anglais et en français : les deux disent la même chose |
 | `BESOINS.md` | ce que doit faire QuickDrawn : vocabulaire, étapes, choix techniques |
+| `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
+| `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
+| `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) |
+| `.tool-versions` | la version de Node.js, pour asdf |
 
 | Dossier | Contenu |
 |---|---|
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran, `i18n/` contient les textes en français et en anglais |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
 | `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
@@ -25,7 +30,26 @@ est copié ici comme point de départ.
 | `_essais/` | sorties et images de contrôle |
 
 Les dossiers dont le nom commence par `_` restent sur l'ordinateur : ils ne sont pas dans git et ne
-seront pas publiés (images sans droits de diffusion, code copié du site).
+seront pas publiés (images sans droits de diffusion, code copié du site, QuickDrawn construit dans
+`_dist/`). `node_modules/` (les outils installés par `npm install`) non plus : il se refait à la
+demande.
+
+## Les commandes
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `npm install` | installe les outils, après avoir récupéré le projet ou changé `package.json` |
+| `npm run dev` | lance QuickDrawn pour travailler : la page se recharge à chaque modification du code |
+| `npm run check` | vérifie le code : types, textes oubliés dans une langue, erreurs Svelte |
+| `npm run build` | vérifie, puis construit QuickDrawn dans `_dist/` |
+| `npm run preview` | sert la version construite, pour l'essayer telle quelle |
+
+## Les textes de l'interface
+
+Aucun texte n'est écrit directement dans l'écran. Chacun a un nom et se trouve dans
+`src/i18n/fr.ts` et `src/i18n/en.ts`. Le français sert de modèle : un texte ajouté en français et
+oublié en anglais (ou l'inverse) est signalé par `npm run check`. La langue suit celle du navigateur ;
+les boutons FR et EN, en haut à droite, permettent d'en changer, et le navigateur garde ce choix.
 
 ## D'où il vient
 

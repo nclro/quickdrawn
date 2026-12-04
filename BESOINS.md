@@ -323,6 +323,9 @@ Décidé :
   liste des lignes…). **Vite** traduit le TypeScript et le Svelte en JavaScript : pendant le
   développement (page rechargée à chaque modification), et à la construction du site final, qui ne
   contient que du HTML, du CSS et du JavaScript ordinaires.
+- Code **clair, concis et explicite** (décidé le 04/12/2026) : des noms complets, une fonction par
+  tâche, pas de code inutile, TypeScript strict, pas de nombre magique, aucune erreur passée sous
+  silence.
 - Code et commentaires du code en anglais. Documentation (`.md`) en français, sauf le `README`.
 - **Le `README` en deux langues** (décidé le 04/12/2026) : `README.fr.md` en français, court (ce
   qu'est QuickDrawn, où en est le projet, installation, documentation, licence), et `README.md`, sa
@@ -359,7 +362,7 @@ Décidé :
 - **L'interface en français et en anglais dès le départ** (décidé le 04/12/2026) : aucun texte
   n'est écrit directement dans l'écran ; chacun a un nom (`detection.sensitivity`) et se trouve dans
   deux fichiers, `fr.ts` et `en.ts`. TypeScript signale un texte oublié dans une langue. La langue
-  suit celle du navigateur, et un bouton FR / EN permet d'en changer. L'anglais sert à ceux qui
+  suit celle du navigateur, et un bouton FR / EN permet d'en changer (choix gardé). L'anglais sert à ceux qui
   trouveront le code sur GitHub (d'autres clubs).
 - Tout dossier hors git a un nom qui commence par `_` (règle `_*/` du `.gitignore`). Seuls les
   dossiers dont un outil impose le nom (`node_modules/`, `.idea/`…) y échappent.

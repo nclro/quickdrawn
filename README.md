@@ -10,13 +10,19 @@ The name plays on *quickdraw* and *quick-drawn*.
 
 ## Status
 
-Started on 4 December 2026 for a climbing club. Nothing is coded yet: the requirements
-are written in `BESOINS.md`.
+Started on 4 December 2026 for a climbing club. Only the skeleton of the application is in place:
+an empty page, in French and English. The requirements are written in `BESOINS.md`.
 
 ## Installation
 
-Coming soon. QuickDrawn will run on your computer, in the browser, without sending anything over the
-internet. Installing it will require Node.js.
+QuickDrawn runs on your computer, in the browser, without sending anything over the internet. It
+needs Node.js, in the version given by `.tool-versions` (with asdf:
+`asdf plugin add nodejs`, then `asdf install`).
+
+```sh
+npm install      # installs the tools, once
+npm run dev      # starts QuickDrawn: open the address shown (http://localhost:5173)
+```
 
 ## Documentation (in French)
 
