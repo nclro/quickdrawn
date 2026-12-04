@@ -1,0 +1,29 @@
+# QuickDrawn
+
+[English](README.md) | **Français**
+
+À partir de l'image d'un mur d'escalade, plan ou photo (PDF compris), QuickDrawn repère
+automatiquement les dégaines et les relais, les regroupe en lignes et trace le chemin de chaque voie.
+Tout se retouche à la main, puis s'exporte pour le site du club.
+
+Le nom joue sur *quickdraw* (« dégaine » en anglais) et *quick-drawn* (« dessiné vite »).
+
+## Où en est le projet
+
+Démarré le 04/12/2026 pour un club d'escalade. Rien n'est encore codé : les besoins sont
+écrits dans `BESOINS.md`.
+
+## Installation
+
+À venir. QuickDrawn tournera sur votre ordinateur, dans le navigateur, sans rien envoyer sur
+internet. Il faudra Node.js pour l'installer.
+
+## Documentation (en français)
+
+- `BESOINS.md` : ce que doit faire QuickDrawn, ses étapes et ses choix techniques ;
+- `docs/projet.md` : le projet en détail (dossiers, origine, exigences) ;
+- `docs/format-voies.md` : le fichier des voies à écrire pour chaque mur.
+
+## Licence
+
+GNU GPL version 3.

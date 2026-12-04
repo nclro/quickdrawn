@@ -1,0 +1,9 @@
+# Dossiers hors git : leur nom commence par « _ » (images d'essai, code copié du site,
+# sorties des outils)
+_*/
+# Fichiers de sauvegarde d'éditeur
+*~
+# Python
+__pycache__/
+# Réglages d'IntelliJ IDEA
+/.idea/
