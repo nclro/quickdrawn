@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitView, panBy, rectangleToScreen, toImage, toScreen, wheelZoomFactor, zoomAt } from './viewTransform';
+import { fitView, panBy, rectangleToScreen, toImage, toScreen, viewAround, wheelZoomFactor, zoomAt } from './viewTransform';
 
 describe('view', () => {
   it('fits the content in the middle of the view, with a margin', () => {
@@ -7,6 +7,14 @@ describe('view', () => {
     expect(view.scale).toBe(2);
     expect(toScreen(view, { x: 0, y: 0 })).toEqual({ x: 424, y: 424 });
     expect(toScreen(view, { x: -200, y: -100 })).toEqual({ x: 24, y: 224 });
+  });
+
+  it('shows a place in the middle, zoomed in on a square around it, unless closer already', () => {
+    const viewport = { width: 800, height: 400 };
+    const around = viewAround({ scale: 0.5, offsetX: 0, offsetY: 0 }, { x: 100, y: 50 }, 200, viewport);
+    expect(around.scale).toBe(2);
+    expect(toScreen(around, { x: 100, y: 50 })).toEqual({ x: 400, y: 200 });
+    expect(viewAround({ scale: 4, offsetX: 0, offsetY: 0 }, { x: 100, y: 50 }, 200, viewport).scale).toBe(4);
   });
 
   it('converts both ways', () => {

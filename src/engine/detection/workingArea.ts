@@ -31,7 +31,7 @@ export interface WorkingArea {
 
 /**
  * The narrow side of the smallest example keeps at least this many pixels: a quickdraw is a thin
- * shape, and on the test plan, narrower ones are found less well.
+ * shape, and on the walls tried, narrower ones are found less well.
  */
 const MIN_EXAMPLE_SIDE = 12;
 /**

@@ -11,13 +11,18 @@ Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici com
 | Étape de `BESOINS.md` | État |
 |---|---|
 | 1. Ouverture du fichier | faite le 04/12/2026 pour les images (JPEG, PNG, WebP, AVIF, GIF, BMP) et les PDF : une vignette par page, et pour chaque page son image en pleine résolution, JPEG 2000 et JBIG2 compris (le logo, les petites images et les masques sont écartés) ou la page entière dessinée à 300 dpi. Restent : le HEIC et le TIFF (un message demande de convertir l'image), l'ouverture d'un projet `.quickdrawn` ou d'un `plan.json` |
-| 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation seront enregistrés avec le projet (étape 8) |
-| 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », qui attend l'enregistrement des projets (étape 8) |
-| 4 à 8 | à faire |
+| 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation seront enregistrés avec le projet (étape 7) |
+| 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », qui attend l'enregistrement des projets (étape 7) |
+| 4. Lignes | fait le 05/12/2026, dans la branche `lignes` : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Restent l'enregistrement de ces lignes (étape 7) et des essais sur d'autres murs |
+| 5 à 7 | à faire |
 
-Annuler et rétablir : fait le 04/12/2026 pour le recadrage et la détection, avec un historique par
-étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et les boutons « Annuler » et « Rétablir ») ; les étapes
-suivantes auront chacune le leur.
+Le 05/12/2026, les étapes ont été réorganisées : le regroupement en lignes et les corrections
+manuelles se font ensemble, à l'étape 4 ; les profils, les voies, puis l'enregistrement et l'export
+deviennent les étapes 5, 6 et 7.
+
+Annuler et rétablir : fait le 04/12/2026 pour le recadrage et la détection, puis le 05/12/2026
+pour les lignes, avec un historique par étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et les boutons
+« Annuler » et « Rétablir ») ; les étapes suivantes auront chacune le leur.
 
 À la racine :
 
@@ -32,11 +37,11 @@ suivantes auront chacune le leur.
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple) |
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
 | `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
-| `_exemples/` | les plans, photos et captures de murs qui servent aux essais, dont le plan du mur du club, son image `plan-salle.png` et le tracé validé `plan-salle.json` (la référence pour mesurer la détection). Chaque image est décrite dans `_exemples/LISEZMOI.md` |
+| `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json` (la référence pour mesurer la détection). Chaque image est décrite dans `_exemples/LISEZMOI.md` |
 | `_essais/` | sorties et images de contrôle |
 
 Les dossiers dont le nom commence par `_` restent sur l'ordinateur : ils ne sont pas dans git et ne
@@ -51,7 +56,7 @@ demande.
 | `npm install` | installe les outils, après avoir récupéré le projet ou changé `package.json` |
 | `npm run dev` | lance QuickDrawn pour travailler : la page se recharge à chaque modification du code |
 | `npm run check` | vérifie le code : types, textes oubliés dans une langue, erreurs Svelte |
-| `npm test` | lance les tests du moteur ; ceux qui portent sur `_exemples/` ne tournent que sur cet ordinateur, dont la mesure de la détection (voir plus bas) |
+| `npm test` | lance les tests du moteur ; ceux qui portent sur `_exemples/` ne tournent que sur cet ordinateur, dont les mesures de la détection et des lignes (voir plus bas) |
 | `npm run build` | vérifie, puis construit QuickDrawn dans `_dist/` |
 | `npm run preview` | sert la version construite, pour l'essayer telle quelle |
 
@@ -92,7 +97,7 @@ exemple que tous ses voisins devient un point trouvé.
 - **Les grands exemples** (sur une photo en très haute résolution) rendraient la recherche lente :
   l'image est alors réduite, juste assez pour que le plus petit exemple garde 12 pixels dans sa
   largeur. En dessous, les formes fines comme les dégaines se reconnaissent moins bien.
-- **Comparer l'image à un exemple** prend environ une seconde sur le plan d'essai. QuickDrawn garde
+- **Comparer l'image à un exemple** prend environ une seconde sur un plan de mur. QuickDrawn garde
   le résultat de chaque comparaison tant que l'image reste ouverte : un exemple ajouté ne demande
   que la sienne, un exemple retiré presque rien, et revenir à cette étape sans avoir changé le cadre,
   ou annuler une décision, retrouve aussitôt les points de la dernière recherche. De chaque comparaison, il ne garde que les endroits qui
@@ -105,10 +110,49 @@ exemple que tous ses voisins devient un point trouvé.
 (le cadre et les exemples qu'on donnerait à QuickDrawn) et un tracé de référence `<nom>.json`,
 `npm test` lance la détection et compte les dégaines et relais trouvés, manqués et en trop, à 60 %.
 Le test échoue s'il trouve moins de 90 % des dégaines ou 70 % des relais, ou plus de 10 % en trop.
-Sur le plan d'essai, avec trois dégaines et trois relais pour exemples, il trouve presque toutes les
+Sur les images d'essai, avec trois dégaines et trois relais pour exemples, il trouve presque toutes les
 dégaines et les trois quarts des relais, avec presque rien en trop. Les relais manqués sont vus de
 côté ou contre un bord de panneau : deux exemples de relais en plus suffisent à presque tous les
 rattraper.
+
+## Les lignes
+
+Le tracé automatique part des points que la détection garde. Toutes les distances s'y comptent en
+**écarts**, l'écart habituel entre deux dégaines d'une ligne, mesuré sur l'image (la médiane des
+distances de chaque dégaine à la plus proche au-dessus d'elle) : rien n'y dépend de la taille de
+l'image ni de la salle.
+
+- **Les colonnes** se forment de bas en haut : chaque dégaine est reliée à la plus proche au-dessus
+  d'elle, dans un cône de 35° autour de la direction de sa colonne, à moins de 2,2 écarts ; un pas
+  de côté coûte deux fois plus qu'un pas en avant, si bien qu'une ligne courbe est suivie sans
+  sauter sur sa voisine. Une colonne s'arrête quand un relais convient mieux que toute dégaine.
+- **Les relais** sont rattachés aux colonnes, le plus proche d'abord. Une colonne sans relais prend
+  sa dégaine du haut comme relais si elle est à la hauteur des autres (à moins d'un demi-écart de
+  leur rangée) ; sinon, un relais douteux est proposé là où la colonne, prolongée, croise cette
+  rangée, sauf s'il y a déjà un relais à moins de la largeur d'un relais : la ligne est alors
+  signalée sans relais. Un relais sans colonne devient une moulinette.
+- **Une branche** est une colonne qui a son relais et commence haut, à plus de 2 écarts au-dessus
+  des pieds des lignes voisines : elle devient un chemin de la ligne de la dégaine juste en dessous.
+- **Les points douteux** sont gardés quand ils sont alignés avec d'autres (une colonne d'au moins
+  trois dégaines). Ils sont mis de côté, affichés en gris pointillé, quand ils sont trouvés deux
+  fois (à moins d'un demi-écart d'un point sûr du même genre) ou qu'aucune ligne ne les prend.
+- **Les disques** se posent 1,2 écart sous la dégaine la plus basse, et s'écartent s'ils se
+  touchent, seulement pour les lignes qui finissent sur un relais ; ces lignes sont numérotées de
+  gauche à droite d'après leur disque, puis celles sans relais, dont le numéro ne se voit pas.
+- **Les endroits suspects** : une ligne sans relais, un écart de plus de 1,75 écart entre deux
+  points (sans doute une dégaine manquée), une ligne de deux dégaines ou moins, un point douteux,
+  deux lignes du même numéro.
+
+Les corrections ne retracent jamais tout : chacune ne change que les lignes qu'elle touche.
+
+**La mesure** : sur chaque image de `_exemples/` qui a un tracé de référence, `npm test` retrace les
+lignes deux fois. À partir des points de la référence, il doit retrouver exactement ses lignes, ses
+branches et sa moulinette, sans endroit suspect. À partir des points de la détection, il compte les
+liens justes entre deux points voisins d'une ligne, les liens faux et les numéros justes ; il
+échoue s'il trouve moins de 90 % des liens ou plus de 5 % de liens faux. Sur les images d'essai,
+avec les mêmes exemples que la mesure de la détection, il trouve tous les liens de la référence,
+aucun faux, et toutes les lignes bien numérotées ; les endroits qu'il signale à vérifier sont des
+points douteux, et les dégaines que la détection manque.
 
 ## D'où il vient
 

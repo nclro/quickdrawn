@@ -10,9 +10,10 @@ Le nom joue sur *quickdraw* (« dégaine » en anglais) et *quick-drawn* (« des
 
 ## Où en est le projet
 
-Démarré le 04/12/2026 pour un club d'escalade. Les trois premières étapes fonctionnent : ouvrir une
-image ou un PDF et y choisir l'image du mur ; la tourner, la redresser et ne garder que le mur ; puis
-montrer quelques dégaines et relais, pour que QuickDrawn trouve tous les autres.
+Démarré le 04/12/2026 pour un club d'escalade. Les quatre premières étapes fonctionnent : ouvrir
+une image ou un PDF et y choisir l'image du mur ; la tourner, la redresser et ne garder que le mur ;
+montrer quelques dégaines et relais, pour que QuickDrawn trouve tous les autres ; puis les voir
+regroupés en lignes numérotées, et tout corriger au clic.
 Les besoins sont écrits dans `BESOINS.md`.
 
 ## Installation

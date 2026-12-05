@@ -18,9 +18,11 @@
   } from '../engine/detection/detection';
   import { pointFromUprightBox } from '../engine/detection/workingArea';
   import { toUprightBox, type Framing } from '../engine/framing/framing';
-  import { clamp, rectangleContains, rectangleFromCorners, type CentredBox, type Point, type Rectangle, type Size } from '../engine/geometry';
+  import { rectangleContains, rectangleFromCorners, type CentredBox, type Point, type Rectangle, type Size } from '../engine/geometry';
   import type { WallImage } from '../engine/open/wallImage';
   import { translation } from '../i18n/translation.svelte';
+  import { DOUBTFUL_COLOUR, strokeBox, strokeMarkedBox } from './canvasDrawing';
+  import PlanMenu from './PlanMenu.svelte';
   import Slider from './Slider.svelte';
   import UndoButtons from './UndoButtons.svelte';
   import type { UndoHistory } from './undoHistory.svelte';
@@ -52,17 +54,11 @@
   };
   /** The buttons that choose the kind worked on, in their order. */
   const KIND_BUTTONS: PointKind[] = ['anchor', 'quickdraw'];
-  const DOUBTFUL_COLOUR = '#fb8c00';
   const REMOVED_COLOUR = '#757575';
   const POINT_LINE_WIDTH = 1.5;
   const EXAMPLE_LINE_WIDTH = 3;
-  /** The box being drawn, or the one the menu is about. */
-  const MARKED_BOX_COLOUR = 'white';
-  const MARKED_BOX_DASH = [4, 3];
   /** A box drawn narrower than this, in screen pixels, is a slip of the mouse. */
   const MIN_DRAWN_SIDE = 3;
-  /** Between the menu and the box it is about, in screen pixels. */
-  const MENU_GAP = 6;
   /** The sensitivity is a share, from 0 to 1, moved by hundredths: one step per percent shown. */
   const SENSITIVITY_STEP = 0.01;
 
@@ -98,8 +94,6 @@
   let drawnBox = $state.raw<{ start: Point; end: Point } | null>(null);
   /** What the menu over the image is about, while it is shown. */
   let menu = $state.raw<MenuTarget | null>(null);
-  let menuWidth = $state(0);
-  let menuHeight = $state(0);
 
   // What the crop keeps of the settings, as plain values: read many times for each drawing and at
   // each step of the slider, they are not read through the proxies of Svelte, which costs.
@@ -276,16 +270,6 @@
     settings.sensitivity = { ...settings.sensitivity, [chosenKind]: sensitivity };
   }
 
-  /** Under the box it is about, or above it when there is no room below, always inside the canvas. */
-  function menuPlace(box: Rectangle, canvasSize: Size): Point {
-    const below = box.top + box.height + MENU_GAP;
-    const top = below + menuHeight <= canvasSize.height ? below : box.top - MENU_GAP - menuHeight;
-    return {
-      x: clamp(box.left, 0, Math.max(0, canvasSize.width - menuWidth)),
-      y: clamp(top, 0, Math.max(0, canvasSize.height - menuHeight)),
-    };
-  }
-
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') menu = null;
     if (event.key === 'Shift') isShiftHeld = true;
@@ -293,11 +277,6 @@
 
   function handleKeyUp(event: KeyboardEvent) {
     if (event.key === 'Shift') isShiftHeld = false;
-  }
-
-  /** The first choice of the menu takes the keyboard: Enter chooses it, Tab goes to the next ones. */
-  function takeFocus(button: HTMLButtonElement) {
-    button.focus();
   }
 
   // Made anew whenever what it draws changes: the view paints it at its next frame.
@@ -316,19 +295,9 @@
         drawCross(context, box);
       }
       for (const { box, colour } of exampleBoxes) strokeBox(context, box, colour, EXAMPLE_LINE_WIDTH);
-      if (markedBox !== null) {
-        context.setLineDash(MARKED_BOX_DASH);
-        strokeBox(context, markedBox, MARKED_BOX_COLOUR, POINT_LINE_WIDTH);
-        context.setLineDash([]);
-      }
+      if (markedBox !== null) strokeMarkedBox(context, markedBox);
     };
   });
-
-  function strokeBox(context: CanvasRenderingContext2D, box: Rectangle, colour: string, lineWidth: number) {
-    context.strokeStyle = colour;
-    context.lineWidth = lineWidth;
-    context.strokeRect(box.left, box.top, box.width, box.height);
-  }
 
   function drawCross(context: CanvasRenderingContext2D, box: Rectangle) {
     context.beginPath();
@@ -345,7 +314,6 @@
 
 <WallView
   bind:this={wallView}
-  help={translation.texts.detection.help}
   {wallImage}
   {picture}
   {framing}
@@ -390,24 +358,15 @@
     {#if menu !== null}
       {@const target = menu}
       {@const texts = translation.texts.detection}
-      {@const place = menuPlace(screenBox(target.box), canvasSize)}
       {#key target}
-        <div
-          class="menu"
-          role="group"
-          aria-label={texts.menu}
-          style:left="{place.x}px"
-          style:top="{place.y}px"
-          bind:offsetWidth={menuWidth}
-          bind:offsetHeight={menuHeight}
-        >
+        <PlanMenu label={texts.menu} about={screenBox(target.box)} {canvasSize}>
           {#if target.about === 'drawnBox'}
-            <button {@attach takeFocus} onclick={() => choose(() => addDrawnPoint(target.box))}>{texts.addPoint[target.box.kind]}</button>
+            <button onclick={() => choose(() => addDrawnPoint(target.box))}>{texts.addPoint[target.box.kind]}</button>
             <button onclick={() => choose(() => addExample(target.box))}>{texts.addExample}</button>
           {:else if target.about === 'point'}
             {@const kind = target.box.kind}
             {@const doubtfulCount = shown.filter((point) => point.kind === kind && point.isDoubtful).length}
-            <button {@attach takeFocus} onclick={() => choose(() => switchDoubt(target.box))}>
+            <button onclick={() => choose(() => switchDoubt(target.box))}>
               {target.box.isDoubtful ? texts.validate : texts.makeDoubtful}
             </button>
             {#if target.box.isDoubtful && doubtfulCount > 1}
@@ -415,12 +374,12 @@
             {/if}
             <button onclick={() => choose(() => removePoint(target.box))}>{texts.remove}</button>
           {:else if target.about === 'removedPoint'}
-            <button {@attach takeFocus} onclick={() => choose(() => putBack(target.box))}>{texts.putBack}</button>
+            <button onclick={() => choose(() => putBack(target.box))}>{texts.putBack}</button>
           {:else}
-            <button {@attach takeFocus} onclick={() => choose(() => removeExample(target.box))}>{texts.removeExample}</button>
+            <button onclick={() => choose(() => removeExample(target.box))}>{texts.removeExample}</button>
           {/if}
           <button onclick={() => (menu = null)}>{texts.close}</button>
-        </div>
+        </PlanMenu>
       {/key}
     {/if}
   {/snippet}
@@ -447,32 +406,6 @@
     background: var(--kind-colour);
     color: white;
     font-weight: bold;
-  }
-
-  .menu {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    padding: 0.25rem;
-    border-radius: 6px;
-    background: white;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  }
-
-  .menu button {
-    padding: 0.3rem 0.8rem;
-    border: none;
-    border-radius: 4px;
-    background: none;
-    font: inherit;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .menu button:hover,
-  .menu button:focus-visible {
-    background: #e3f2fd;
   }
 
   /* Slides along the top of the image while the search runs, where the eyes are. Only shown after a

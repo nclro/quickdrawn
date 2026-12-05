@@ -1,0 +1,105 @@
+import { toUpright } from '../framing/framing';
+import { distance, type Point } from '../geometry';
+import { rowHeight } from './columns';
+import { isTopRope, mainPath, type FramedImage, type Line, type UprightPoint } from './wall';
+
+/** How far below the lowest point of its line a disc is placed, in spacings. */
+const DISC_DROP_SPACINGS = 1.2;
+/**
+ * The room kept around a disc when discs are placed, as a radius in spacings: about the size a disc
+ * is drawn at, in screen pixels, when the whole wall is shown.
+ */
+const DISC_RADIUS_SPACINGS = 0.3;
+/** Two discs placed automatically keep at least this between them, in spacings. */
+const DISC_GAP_SPACINGS = 0.1;
+/** Discs pushed apart may then touch others: they are pushed again, at most this many times. */
+const SPREAD_ROUNDS = 20;
+
+/**
+ * Whether a line has its disc: only once its main path goes up to an anchor, where its routes end.
+ * Before, it is a column still to be corrected, and its disc would stand for a line that is not one.
+ */
+export function hasDisc(line: Line, points: Map<number, UprightPoint>): boolean {
+  const top = mainPath(line).at(-1);
+  return top !== undefined && points.get(top)?.kind === 'anchor';
+}
+
+/**
+ * Where the disc of each line that has one is, in the upright image, by the id of the line: where
+ * it was put by hand, or under the lowest point of its line. The disc of a top-rope line, which has
+ * no quickdraw to be placed under, is under its anchor, at the height of the discs of the lines
+ * around it. Discs placed automatically that touch are pushed apart, across; those put by hand stay
+ * where they are, and push nothing.
+ */
+export function discPlaces(lines: Line[], points: Map<number, UprightPoint>, spacing: number, framed: FramedImage): Map<number, Point> {
+  const withDisc = lines.filter((line) => hasDisc(line, points));
+  const byHand = new Map(withDisc.flatMap(({ id, discPlace }) => (discPlace === null ? [] : [[id, toUpright(discPlace, framed.framing, framed.image)] as const])));
+  const places = new Map<number, Point>();
+  const topRopeLines: { line: Line; anchor: Point }[] = [];
+  for (const line of withDisc.filter(({ id }) => !byHand.has(id))) {
+    const pathPoints = mainPath(line).flatMap((id) => points.get(id) ?? []);
+    if (isTopRope(line, points)) {
+      topRopeLines.push({ line, anchor: pathPoints[0]!.at });
+      continue;
+    }
+    const quickdraws = pathPoints.filter(({ kind }) => kind === 'quickdraw');
+    const lowest = quickdraws.reduce((lowest, point) => (point.at.y > lowest.at.y ? point : lowest));
+    places.set(line.id, { x: lowest.at.x, y: lowest.at.y + DISC_DROP_SPACINGS * spacing });
+  }
+  const discRow = [...places.values(), ...byHand.values()];
+  for (const { line, anchor } of topRopeLines) {
+    places.set(line.id, { x: anchor.x, y: rowHeight(discRow, anchor.x) ?? anchor.y + DISC_DROP_SPACINGS * spacing });
+  }
+  spreadApart(places, spacing);
+  return new Map(withDisc.flatMap(({ id }) => {
+    const place = byHand.get(id) ?? places.get(id);
+    return place === undefined ? [] : [[id, place] as const];
+  }));
+}
+
+/** The lines from the left to the right of where they stand: their disc, or, without one, their lowest point. */
+export function linesFromLeft(lines: Line[], discs: Map<number, Point>, points: Map<number, UprightPoint>): Line[] {
+  return [...lines].sort((first, second) => footOf(first, discs, points).x - footOf(second, discs, points).x);
+}
+
+/** Where a line stands across the wall, in the upright image: its disc, or, without one, its lowest point. */
+function footOf(line: Line, discs: Map<number, Point>, points: Map<number, UprightPoint>): Point {
+  const disc = discs.get(line.id);
+  if (disc !== undefined) return disc;
+  const places = mainPath(line).flatMap((id) => points.get(id)?.at ?? []);
+  return places.reduce((lowest, place) => (place.y > lowest.y ? place : lowest));
+}
+
+/**
+ * The lines in the order of their numbers: the row of the discs from the left, then the lines
+ * without a disc, from the left. The numbers shown on the discs follow each other; those of the
+ * lines without a disc, unseen, come after them.
+ */
+export function numberingOrder(lines: Line[], discs: Map<number, Point>, points: Map<number, UprightPoint>): { row: Line[]; withoutDisc: Line[] } {
+  const fromLeft = linesFromLeft(lines, discs, points);
+  return { row: fromLeft.filter(({ id }) => discs.has(id)), withoutDisc: fromLeft.filter(({ id }) => !discs.has(id)) };
+}
+
+/** Pushes apart, across, the discs that touch: each moves half the way. */
+function spreadApart(places: Map<number, Point>, spacing: number) {
+  const minDistance = (2 * DISC_RADIUS_SPACINGS + DISC_GAP_SPACINGS) * spacing;
+  for (let round = 0; round < SPREAD_ROUNDS; round++) {
+    const fromLeft = [...places.entries()].sort(([, first], [, second]) => first.x - second.x);
+    let hasMoved = false;
+    for (let index = 1; index < fromLeft.length; index++) {
+      const [leftId, left] = fromLeft[index - 1]!;
+      const [rightId, right] = fromLeft[index]!;
+      const across = right.x - left.x;
+      if (Math.abs(right.y - left.y) >= minDistance || distance(left, right) >= minDistance) continue;
+      const push = (Math.sqrt(minDistance ** 2 - (right.y - left.y) ** 2) - across) / 2;
+      const movedLeft = { x: left.x - push, y: left.y };
+      const movedRight = { x: right.x + push, y: right.y };
+      places.set(leftId, movedLeft);
+      places.set(rightId, movedRight);
+      fromLeft[index - 1] = [leftId, movedLeft];
+      fromLeft[index] = [rightId, movedRight];
+      hasMoved = true;
+    }
+    if (!hasMoved) return;
+  }
+}

@@ -1,8 +1,10 @@
 # Besoins
 
 Ce que doit faire QuickDrawn, d'après la description du 04/12/2026, vérifiée et complétée, puis les
-réponses du même jour : toutes les propositions ont été validées ou tranchées le 04/12/2026. Ce qui
-reste à décider est rassemblé à la fin, dans « Questions ouvertes ».
+réponses du même jour : toutes les propositions ont été validées ou tranchées le 04/12/2026. Le
+05/12/2026, les étapes ont été réorganisées : le regroupement en lignes et les corrections manuelles
+se font ensemble, à l'étape 4. Ce qui reste à décider est rassemblé à la fin, dans « Questions
+ouvertes ».
 
 ## Le but
 
@@ -70,7 +72,8 @@ Le code est en anglais. Les mots retenus pour chaque notion (validés le 04/12/2
   ligne ont toujours le même profil.
 - Les lignes sont numérotées de gauche à droite par défaut, comme dans la salle du club (validé le
   04/12/2026). Le sens (de gauche à droite ou de droite à gauche) et le premier numéro (1 par défaut ;
-  27 pour un deuxième mur qui suit) sont réglables. On peut renuméroter à la main ensuite.
+  27 pour un deuxième mur qui suit) se règlent sur les disques, à l'étape 4 (décidé le 05/12/2026) :
+  on change le numéro du disque d'un bout de la rangée, et les autres suivent.
 
 ## Les voies
 
@@ -156,7 +159,7 @@ Le dessin :
   deux voies restent décentrées.
 - **Échelle d'affichage** (validé le 04/12/2026) : le site dessine avec des tailles fixes en pixels
   de l'image de son mur (disque de rayon 19, traits espacés de 5,5 et larges de 4,5, pour une
-  image de 1700 px où deux lignes voisines sont à environ 50 px). Sur l'image d'un autre mur, plus
+  image où deux lignes voisines sont à environ 50 px). Sur l'image d'un autre mur, plus
   grande ou aux lignes plus serrées, ces tailles ne conviendraient pas. QuickDrawn calcule une
   échelle d'après l'écart habituel entre deux lignes voisines ; toutes les tailles en découlent. On
   l'ajuste à l'œil dans l'aperçu, et elle est écrite dans le fichier exporté pour le site. Pour le
@@ -176,6 +179,12 @@ compte pour une seule action : glisser un curseur, lui donner plusieurs crans de
 bord du cadre. Le zoom, la place de la vue et le genre choisi ne sont pas des actions : ils ne
 s'annulent pas. Chaque étape garde ses 100 dernières actions, tant que l'image reste ouverte.
 
+**L'aide de chaque étape s'ouvre avec le bouton « Aide »**, tout en haut, à côté de « Ouvrir un
+autre fichier » (demandé le 05/12/2026) : elle ne prend plus de place sous l'image. Elle s'affiche
+par-dessus le haut de l'étape, une ligne par geste ; les gestes, les touches et ce qui compte sont
+en gras, les noms des boutons et des menus en italique. « Fermer » ou le bouton « Aide » la
+referment, et elle suit l'onglet choisi.
+
 ### 1. Ouverture du fichier
 
 - Les navigateurs lisent seuls le JPEG, le PNG, le WebP, l'AVIF, le GIF et le BMP. Le PDF se lit
@@ -184,9 +193,9 @@ s'annulent pas. Chaque étape garde ses 100 dernières actions, tant que l'image
 - Plusieurs images dans un fichier (pages d'un PDF, TIFF à plusieurs pages) : on affiche une vignette
   par page ou par image, et on clique sur celle à traiter. Un projet = une image = un mur ; pour une
   autre page du même PDF, on ouvre un second projet (validé le 04/12/2026).
-- Quand une page de PDF contient une grande image, comme le plan d'essai du constructeur, on extrait
-  cette image telle quelle, à sa pleine résolution (3941 px de large au lieu des 1700 de
-  `plan-salle.png`), sans cadre ni cartouche ; sinon (plan dessiné en traits), on dessine la page. La pleine résolution sert
+- Quand une page de PDF contient une grande image, comme un plan de constructeur, on extrait cette
+  image telle quelle, à sa pleine résolution, souvent bien plus fine que la page, sans cadre ni
+  cartouche ; sinon (plan dessiné en traits), on dessine la page. La pleine résolution sert
   à la détection ; l'image exportée pour le site est réduite (validé le 04/12/2026).
 - Tout se fait dans le navigateur, sur l'ordinateur : rien n'est envoyé sur internet, ni l'image, ni
   la liste des voies, ni le projet (validé le 04/12/2026). Un plan de constructeur peut être
@@ -243,6 +252,8 @@ s'annulent pas. Chaque étape garde ses 100 dernières actions, tant que l'image
 - Afficher le nombre de points trouvés, mis à jour en direct (« 207 dégaines, 27 relais »), et les
   points douteux d'une autre couleur (orange) : ceux dont la ressemblance est proche du seuil réglé
   par le curseur. Ce sont eux qu'il faut regarder de près (validé le 04/12/2026).
+- **Pas besoin de tout trouver** (décidé le 05/12/2026) : la détection trouve la plus grande partie
+  des points ; ce qui manque s'ajoute d'un clic à l'étape 4, où l'on corrige les lignes.
 - Réutiliser les réglages d'un autre projet : un bouton « reprendre les réglages d'un autre projet »
   propose les projets enregistrés dans le navigateur ; QuickDrawn reprend leurs exemples (petites
   images découpées autour des points entourés) et sensibilité, et lance la détection.
@@ -251,24 +262,220 @@ s'annulent pas. Chaque étape garde ses 100 dernières actions, tant que l'image
 - **Plus tard, si ce n'est pas trop complexe** : lire des lignes déjà dessinées sur un plan, comme
   les pointillés verts d'un modèle 3D de salle (une des captures d'essai).
 
-### 4. Regroupement en lignes (étape ajoutée, validée le 04/12/2026)
+### 4. Lignes : regroupement et corrections (étapes réunies le 05/12/2026)
 
-Automatique, puis vérifié par les corrections manuelles :
+Le regroupement en lignes et les corrections manuelles, prévus d'abord en deux étapes, se font
+ensemble (décidé le 05/12/2026). L'étape reçoit les relais et les dégaines trouvés par la détection,
+une partie seulement ; elle trace les lignes, puis on corrige tout au clic.
 
-1. relier les dégaines en colonnes, de bas en haut : chacune à la plus proche au-dessus d'elle, en
-   suivant la direction de la colonne (lignes courbes, comme les lignes 12 à 18 du plan d'essai) ;
-2. rattacher chaque relais à la colonne qui monte vers lui ; un relais sans colonne devient une
+**Au début, le tracé automatique** (validé le 04/12/2026) :
+
+1. trier les points grâce à l'alignement : les relais sont alignés en haut du mur et les dégaines
+   forment des colonnes. On s'en sert pour garder un point douteux aligné avec d'autres, et pour
+   reclasser en relais un point trouvé en haut d'une colonne (certains relais sont faits de deux
+   dégaines) ;
+2. relier les dégaines en colonnes, de bas en haut : chacune à la plus proche au-dessus d'elle, en
+   suivant la direction de la colonne, pour les lignes courbes ;
+3. rattacher chaque relais à la colonne qui monte vers lui ; un relais sans colonne devient une
    moulinette ;
-3. repérer les déviations : deux relais qui tirent sur la même colonne donnent un chemin par défaut
-   et une déviation (comme la 24b) ;
-4. numéroter les lignes selon le réglage (sens, premier numéro) ;
-5. placer les disques sous la dégaine la plus basse de chaque ligne, écartés s'ils se touchent.
-
-À faire au début de cette étape (décidé le 04/12/2026) : les relais sont alignés en haut du mur et
-les dégaines forment des colonnes. On s'en servira pour garder un point douteux aligné avec
-d'autres, et pour reclasser en relais un point trouvé en haut d'une colonne.
+4. repérer les branches : deux relais qui tirent sur la même colonne donnent un chemin par défaut
+   et une branche (comme la 24b) ;
+5. numéroter les lignes de gauche à droite, à partir de 1 ;
+6. placer les disques sous la dégaine la plus basse de chaque ligne, écartés s'ils se touchent.
 
 C'est ce qui est fait à la main aujourd'hui dans `_existant/plan-reglages.json`.
+
+**Ensuite, on corrige tout au clic** (décidé le 05/12/2026) :
+
+- la molette zoome, et on déplace le plan facilement ;
+- un clic sur le plan permet d'ajouter un relais ou une dégaine ; un menu, ou une barre d'actions,
+  montre ce qu'on peut faire ;
+- un clic sur un point existant permet de le déplacer (sa ligne suit), de le modifier (une dégaine
+  devient un relais, ou l'inverse) ou de le supprimer (sa ligne se redessine) ;
+- les autres corrections de la liste validée le 04/12/2026 : rattacher une dégaine à une autre
+  ligne, couper une ligne en deux, fusionner deux lignes, faire d'une ligne une moulinette, déplacer
+  un disque, renuméroter, tracer une branche ou un détour ;
+- on n'ajoute pas de disque (décidé le 05/12/2026) : chaque ligne a exactement un disque, posé
+  automatiquement et qu'on déplace. Ajouter des dégaines là où rien n'a été trouvé crée la ligne,
+  et son disque dès qu'elle a son relais ; un disque ajouté à part pourrait laisser un disque sans
+  ligne, ou une ligne avec deux disques.
+- **le disque n'apparaît que si la ligne finit sur un relais** (décidé le 05/12/2026) : tant que
+  son chemin principal ne monte à aucun relais, la ligne n'a pas de disque ; c'est une colonne à
+  corriger, signalée « elle ne monte à aucun relais ». Un relais proposé par le tracé (en
+  pointillé) compte : le disque est là, en attendant qu'on valide le relais. Le disque apparaît dès
+  que la ligne a son relais (ajouté, rattaché, ou dégaine du haut changée en relais).
+
+**Décidé le 05/12/2026** (le détail des gestes s'ajustera en construisant, avec des essais que
+l'utilisateur regarde) :
+
+- **Les gestes**, dans la suite de ceux de la détection, sans clic droit (un menu au clic se
+  découvre tout seul, et le clic droit est malcommode sur un pavé tactile) :
+  - molette : zoom autour du pointeur ; glisser sur le vide : déplacer le plan ;
+  - glisser un point (dégaine, relais, disque) : le déplacer, sa ligne suit ; un disque lâché
+    propose aussitôt « Aligner les autres disques sur celui-ci » (demandé le 05/12/2026) : les
+    autres se mettent à sa hauteur, chacun sous sa ligne, et comptent ensuite comme déplacés à la
+    main ; un clic ailleurs ou Échap laisse les autres où ils sont ;
+  - clic sur le vide : un menu à cet endroit, « Ajouter une dégaine (D) », toujours en premier
+    (Entrée la choisit ; décidé le 05/12/2026), « Ajouter un relais (R) », « Fermer » ; la lettre
+    choisit sans viser ; une dégaine ajoutée ainsi reste seule, sans qu'on devine sa ligne, et se
+    relie ensuite (voir « Les chemins ») ;
+  - clic sur une dégaine : « Changer en relais » (seulement sur la dernière dégaine d'un chemin, en
+    haut d'une ligne qui ne monte à aucun relais : plus bas, elle couperait sa ligne en deux ;
+    demandé le 05/12/2026), « Relier à partir d'ici » (voir « Les chemins »), « Rattacher à une
+    autre ligne » (puis un clic sur la ligne), « Supprimer » ; sur un
+    relais : « Changer en dégaine », « Relier à partir d'ici » (en descendant), « Supprimer », et,
+    s'il n'a pas de ligne, « Faire une moulinette » ; sur un point douteux, « Valider » vient en premier ; sur un disque : « Changer le
+    numéro », « Remettre à sa place » et « Aligner les autres disques sur celui-ci » s'il a été
+    déplacé, « Fusionner avec
+    une autre ligne » (puis un clic sur l'autre ligne : pour recoller une colonne coupée en deux),
+    « Supprimer la ligne » (avec ses points, sauf ceux qui servent aussi à une autre ligne) ; sur un
+    trait entre deux points : « Ajouter une dégaine ici (D) » en premier (une dégaine manquée est
+    souvent sur le trait, qui passe tout droit), puis « Couper la ligne ici » sur le chemin
+    principal, ou « Supprimer ce chemin » sur un chemin en plus, et, pour une ligne sans disque
+    (qui ne monte encore à aucun relais), « Fusionner avec une autre ligne » et « Supprimer la
+    ligne », qu'offrirait son disque (demandé le 06/12/2026). La ligne fusionnée garde le numéro et
+    le disque de celle dont on a ouvert le menu, sauf si seule l'autre a un disque : le numéro qu'on
+    voit sur le mur reste, celui d'une ligne sans disque ne se voit pas ;
+  - la ligne de ce qu'on clique (un point, un trait, un disque) est mise en évidence (demandé le
+    05/12/2026) : elle est dessinée par-dessus les autres, qui pâlissent, sans être épaissie, et ses
+    points se prennent avant ceux des autres lignes, ce qui permet de les déplacer là où les lignes
+    se serrent ; Échap, une fois le menu fermé, ou un clic dans le vide la remet comme les autres ;
+  - clic sur un point mis de côté par le tracé automatique (cadre gris en pointillé : un point
+    douteux trouvé deux fois, ou qu'aucune ligne ne prend) : « Garder » ;
+  - clic dans le cercle orange d'un endroit suspect (voir plus bas) : le menu de ce qui est
+    dessous, avec en plus « Ne plus signaler » pour un grand écart ou une ligne très courte qu'on a
+    regardés et qui sont justes (demandé le 05/12/2026) ;
+  - Suppr supprime le point choisi ; Ctrl+Z et Ctrl+Y annulent et rétablissent ;
+  - dans la barre d'outils : « Annuler », « Rétablir », « Vue d'ensemble », « Retracer toutes
+    les lignes », qui refait le tracé automatique (et s'annule), et « Il reste 15 endroits à
+    corriger » (« Plus rien à corriger » quand il n'y en a plus ; libellé demandé le 05/12/2026),
+    qui montre tour à tour les endroits suspects (voir plus bas) : la vue se centre sur
+    l'endroit et zoome jusqu'à montrer sa ligne et ses deux voisines. Une fois l'endroit montré
+    corrigé, le bouton repart du premier qui reste : corrigés dans l'ordre, aucun n'est sauté.
+- **Après une correction, seule la ligne touchée se redessine.** Une dégaine ajoutée sur un trait
+  s'insère entre ses deux points, dans sa ligne et dans tout chemin qui passe par ce trait. Ajoutée
+  ailleurs, elle reste seule, même à côté d'une ligne (décidé le 05/12/2026) : là où les lignes se
+  serrent, la plus proche serait une devinette, souvent fausse ; on la relie ensuite au point
+  d'en dessous. Un point que la détection trouve en plus, en revanche, rejoint la ligne la plus
+  proche, là où il allonge le moins le trait (la hauteur seule tromperait sur une ligne courbe ou
+  sur un détour) ; loin de toutes les lignes, il en commence une nouvelle. Une dégaine supprimée sort de sa ligne, qui relie ses
+  voisines ; une ligne qui perd sa dernière dégaine devient une moulinette. Le tracé automatique ne
+  défait jamais une correction, sauf si on demande « Retracer toutes les lignes ».
+- **La numérotation se fait à cette étape** : les numéros sont portés par les disques, posés ici, et
+  l'étape des voies rattache chaque voie à sa ligne par son numéro. Automatique, de gauche à droite
+  à partir de 1 ; un numéro se change par le menu du disque, et il n'y a pas de réglage de
+  numérotation dans la barre d'outils : le sens et le premier numéro se règlent sur les disques.
+  Les lignes sans disque (sans relais) ont un numéro qu'on ne voit pas, pris après ceux de la
+  rangée des disques, pour que les numéros affichés se suivent ; leur disque apparaît avec ce
+  numéro, à changer s'il le faut.
+  Quand on change le numéro du premier ou du dernier disque de la rangée (le plus à gauche ou le
+  plus à droite), le menu propose aussi « Renuméroter les autres » : les autres disques suivent à
+  partir de celui-là (27 à gauche donne 28, 29… vers la droite ; 1 à droite donne 2, 3… vers la
+  gauche). Changer le numéro d'un disque du milieu ne change que lui.
+- **Les disques** sont posés automatiquement, puis chacun se déplace seul : glisser un disque ne
+  déplace que lui, sa ligne ne bouge pas. « Remettre à sa place » le rend au placement automatique.
+- **Les chemins** : une ligne peut avoir plusieurs chemins (voir « Les voies »), et **tous se
+  tracent à cette étape** ; l'étape des voies ne fait que choisir, pour chaque voie, l'un des
+  chemins de sa ligne.
+  - Un relais qui a ses propres dégaines, mais pas de disque (la 24b), est une **branche** : sinon
+    ses dégaines et son relais seraient pris pour une ligne à part, ou une moulinette.
+  - Un **détour** par les dégaines d'une ligne voisine jusqu'à un autre relais est un chemin de plus
+    de la ligne d'où part la voie : la ligne 5 a son disque, le chemin A1 A2 A3 A4 A5 → R5, et le
+    chemin A1 A2 A3 B4 B5 → R6. Les dégaines B4, B5 et le relais R6 restent aussi à la ligne 6.
+  - **Un seul geste pour tout relier : « Relier à partir d'ici »** (décidé le 05/12/2026), sur une
+    dégaine, puis un clic sur chaque point suivant, dans l'ordre, de bas en haut : chacun est relié
+    au précédent, tout de suite, sans qu'aucun soit ajouté tout seul, et un relais termine. Le
+    point cliqué peut être une dégaine isolée, un point mis de côté (cadre gris en pointillé), qui
+    est alors gardé, ou un point d'une autre ligne ; là où la détection n'a rien trouvé, un clic
+    dans le vide, ou sur un trait ou un disque, ouvre le menu « Ajouter une dégaine (D) », « Ajouter
+    un relais (R) », et le point ajouté est relié au précédent. Créer et relier se mélangent donc
+    dans un même geste.
+    - Depuis le haut d'une ligne sans relais, la ligne continue : c'est ainsi qu'on lui ajoute ses
+      dégaines manquantes et son relais, sans « Rattacher ».
+    - Depuis le milieu d'une ligne, un nouveau chemin part de là : une branche, ou un détour. Pour
+      le détour de la ligne 5 : A3, puis B4, B5 et R6 ; pour la 24b : la dégaine D5 de la ligne
+      24, puis E1, E2, E3 et R24b. Cliquer d'abord un point plus haut sur le même chemin (A4)
+      repart simplement de lui.
+    - Une ligne que le chemin reprend entière, jusqu'à son relais, cesse d'être une ligne et son
+      disque disparaît : une dégaine seule, ou une branche prise pour une ligne (E1 E2 E3 R24b).
+    - Pendant ce mode, le chemin jusqu'au dernier point relié est en gras, un trait suit le
+      pointeur depuis ce point, et un bandeau rappelle les touches : Retour arrière défait le
+      dernier lien, Échap ferme le menu, puis arrête (ce qui est relié reste) ; la molette et le
+      glisser zooment et déplacent toujours le plan. Chaque lien s'annule aussi par Ctrl+Z. Le
+      chemin se nomme par sa ligne et son relais (« 5 → R6 »).
+    - On ne devine pas la ligne d'un point à relier d'après le dernier point cliqué hors de ce
+      mode : un clic pour regarder une dégaine, puis un ajout ailleurs, les relieraient par
+      erreur, sans qu'on le voie.
+    - **Depuis un relais, on descend** (demandé le 05/12/2026) : « Relier à partir d'ici » sur un
+      relais, puis un clic sur chaque dégaine en descendant ; chacune est reliée sous la
+      précédente, et le disque se place sous la plus basse. Un clic dans le vide n'y propose que
+      « Ajouter une dégaine (D) », et un relais cliqué ne fait rien. Une moulinette continue vers le
+      bas et garde son numéro ; un autre relais commence une nouvelle ligne au premier lien,
+      numérotée après les autres. Une dégaine seule est reprise, et la descente continue. Une
+      dégaine d'une autre ligne y raccroche le tracé et termine : les points reliés deviennent un
+      chemin de cette ligne, de cette dégaine jusqu'au relais, et la ligne faite en descendant
+      disparaît. Retour arrière, Échap et Ctrl+Z font comme en montant.
+  - **Les points partagés** : déplacer B4 déplace aussi le chemin ; une dégaine ajoutée entre B4 et
+    B5 entre dans la ligne 6 et dans le chemin, qui passe par ces deux points voisins ; supprimer B4
+    relie ses voisins dans chacun (B3–B5 pour la ligne 6, A3–B5 pour le chemin).
+  - **Côte à côte, jamais l'un sur l'autre** (demandé le 05/12/2026) : quand plusieurs tracés
+    passent entre les deux mêmes points (le détour le long de la ligne 6, deux chemins qui se
+    suivent), le premier reste sur les points et les autres se dessinent à côté, d'un côté puis de
+    l'autre, chacun à la couleur de sa ligne ; un chemin principal passe avant les autres chemins.
+    Seul le début d'un chemin, le long du chemin principal de sa propre ligne, n'est pas redessiné :
+    c'est le même tracé.
+- **Revenir à la détection après avoir corrigé les lignes** : en revenant à l'étape 4, les lignes
+  s'adaptent. Les points trouvés en plus rejoignent les lignes (ou en commencent une), les points
+  retirés en sortent, comme pour un ajout ou une suppression à la main ; les corrections faites à
+  l'étape 4 restent (points ajoutés, déplacés ou supprimés, rattachements, numéros). Un point
+  retrouvé un peu décalé (un autre exemple, un autre redressement) reste le même point : il suit
+  son nouveau cadre, sauf s'il a été déplacé à la main. Un point supprimé ou mis de côté le reste,
+  même si la détection cesse un temps de le trouver (la sensibilité baissée puis remontée) ; seul
+  « Retracer toutes les lignes » l'oublie. Si l'on ouvre l'onglet Lignes avant de donner un
+  exemple, les lignes sont tracées dès que la détection trouve des points.
+- **Le disque d'une moulinette**, qui n'a pas de dégaine sous laquelle se placer, se pose sous son
+  relais, à la hauteur des disques des lignes voisines.
+- **Un disque garde la même taille à l'écran** (demandé le 05/12/2026) : un rayon de 11 pixels à
+  tous les zooms, comme la largeur des traits, si bien que son numéro se lit toujours pareil et
+  qu'il ne grossit ni avec le zoom ni avec un cadre plus serré. Sa place, elle, se calcule à
+  l'échelle du mur.
+- **Une colonne de dégaines sans relais** : si la dégaine du haut est à la hauteur des autres relais,
+  elle est reclassée en relais ; sinon, un relais douteux (losange orange en pointillé) est proposé
+  là où la colonne, prolongée, croise la rangée des relais, à valider ou à déplacer ; si cette
+  rangée ne se déduit pas, la ligne est signalée. Aucun relais n'est proposé sur un relais déjà là,
+  trouvé ou proposé pour une autre colonne (décidé le 05/12/2026) : des colonnes qui montent vers le
+  même endroit vont vers des relais que la détection a manqués, et des relais empilés le
+  cacheraient ; ces lignes sont signalées sans relais. Une ligne sans relais ne peut pas être
+  exportée.
+- **Les endroits suspects sont signalés**, car l'outil actuel ne dit rien quand une dégaine manque
+  (la ligne passe tout droit) : un grand écart dans une colonne (sans doute une dégaine manquante),
+  une colonne sans relais, une colonne très courte (une ou deux dégaines), un point douteux de la
+  détection gardé parce qu'il est aligné avec d'autres. Deux lignes du même numéro sont aussi
+  signalées : l'étape des voies ne saurait pas à laquelle rattacher leurs voies. Chacun est entouré
+  d'un cercle orange, sauf les points douteux, déjà dessinés en orange (décidé le 05/12/2026) ;
+  le bouton « Il reste … à corriger » entoure d'un cercle plus épais celui qu'il montre, quel qu'il soit. Un grand écart ou une ligne très courte peuvent être justes : « Ne plus
+  signaler » les retire. Un point douteux se retire en le validant. Une ligne sans relais et deux
+  lignes du même numéro sont des erreurs, signalées tant qu'elles ne sont pas corrigées : la ligne
+  ne pourrait pas être exportée, ou ses voies pas rattachées.
+- **Les couleurs des lignes** (demandé le 05/12/2026) : trois couleurs, l'une après l'autre de
+  gauche à droite, pour distinguer chaque ligne de ses deux voisines : bleu nuit, violet et
+  émeraude (pas de rouge), assez foncées pour ressortir sur les pans clairs et porter le numéro blanc des
+  disques ; l'orange reste aux points douteux et aux endroits suspects, le gris aux points sans
+  ligne.
+- **Relais et dégaines se distinguent par leur forme** (décidé le 05/12/2026) : une dégaine est un
+  cadre fin, un relais un losange rempli de la couleur de sa ligne, transparent pour laisser voir
+  le plan, qu'on reconnaît même quand tout le mur est affiché (un cadre plus épais ne suffisait pas).
+  Pas de rond pour les relais : ce sont les disques des numéros. Un petit point au centre de
+  chaque dégaine et de chaque relais montre l'endroit exact qui est enregistré.
+- **Un format de données générique et souple** (demandé le 05/12/2026), celui des trois niveaux
+  décrits dans « Les voies » : chaque point (dégaine, relais) est enregistré une seule fois, avec son
+  genre, sa place et son origine (trouvé par la détection ou placé à la main) ; une ligne a un
+  numéro, un disque et un ou plusieurs chemins, chacun une suite de points du bas jusqu'au relais,
+  qui renvoient aux points sans les recopier. Rien n'interdit donc qu'un point serve à plusieurs
+  lignes, même si c'est rare : une dégaine sur deux lignes, deux lignes qui finissent sur le même
+  relais. Ce qui a été réglé à la main est noté comme tel (un disque déplacé, un numéro changé, une
+  dégaine rattachée à une autre ligne), pour que le tracé automatique et le retour de la détection
+  ne le défassent pas.
 
 ### 5. Profils (validé le 04/12/2026)
 
@@ -284,27 +491,13 @@ On confirme ou on corrige d'un clic par morceau (petite liste des profils), avec
 profil que la ligne voisine ». Si le repérage des changements se révèle trop peu fiable, on garde au
 moins cette saisie rapide.
 
-### 6. Corrections manuelles
-
-Ce qu'on doit pouvoir faire (liste validée le 04/12/2026 ; le détail des gestes se décidera en
-construisant l'écran, avec des essais que l'utilisateur regarde) :
-
-- **points** : ajouter une dégaine ou un relais (un clic à l'endroit voulu), déplacer un point (on le
-  fait glisser, les traits suivent), supprimer un point (sélection, puis Suppr) ;
-- **lignes** : rattacher une dégaine à une autre ligne, couper une ligne en deux, fusionner deux
-  lignes, faire d'une ligne une moulinette, déplacer un disque, renuméroter ;
-- **chemins** : ajouter une déviation (partir d'une dégaine de la ligne, cliquer les points suivants
-  jusqu'à un relais), choisir le chemin d'une voie particulière ;
-- **profils** : choisir le profil d'un morceau de ligne ;
-- **partout** : annuler et rétablir (Ctrl+Z, Ctrl+Y), zoomer à la molette et faire glisser l'image.
-
-### 7. Les voies
+### 6. Les voies
 
 - Charger la liste des voies (le fichier JSON, voir `docs/format-voies.md`). QuickDrawn signale les
   erreurs d'écriture avec le numéro de la ligne fautive.
 - Les voir côte à côte et en couleur sur le plan, avec les disques, comme sur le site.
-- Corriger à la main le chemin des cas particuliers : choisir la voie, puis cliquer ses points
-  (dégaines, relais).
+- Corriger à la main le chemin des cas particuliers : choisir la voie, puis lui choisir un autre
+  chemin de sa ligne, une branche ou un détour, tracé à l'étape 4 (décidé le 05/12/2026).
 - Une **liste d'alertes**, après le chargement de la liste des voies et avant l'export (validé le
   04/12/2026). Un clic sur une alerte montre l'endroit concerné sur le plan.
   - **Erreurs**, qui bloquent l'export (le site afficherait un résultat faux) : une voie sur une
@@ -315,7 +508,7 @@ construisant l'écran, avec des essais que l'utilisateur regarde) :
     d'ouverture) ; des traits qui se chevauchent entre deux lignes proches, à l'échelle choisie
     (réduire l'échelle ou déplacer un point).
 
-### 8. Enregistrement et export (étape ajoutée le 04/12/2026)
+### 7. Enregistrement et export (étape ajoutée le 04/12/2026)
 
 **Le projet QuickDrawn**, pour reprendre le travail plus tard (validé le 04/12/2026) :
 
@@ -331,7 +524,7 @@ construisant l'écran, avec des essais que l'utilisateur regarde) :
 - format propre à QuickDrawn, avec des noms en anglais comme le code, et un numéro de version : si
   le format change, QuickDrawn saura encore lire les anciens projets ;
 - une fois corrigé à la main, le projet d'une image d'essai devient son tracé de référence, qui sert
-  à mesurer la détection sur cette image (comme `_exemples/plan-salle.json` aujourd'hui).
+  à mesurer la détection sur cette image (comme le tracé de référence du plan d'essai aujourd'hui).
 
 **L'export pour le site** (décidé le 04/12/2026) : **un seul fichier** avec le plan, les voies et
 leurs chemins, plus l'image (recadrée et allégée, les coordonnées du fichier s'y rapportent). Pas
@@ -418,11 +611,10 @@ ne contiendra que le code de QuickDrawn et sa documentation.
 
 ## Questions ouvertes
 
-Aucune proposition en attente. Restent à décider en construisant, avec des essais que
-l'utilisateur regarde :
+Restent à décider en construisant, avec des essais que l'utilisateur regarde :
 
-- le détail des gestes des corrections manuelles (étape 6) ;
+- le détail des gestes de l'étape 4 ;
 - le format du fichier exporté pour le site, à décrire dans `docs/` pour adapter l'extension
-  (étape 8) ;
+  (étape 7) ;
 - la façon de lancer QuickDrawn sur l'ordinateur : une commande qui ouvre le navigateur, ou un seul
   fichier HTML qu'on ouvre d'un double clic.

@@ -3,21 +3,20 @@
   import { devicePixelRatio } from 'svelte/reactivity/window';
   import { drawUpright } from '../engine/framing/drawUpright';
   import type { Framing } from '../engine/framing/framing';
-  import type { Point, Rectangle, Size } from '../engine/geometry';
+  import { distance, type Point, type Rectangle, type Size } from '../engine/geometry';
   import type { WallImage } from '../engine/open/wallImage';
   import { sourceText } from './wallImageText';
-  import { fitView, panBy, rectangleToScreen, wheelZoomFactor, zoomAt, type View } from './viewTransform';
+  import { CLICK_DISTANCE, fitView, panBy, rectangleToScreen, viewAround, wheelZoomFactor, zoomAt, type View } from './viewTransform';
 
   /**
    * The upright wall image on a canvas, with what lies outside the crop shaded: zoomed with the
    * wheel, moved with the middle button or while holding Space. The editor that shows it gives its
-   * toolbar, its help, its tool (what the main button does when dragged, and when clicked), draws
-   * over the image, and may lay elements over it, such as a menu.
+   * toolbar, its tool (what the main button does when dragged, and when clicked), draws over the
+   * image, and may lay elements over it, such as a menu.
    */
   let {
     toolbar,
     overImage,
-    help,
     wallImage,
     picture,
     framing,
@@ -34,7 +33,6 @@
     toolbar: Snippet;
     /** Laid over the canvas, placed in its pixels; it is given the size of the canvas. */
     overImage?: Snippet<[Size]>;
-    help: string;
     wallImage: WallImage;
     /** The wall image decoded, once for the project, which reports if it cannot be. */
     picture: Promise<ImageBitmap>;
@@ -65,8 +63,6 @@
   /** Mouse buttons, as numbered by PointerEvent.button. */
   const MAIN_BUTTON = 0;
   const MIDDLE_BUTTON = 1;
-  /** Below this distance between pressing and letting go, in screen pixels, the pointer clicked. */
-  const CLICK_DISTANCE = 4;
 
   /** What the pointer is doing, from where it was pressed: moving the view, or what the tool does. */
   type Drag = { kind: 'view' | 'tool'; button: number; start: Point; last: Point };
@@ -169,6 +165,11 @@
     view = fitView(fitContent, { width: viewportWidth, height: viewportHeight });
   }
 
+  /** Shows a place of the upright image in the middle, zoomed in on a square of the given side around it. */
+  export function showAround(place: Point, side: number): void {
+    view = viewAround(view, place, side, { width: viewportWidth, height: viewportHeight });
+  }
+
   function pointerPosition(event: MouseEvent): Point {
     const bounds = canvas.getBoundingClientRect();
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
@@ -200,7 +201,7 @@
     const { kind, button, start, last } = drag;
     drag = null;
     if (kind === 'tool') onToolRelease(last);
-    const isClick = isSeenLetGo && button === MAIN_BUTTON && Math.hypot(last.x - start.x, last.y - start.y) < CLICK_DISTANCE;
+    const isClick = isSeenLetGo && button === MAIN_BUTTON && distance(last, start) < CLICK_DISTANCE;
     if (isClick) onClick?.(start);
   }
 
@@ -248,8 +249,6 @@
     </canvas>
     {@render overImage?.({ width: viewportWidth, height: viewportHeight })}
   </div>
-
-  <p class="help">{help}</p>
 </div>
 
 <style>
@@ -281,11 +280,5 @@
     width: 100%;
     height: 100%;
     touch-action: none;
-  }
-
-  .help {
-    margin: 0.5rem 0 0;
-    color: #666;
-    font-size: 0.9rem;
   }
 </style>

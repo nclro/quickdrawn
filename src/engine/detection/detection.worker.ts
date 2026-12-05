@@ -1,6 +1,6 @@
 /**
  * The detection, run apart from the page. Comparing the image to an example is long, about a second
- * on the test plan: the worker keeps, between searches, the image searched and the places that
+ * on a plan of a wall: the worker keeps, between searches, the image searched and the places that
  * resemble each example. Adding an example then costs one comparison, and removing one costs none,
  * as long as the scale holds: it follows the smallest example, on a large photo. A change of
  * framing, or of scale, starts again from nothing.

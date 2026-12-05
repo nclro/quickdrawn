@@ -1,0 +1,63 @@
+/** Small walls made up for the tests of the lines: columns of quickdraws, 60 pixels apart, under a row of anchors. */
+import type { PointKind, ShownPoint } from '../detection/detection';
+import { initialFraming } from '../framing/framing';
+import type { Point } from '../geometry';
+import { discPlaces } from './discs';
+import { suspectsOf, type Suspect } from './suspects';
+import { measuresOf, type FramedImage, type Line, type Wall } from './wall';
+
+export const IMAGE = { width: 1000, height: 800 };
+export const FRAMED: FramedImage = { image: IMAGE, framing: initialFraming(IMAGE) };
+/** The height of the anchors, and of the quickdraws from the top down: 60 pixels apart. */
+export const ANCHOR_ROW = 200;
+export const QUICKDRAW_ROWS = [260, 320, 380, 440, 500];
+
+const SIZES: Record<PointKind, { width: number; height: number }> = {
+  quickdraw: { width: 10, height: 26 },
+  anchor: { width: 20, height: 26 },
+};
+
+export function shown(kind: PointKind, x: number, y: number, isDoubtful = false): ShownPoint {
+  return { kind, centre: { x, y }, size: SIZES[kind], isDoubtful, isDrawn: false };
+}
+
+/** A straight column of quickdraws at a place across the wall, and its anchor above it unless told otherwise. */
+export function column(x: number, { withAnchor = true, rows = QUICKDRAW_ROWS } = {}): ShownPoint[] {
+  return [...rows.map((y) => shown('quickdraw', x, y)), ...(withAnchor ? [shown('anchor', x, ANCHOR_ROW)] : [])];
+}
+
+/** The id of the point at a place. */
+export function idAt(wall: Wall, x: number, y: number): number {
+  const point = wall.points.find(({ centre }) => centre.x === x && centre.y === y);
+  if (point === undefined) throw new Error(`No point at ${x}, ${y}`);
+  return point.id;
+}
+
+export function lineNumbered(wall: Wall, number: number): Line {
+  const line = wall.lines.find((other) => other.number === number);
+  if (line === undefined) throw new Error(`No line ${number}`);
+  return line;
+}
+
+/** The paths of a line as places, "x,y", from the bottom up. */
+export function pathPlaces(wall: Wall, line: Line): string[][] {
+  const places = new Map(wall.points.map(({ id, centre }) => [id, `${Math.round(centre.x)},${Math.round(centre.y)}`]));
+  return line.paths.map((path) => path.map((id) => places.get(id)!));
+}
+
+/** The discs of the lines of a wall, by the id of their line, as they are shown, in the upright image. */
+export function discsOf(wall: Wall, framed = FRAMED): Map<number, Point> {
+  const { upright, spacing } = measuresOf(wall.points, framed);
+  return discPlaces(wall.lines, upright, spacing!, framed);
+}
+
+/** The places worth a look on a wall. */
+export function suspectsFound(wall: Wall, framed = FRAMED): Suspect[] {
+  const { upright, spacing } = measuresOf(wall.points, framed);
+  return suspectsOf(wall, upright, spacing!, discsOf(wall, framed));
+}
+
+/** The places of a straight column, "x,y", from the bottom up, with its anchor. */
+export function columnPlaces(x: number, { withAnchor = true, rows = QUICKDRAW_ROWS } = {}): string[] {
+  return [...[...rows].reverse().map((y) => `${x},${y}`), ...(withAnchor ? [`${x},${ANCHOR_ROW}`] : [])];
+}

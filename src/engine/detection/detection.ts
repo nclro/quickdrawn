@@ -77,7 +77,7 @@ export interface DetectionSettings {
 /** The resemblance needed at the lowest sensitivity, and at the highest: below it, nothing is kept. */
 const STRICTEST_THRESHOLD = 0.9;
 export const LOOSEST_THRESHOLD = 0.4;
-/** Measured on the test plan: most quickdraws and anchors are found, few other things. */
+/** Measured on the example images: most quickdraws and anchors are found, few other things. */
 export const DEFAULT_SENSITIVITY = 0.6;
 /** A point kept with a resemblance this close to the threshold is doubtful: it is worth a look. */
 const DOUBT_MARGIN = 0.05;
@@ -163,6 +163,11 @@ export function withoutDecision(decidedPoints: DecidedPoint[], point: PointBox):
 
 export function withoutExample(examples: Example[], example: Example): Example[] {
   return examples.filter((other) => !isSameBox(other, example));
+}
+
+/** The box of a point alone, without what else it tells: as found, or as kept with a wall. */
+export function boxOf({ kind, centre, size }: PointBox): PointBox {
+  return { kind, centre, size };
 }
 
 /** Whether two boxes are the same, of the same kind: a box keeps its values from where it is found to where it is shown. */

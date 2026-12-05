@@ -183,7 +183,6 @@
 
 <WallView
   bind:this={wallView}
-  help={translation.texts.framing.help}
   {wallImage}
   {picture}
   {framing}

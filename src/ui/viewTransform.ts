@@ -8,6 +8,9 @@ export interface View {
   offsetY: number;
 }
 
+/** Below this distance between pressing and letting go, in screen pixels, the pointer clicked: it did not drag. */
+export const CLICK_DISTANCE = 4;
+
 /** The view before it is fitted to the size of the window, once known. */
 export const INITIAL_VIEW: View = { scale: 1, offsetX: 0, offsetY: 0 };
 
@@ -51,6 +54,15 @@ export function toImage(view: View, screenPoint: Point): Point {
 export function rectangleToScreen(view: View, rectangle: Rectangle): Rectangle {
   const topLeft = toScreen(view, { x: rectangle.left, y: rectangle.top });
   return { left: topLeft.x, top: topLeft.y, width: rectangle.width * view.scale, height: rectangle.height * view.scale };
+}
+
+/**
+ * The view centred on a place of the image, zoomed in until a square of the given side around it
+ * fills the smaller side of the view; a view closer already keeps its zoom.
+ */
+export function viewAround(view: View, place: Point, side: number, viewport: Size): View {
+  const scale = clamp(Math.max(view.scale, Math.min(viewport.width, viewport.height) / side), MIN_SCALE, MAX_SCALE);
+  return { scale, offsetX: viewport.width / 2 - scale * place.x, offsetY: viewport.height / 2 - scale * place.y };
 }
 
 /** Zooms by a factor, keeping the point under the cursor where it is. */

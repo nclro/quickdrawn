@@ -2,18 +2,22 @@
   import { BackgroundDetection } from './engine/detection/backgroundDetection';
   import { initialDetectionSettings, type DetectionSettings } from './engine/detection/detection';
   import { initialFraming, type Framing } from './engine/framing/framing';
+  import type { Wall } from './engine/lines/wall';
   import { openFile } from './engine/open/openFile';
   import type { PdfFile } from './engine/open/pdf';
   import { OpenFileError, type OpenFileFailure, type WallImage } from './engine/open/wallImage';
+  import { emphasisedParts } from './i18n/emphasis';
   import { languageName, languages, translation } from './i18n/translation.svelte';
   import OpenFilePanel from './ui/OpenFilePanel.svelte';
   import PdfPagePicker from './ui/PdfPagePicker.svelte';
   import DetectionEditor from './ui/DetectionEditor.svelte';
   import FramingEditor from './ui/FramingEditor.svelte';
+  import LinesEditor from './ui/LinesEditor.svelte';
+  import { ProjectLines } from './ui/projectLines.svelte';
   import { UndoHistory } from './ui/undoHistory.svelte';
 
   /** The steps of the work on a wall image, in their order. */
-  const STEPS = ['framing', 'detection'] as const;
+  const STEPS = ['framing', 'detection', 'lines'] as const;
   type Step = (typeof STEPS)[number];
   /**
    * What the steps share, made once for the project: the wall image decoded, and the search that
@@ -31,8 +35,10 @@
         tools: ProjectTools;
         framing: Framing;
         detection: DetectionSettings;
+        /** The lines traced from the points of the detection, then corrected. */
+        lines: ProjectLines;
         /** One for each step: undoing in a step only undoes what was done in it. */
-        histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings> };
+        histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings>; lines: UndoHistory<Wall> };
       };
   type Failure = OpenFileFailure | { reason: 'unexpected'; message: string };
   type Task = 'opening' | 'extracting';
@@ -40,6 +46,8 @@
   let screen: Screen = $state({ name: 'openFile' });
   let runningTask: Task | null = $state(null);
   let failure: Failure | null = $state(null);
+  /** Whether the help of the step shown is open, under the header. */
+  let isHelpShown = $state(false);
 
   $effect(() => {
     document.documentElement.lang = translation.language;
@@ -87,7 +95,8 @@
       tools: projectTools(wallImage),
       framing: initialFraming(wallImage),
       detection: initialDetectionSettings(),
-      histories: { framing: new UndoHistory(), detection: new UndoHistory() },
+      lines: new ProjectLines(),
+      histories: { framing: new UndoHistory(), detection: new UndoHistory(), lines: new UndoHistory() },
     };
   }
 
@@ -150,6 +159,11 @@
 <header>
   <h1>QuickDrawn</h1>
   <p>{translation.texts.tagline}</p>
+  {#if screen.name === 'project'}
+    <button aria-expanded={isHelpShown} aria-controls="help" title={translation.texts.help.title} onclick={() => (isHelpShown = !isHelpShown)}>
+      {translation.texts.help.button}
+    </button>
+  {/if}
   {#if screen.name !== 'openFile' && runningTask === null}
     <button onclick={startAgain}>{translation.texts.openFile.anotherFile}</button>
   {/if}
@@ -165,6 +179,18 @@
       </button>
     {/each}
   </nav>
+  {#if screen.name === 'project' && isHelpShown}
+    <section id="help" aria-label={translation.texts.help.title}>
+      {#each translation.texts[screen.step].help as line (line)}
+        <p>
+          {#each emphasisedParts(line) as part, index (index)}
+            {#if part.style === 'strong'}<strong>{part.text}</strong>{:else if part.style === 'emphasis'}<em>{part.text}</em>{:else}{part.text}{/if}
+          {/each}
+        </p>
+      {/each}
+      <button onclick={() => (isHelpShown = false)}>{translation.texts.help.close}</button>
+    </section>
+  {/if}
 </header>
 
 <main>
@@ -202,7 +228,7 @@
             bind:framing={project.framing}
             history={project.histories.framing}
           />
-        {:else}
+        {:else if project.step === 'detection'}
           <DetectionEditor
             wallImage={project.wallImage}
             picture={project.tools.picture}
@@ -210,6 +236,16 @@
             backgroundDetection={project.tools.backgroundDetection}
             bind:settings={project.detection}
             history={project.histories.detection}
+          />
+        {:else}
+          <LinesEditor
+            wallImage={project.wallImage}
+            picture={project.tools.picture}
+            framing={project.framing}
+            detection={project.detection}
+            backgroundDetection={project.tools.backgroundDetection}
+            lines={project.lines}
+            history={project.histories.lines}
           />
         {/if}
       </div>
@@ -219,6 +255,7 @@
 
 <style>
   header {
+    position: relative;
     display: flex;
     align-items: baseline;
     gap: 1.5rem;
@@ -239,6 +276,28 @@
 
   nav button[aria-pressed='true'] {
     font-weight: bold;
+  }
+
+  /* Over the top of the step, under the button that opens it. */
+  #help {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 1.5rem;
+    z-index: 1;
+    max-width: min(32rem, 90vw);
+    padding: 0.75rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    text-align: right;
+  }
+
+  #help p {
+    margin: 0 0 0.6rem;
+    color: #333;
+    line-height: 1.4;
+    text-align: left;
   }
 
   main {

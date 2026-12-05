@@ -76,3 +76,16 @@ export function sameRectangle(first: Rectangle, second: Rectangle): boolean {
     first.height === second.height
   );
 }
+
+export function distance(first: Point, second: Point): number {
+  return Math.hypot(first.x - second.x, first.y - second.y);
+}
+
+/** The distance from a point to the nearest point of a segment. */
+export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const share = lengthSquared === 0 ? 0 : clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1);
+  return distance(point, { x: start.x + share * dx, y: start.y + share * dy });
+}
