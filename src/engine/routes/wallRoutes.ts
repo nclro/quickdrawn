@@ -166,7 +166,7 @@ function sameNumberAlerts(linesWithDisc: Line[]): RouteAlert[] {
   return [...linesOfNumber].filter(([, lineIds]) => lineIds.length > 1).map(([number, lineIds]) => ({ kind: 'sameNumber', number, lineIds }));
 }
 
-/** The texts of the lines and of the routes still between brackets, examples of the list template left in place. */
+/** The texts of the lines and of the routes still between brackets, examples of the file template left in place. */
 function exampleAlerts(file: RouteFile, lineOfNumber: Map<number, Line>): RouteAlert[] {
   const groups = [
     ...[...file.lines].map(([line, { instructions, fileLine }]) => ({ line, fileLine, texts: instructions })),

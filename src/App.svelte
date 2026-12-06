@@ -327,6 +327,9 @@
       {translation.texts.help.button}
     </button>
   {/if}
+  {#if screen.name !== 'openFile' && runningTask === null}
+    <button onclick={startAgain}>{translation.texts.openFile.anotherFile}</button>
+  {/if}
   {#if screen.name === 'project' && runningTask === null}
     {@const project = screen}
     <button title={translation.texts.project.downloadTitle} disabled={isPreparingDownload} onclick={() => downloadProject(project)}>
@@ -335,9 +338,6 @@
     <button title={translation.texts.project.exportTitle} disabled={isPreparingExport} onclick={() => exportPlan(project)}>
       {translation.texts.project.export}
     </button>
-  {/if}
-  {#if screen.name !== 'openFile' && runningTask === null}
-    <button onclick={startAgain}>{translation.texts.openFile.anotherFile}</button>
   {/if}
   <nav aria-label={translation.texts.languageChoice}>
     {#each languages as language (language)}

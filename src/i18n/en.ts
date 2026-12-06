@@ -222,9 +222,9 @@ export const en: Texts = {
     noLines: 'Trace the lines first, at the “Lines” step: the routes are attached to their discs.',
     load: 'Load the list of routes…',
     loadTitle: 'Choose the JSON file of the routes; choose it again after changing it',
-    template: 'List template',
+    template: 'File template',
     templateTitle:
-      'Download a list of routes to fill in, from the lines traced: one route for each path, to complete, then to load. The name of the wall, the palette and the instructions of the lines come from the list already loaded.',
+      'Download a file of routes to fill in, from the lines traced: one route for each path, to complete, then to load. The name of the wall, the palette and the instructions of the lines come from the list already loaded.',
     templateExamples: {
       routeName: 'Name of the route',
       setter: 'First name',
@@ -272,7 +272,7 @@ export const en: Texts = {
       noLine: (fileLine, route, line) => `Line ${fileLine} of the file: the route ${route} is on line ${line}, which the plan does not have.`,
       colourToChoose: (fileLine) => `Line ${fileLine} of the file: colour to choose, in the palette (colors) or written as a code (#d22027).`,
       unknownColour: (fileLine, colour) => `Line ${fileLine} of the file: unknown colour “${colour}”, neither in the palette (colors) nor written as a code (#d22027).`,
-      exampleText: (fileLine, text) => `Line ${fileLine} of the file: “${text}”, between brackets, is an example of the list template: replace it, or remove it.`,
+      exampleText: (fileLine, text) => `Line ${fileLine} of the file: “${text}”, between brackets, is an example of the file template: replace it, or remove it.`,
       unnamedColour: (hex) => `The colour ${hex} has no name: add it to the palette (colors) of the list of routes.`,
       sameColour: (line, colour, fileLines) =>
         `Line ${line}: ${fileLines.length} ${colour} routes (lines ${fileLines.join(', ')} of the file); one route of a colour only on a line.`,
@@ -334,7 +334,7 @@ export const en: Texts = {
     },
     help: [
       '**Load the list of routes**: the JSON file of the routes of the wall (its format is described in the documentation). Loading checks the file: to change a route, change the file, then load it again.',
-      '**List template**: a list to fill in, from the lines traced. Each path of a line that has its disc has a route whose colour is left to choose, with the name of its anchor when it is not that of its line; the routes of a line go from left to right. The first route shows every field, and its line an instruction, with examples between brackets to replace: while some are left, they are errors. Copy a route to add one on the same line: each route ends with a comma, but the last of the list. The name of the wall, the palette and the instructions of the lines come from the list already loaded; for a new wall, an example palette, to correct.',
+      '**File template**: a file of routes to fill in, from the lines traced. Each path of a line that has its disc has a route whose colour is left to choose, with the name of its anchor when it is not that of its line; the routes of a line go from left to right. The first route shows every field, and its line an instruction, with examples between brackets to replace: while some are left, they are errors. Copy a route to add one on the same line: each route ends with a comma, but the last of the list. The name of the wall, the palette and the instructions of the lines come from the list already loaded; for a new wall, an example palette, to correct.',
       'Each route is a **trait in its colour**, side by side with the others, stretch by stretch, as on the site. The routes of a line are **in the order of the file**, from left to right, and the **disc** is ringed with their colours in the same order, from the top.',
       '**Click a route** or a disc: the routes of the line, with all the list says of them (setter, date, instructions, and the anchor the route ends on when it is not that of its line); the route chosen comes over the others.',
       '**Diamonds are anchors.** A route ends on the anchor of its line, or on the one the file gives it ("anchor": "24b"): **the anchor of a branch has its name on the plan**, the number of its line followed by a letter.',

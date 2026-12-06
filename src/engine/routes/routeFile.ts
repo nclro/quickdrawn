@@ -68,11 +68,11 @@ export interface RouteFile {
   routes: WrittenRoute[];
 }
 
-/** An example of the list template is a text between brackets, so that one left in place is told: "[Name of the route]". */
+/** An example of the file template is a text between brackets, so that one left in place is told: "[Name of the route]". */
 const EXAMPLE_OPENING = '[';
 const EXAMPLE_CLOSING = ']';
 
-/** A text written as an example, by the list template. */
+/** A text written as an example, by the file template. */
 export function exampleText(text: string): string {
   return `${EXAMPLE_OPENING}${text}${EXAMPLE_CLOSING}`;
 }
