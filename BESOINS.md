@@ -92,7 +92,9 @@ Le code est en anglais. Les mots retenus pour chaque notion (validés le 04/12/2
   donnés par la liste des voies, qui nomme ce relais (revu le 06/12/2026 : ils devaient d'abord se
   corriger à la main dans QuickDrawn).
 - QuickDrawn sert **à chaque renouvellement des voies** : on rouvre le projet du mur, on charge la
-  nouvelle liste des voies, on regarde les alertes et les voies sur le plan, on exporte.
+  nouvelle liste des voies, on regarde les alertes et les voies sur le plan, puis on exporte :
+  l'archive emporte la liste des voies avec les lignes (revu deux fois le 06/12/2026 : les voies
+  n'étaient plus exportées, puis la liste chargée a été ajoutée à l'archive).
 - La liste des voies passe du CSV à un fichier **JSON**, avec toutes les informations du CSV. Elle
   donne le **numéro de ligne** de chaque voie et, pour les seuls cas particuliers, le **relais** où
   elle finit (revu le 06/12/2026).
@@ -158,10 +160,9 @@ y va (revu le 06/12/2026).
   moulinette ») est gardée (décidé le 04/12/2026).
 - La **consigne de la ligne** (« Laissez la moulinette ») va avec la ligne, plus avec chaque voie.
 - La palette (nom → code), comme le `couleurs.json` du site, accompagne la liste : chaque salle a la
-  sienne. Une couleur donnée par son seul code, absente de la palette : au chargement, QuickDrawn
-  demande son nom (« turquoise ») et l'ajoute à la palette du projet, sans le redemander ensuite ;
-  l'export pour le site contient ce nom, affiché dans la liste des voies et lu à voix haute pour les
-  lecteurs d'écran (validé le 04/12/2026).
+  sienne. Une couleur donnée par son seul code, absente de la palette, est signalée par un
+  avertissement, qui invite à l'ajouter à la palette avec son nom (revu le 06/12/2026 : QuickDrawn
+  la faisait nommer et gardait ce nom pour l'export, qui emporte maintenant la liste telle quelle).
 - Une voie bicolore (`["noir", "blanc"]`) est dessinée en tirets alternant les deux couleurs, à la
   place et de la largeur d'un trait ordinaire, avec le même liseré (sombre, comme celui des traits
   du site) ; sa part de l'anneau du
@@ -184,16 +185,21 @@ Le dessin :
   de l'image de son mur (disque de rayon 19, traits espacés de 5,5 et larges de 4,5, pour une
   image où deux lignes voisines sont à environ 50 px). Sur l'image d'un autre mur, plus
   grande ou aux lignes plus serrées, ces tailles ne conviendraient pas. QuickDrawn calcule une
-  échelle d'après l'écart habituel entre deux lignes voisines ; toutes les tailles en découlent. On
-  l'ajuste à l'œil dans l'aperçu, et elle est écrite dans le fichier exporté pour le site. Pour le
-  mur du club, elle retombe sur les tailles actuelles.
+  échelle d'après l'écart habituel entre deux lignes voisines ; toutes les tailles en découlent. Pour
+  le mur du club, elle retombe sur les tailles actuelles. Elle n'est pas exportée (revu le
+  06/12/2026) : le site mesure lui-même l'écart entre ses disques. Le réglage « Taille », qui
+  l'ajustait à l'œil de 50 % à 200 %, est supprimé (décidé le 06/12/2026) : il ne servait plus qu'à
+  essayer d'autres tailles dans QuickDrawn, que le site n'aurait pas. Les chevauchements se
+  vérifient à la taille du site, la seule qui compte.
 - **Des traits plus fins et séparés** (essayé le 06/12/2026) : un trait large de 3,5 au lieu de
   4,5, avec le même liseré, et un léger vide entre deux traits voisins, là où le site fait se
   chevaucher leurs liserés. L'extension du site devra dessiner de même.
 
-**L'extension du site sera adaptée** pour lire ce que QuickDrawn exporte (plan, voies, chemin de
-chaque voie, décalage par tronçon, échelle). L'utilisateur s'en charge, dans une session ouverte dans
-le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le 04/12/2026).
+**L'extension du site sera adaptée** pour lire ce que QuickDrawn exporte : le plan et les lignes
+(revu le 06/12/2026 : ni les voies, ni le chemin de chaque voie). C'est elle qui dessine les voies
+sur le plan d'après les lignes, côte à côte tronçon par tronçon. L'utilisateur s'en charge, dans une
+session ouverte dans le dossier du site. QuickDrawn n'exporte pas les fichiers actuels (décidé le
+04/12/2026).
 
 ## Les étapes
 
@@ -502,6 +508,11 @@ l'utilisateur regarde) :
   relais. Ce qui a été réglé à la main est noté comme tel (un disque déplacé, un numéro changé, une
   dégaine rattachée à une autre ligne), pour que le tracé automatique et le retour de la détection
   ne le défassent pas.
+- **Limites relevées le 06/12/2026** sur le mur inventé avec un toit (l'exemple de `input/`), où
+  les lignes ont été corrigées à la main : le tracé automatique fait partir la branche de la
+  ligne 6 une dégaine trop bas ; il donne le relais commun aux lignes 19 et 20 à la seule ligne 20,
+  et propose pour la ligne 19 un relais là où il n'y en a pas ; la détection manque les 19
+  dégaines vues de dessous dans le toit. À reprendre si ces cas se présentent sur de vrais murs.
 
 ### 5. Profils (validé le 04/12/2026)
 
@@ -605,18 +616,19 @@ moins cette saisie rapide.
 - Les cas particuliers, une branche ou un détour tracé à l'étape 4, sont donnés par la liste des
   voies, qui nomme le relais où finit la voie : l'écran ne fait que les vérifier (décidé le
   06/12/2026, à la place du choix d'un chemin à la main décidé le 05/12/2026).
-- Une **liste d'alertes**, après le chargement de la liste des voies et avant l'export (validé le
-  04/12/2026). Un clic sur une alerte montre l'endroit concerné sur le plan.
-  - **Erreurs**, qui bloquent l'export (le site afficherait un résultat faux) : une voie sur une
+- Une **liste d'alertes**, après le chargement de la liste des voies (validé le 04/12/2026). Un
+  clic sur une alerte montre l'endroit concerné sur le plan. Les erreurs bloquent l'export, qui
+  emporte la liste chargée ; les avertissements ne le bloquent pas (revu deux fois le 06/12/2026).
+  - **Erreurs** (le site afficherait un résultat faux) : une voie sur une
     ligne qui n'existe pas (ligne 27 sur un mur de 26 lignes) ; une couleur inconnue, ni dans la
     palette ni écrite en code (« vret » pour « vert ») ; deux voies de la même couleur sur une ligne ;
     un relais qu'aucun chemin de la ligne de la voie n'atteint, ou que plusieurs atteignent ; un
     nom de relais qui ne désigne plus le même relais qu'au chargement de la liste, après une
     correction des lignes ; deux lignes du même numéro (leurs voies iraient toutes sur l'une
     d'elles).
-  - **Avertissements**, qui n'empêchent pas d'exporter : une ligne sans voie (peut-être en cours
-    d'ouverture) ; des traits qui se chevauchent entre deux lignes proches, à l'échelle choisie
-    (réduire l'échelle ou déplacer un point).
+  - **Avertissements** : une couleur donnée par son seul code, absente de la palette ; une ligne
+    sans voie (peut-être en cours d'ouverture) ; des traits qui se chevauchent entre deux lignes
+    proches, à l'échelle choisie (réduire l'échelle ou déplacer un point).
 
 Fait le 06/12/2026 (le détail est dans `docs/projet.md`) :
 
@@ -639,20 +651,25 @@ Fait le 06/12/2026 (le détail est dans `docs/projet.md`) :
   il porte le nom ;
 - les voies d'une moulinette sont en tirets séparés par des vides, une voie bicolore en tirets qui
   alternent ses deux couleurs ;
-- la taille se règle de 50 % à 200 % de celle du site pour le même écart entre les lignes (l'écart
-  habituel entre deux disques voisins) ; les disques comptent dans les chevauchements, quand leurs
-  anneaux de couleurs se touchent ;
+- la taille est celle du site pour le même écart entre les lignes (l'écart habituel entre deux
+  disques voisins ; le réglage « Taille », de 50 % à 200 %, est supprimé le 06/12/2026) ; les disques
+  comptent dans les chevauchements, quand leurs anneaux de couleurs se touchent ;
 - la liste des alertes ne s'ouvre que s'il y a quelque chose à signaler : une alerte, ou une liste
   des voies qui n'a pas pu être chargée ; sans alerte, son bouton est grisé (demandé le 06/12/2026) ;
-- une couleur donnée par son seul code se nomme dans la liste des alertes, où elle compte comme une
-  erreur tant qu'elle n'a pas de nom ;
+- une couleur donnée par son seul code, absente de la palette, est un avertissement (revu le
+  06/12/2026 : elle se nommait dans la liste des alertes, et comptait comme une erreur tant qu'elle
+  n'avait pas de nom) ;
 - les noms des relais sont recalculés d'après les lignes, et une correction des lignes peut en
   changer (un détour vers le relais d'une branche, une branche supprimée). Décidé le 06/12/2026 :
   le projet garde les noms des relais au moment où la liste est chargée, et un nom qui ne désigne
   plus le même relais est une erreur, avec le nouveau nom de l'ancien relais (plutôt que de garder
   les noms une fois donnés, plus lourd à tenir à jour à chaque correction des lignes) ;
 - le projet garde le texte de la liste des voies telle qu'elle a été chargée, avec les noms des
-  relais à ce moment, les noms donnés aux couleurs et la taille (format de projet en version 4).
+  relais à ce moment.
+
+À faire (demandé le 06/12/2026, après l'export) : un bouton qui produit un fichier JSON de la liste
+des voies, prérempli d'après les lignes tracées, que l'utilisateur remplit puis charge. Son
+contenu exact reste à décider.
 
 ### 7. Enregistrement et export (étape ajoutée le 04/12/2026)
 
@@ -695,16 +712,108 @@ Fait le 06/12/2026 (le détail est dans `docs/projet.md`) :
 - le navigateur range ses données par adresse : QuickDrawn ne retrouve ses projets que s'il est
   toujours ouvert à la même adresse (par exemple `http://localhost:5173`).
 
-**L'export pour le site** (décidé le 04/12/2026) : **un seul fichier** avec le plan, les voies et
-leurs chemins, plus l'image (recadrée et allégée, les coordonnées du fichier s'y rapportent). Pas
-d'export aux formats actuels (`plan.json`, CSV des voies) : l'utilisateur adapte l'extension du site
-pour qu'elle lise ce fichier. Son format sera décrit dans `docs/`, comme celui de la liste des voies,
-pour servir de référence à cette adaptation.
+**L'export pour le site** (décidé le 04/12/2026) : **un seul fichier** avec le plan et les lignes,
+plus l'image (recadrée et allégée, les coordonnées du fichier s'y rapportent). Pas d'export aux
+formats actuels (`plan.json`, CSV des voies) : l'utilisateur adapte l'extension du site pour qu'elle
+lise ce fichier. Son format est décrit dans `docs/format-plan.md`, comme celui de la liste des
+voies, pour servir de référence à cette adaptation.
+
+**La liste des voies part telle quelle dans l'archive** (proposé par l'utilisateur et décidé le
+06/12/2026, à la place de « les voies ne sont pas exportées », décidé le même jour) : les lignes ne
+changent presque jamais, alors que les voies changent à chaque renouvellement. QuickDrawn ne
+transforme donc pas les voies : l'archive emporte la liste chargée à l'étape des voies, telle
+quelle (`routes.json`, au format de `docs/format-voies.md`), et c'est le site qui dessine les voies
+sur le plan d'après les lignes exportées. Le site reçoit ainsi en une fois des lignes et des voies
+vérifiées ensemble. On refait l'export à chaque renouvellement des voies. Sans liste chargée,
+l'archive n'a que le plan et l'image.
+
+**Le contenu de l'export** (décidé le 06/12/2026) :
+
+- **les points numérotés** : chaque dégaine et chaque relais une seule fois, avec un numéro et sa
+  place ; un chemin de ligne est la suite des numéros de ses points, du bas vers le relais. Le nom
+  d'un relais (« 24 », « 24b ») est écrit une fois, sur son point (décidé le 06/12/2026 : écrit
+  dans chaque chemin, il se confondait avec un numéro de point). Deux chemins qui passent par le
+  même tronçon ont les deux mêmes numéros : le site trouve les tronçons communs sans calcul ;
+- **les disques sont des points** comme les autres, de genre `disc` (proposé par l'utilisateur et
+  décidé le 06/12/2026) : chaque chemin part du disque de sa ligne. Un tronçon est alors toujours
+  entre deux numéros qui se suivent, celui du disque compris, sans règle à part pour lui ;
+- pour chaque ligne : son numéro, si c'est une moulinette, et ses chemins ;
+- **les profils** : la liste des profils du mur (numéro, nom, angle) et, pour chaque chemin, le
+  profil de chacun de ses tronçons, du disque au relais (`null` pour un tronçon sans profil). Le site
+  en déduit le profil de chaque voie d'après le chemin qu'elle suit ;
+- **pas de tailles** pour les disques et les traits : le site les déduit de l'écart entre les
+  disques, qu'il mesure lui-même ; QuickDrawn vérifie les chevauchements à ces mêmes tailles ;
+- le tronçon qui part d'un disque est celui de sa ligne : deux moulinettes au même relais ont
+  chacune le leur, à l'étape des profils comme dans l'export (défaut de l'étape 5, corrigé le
+  06/12/2026). Limite acceptée : quand on fusionne deux lignes et que la ligne gardée est celle du
+  haut, le tronçon qui partait du disque de celle du bas perd son profil ; « Il reste … tronçons
+  sans profil » le signale ;
+- **l'image en pleine largeur**, celle de l'image d'origine recadrée et redressée, en WebP de
+  qualité 85 % (environ 410 Ko pour le plan d'essai, 3788 px de large) : elle reste nette quand on
+  l'agrandit sur téléphone ;
+- une erreur des lignes bloque l'export (une ligne sans relais, deux lignes du même numéro), comme
+  une erreur de la liste des voies chargée, qui part dans l'archive (revu le 06/12/2026 : elles ne
+  le bloquaient plus quand les voies n'étaient pas exportées) ; les avertissements de la liste ne le
+  bloquent pas ;
+- une ligne qui finit sur un relais proposé par le tracé (en pointillé orange), que personne n'a
+  validé, bloque aussi l'export, avec son numéro (décidé le 06/12/2026, après la revue de code) :
+  c'est une supposition, et le site y ferait finir des voies. Une dégaine douteuse ne le bloque
+  pas : la détection l'a au moins vue ;
+- une ligne dont le disque ou un point sort de l'image exportée bloque aussi l'export, avec son
+  numéro (décidé le 06/12/2026, après la revue de code) : le site ne la dessinerait pas en entier.
+  Par exemple, un disque placé tout seul sous la première dégaine, avec un cadre serré en bas du
+  mur, ou un point ajouté à la main avant un recadrage plus serré. On élargit alors le cadre, ou on
+  déplace le disque ou le point : le message propose les deux ;
+- une image recadrée de plus de 16 383 pixels de côté bloque aussi l'export (décidé le 06/12/2026,
+  après la revue de code) : le format WebP n'en écrit pas de plus grande. Le message donne sa taille
+  et propose de resserrer le cadre, ou d'ouvrir une image plus petite. La réduire sans rien dire
+  aurait changé toutes les places du plan ;
+- une couleur donnée par son seul code n'est plus nommée dans QuickDrawn, où ce nom n'irait plus
+  jusqu'au site : un avertissement invite à l'ajouter à la palette de la liste des voies.
 
 **L'image de l'export est en WebP** (décidé le 06/12/2026), comme le `plan.webp` actuel du site :
 QuickDrawn la produit au moment de l'export, à partir de l'image d'origine gardée dans le projet, avec
-le recadrage et la rotation appliqués. La qualité de compression et la largeur maximale se
-choisiront en construisant l'export.
+le recadrage et la rotation appliqués, en pleine largeur et de qualité 85 % (voir plus haut).
+
+**Fait le 06/12/2026** : le bouton « Exporter les fichiers » (libellé choisi le 06/12/2026 ; il
+remplace « Exporter les lignes » depuis que l'archive emporte aussi la liste des voies), en haut à
+côté de « Télécharger le projet », télécharge une archive qui porte le nom de l'image,
+`grand-mur.zip`, avec le plan, `plan.json`, l'image, `plan.webp`, et la liste des voies chargée,
+`routes.json`. Les numéros des points et des profils sont donnés à l'export (de 1 à leur nombre) :
+ils ne durent que le temps d'un export. Dans le plan, chaque profil, chaque ligne et chaque point
+est sur une ligne de texte, pour comparer deux exports ligne à ligne. Quand une erreur des lignes
+bloque l'export, un message la dit et renvoie à l'étape « Lignes » ; quand c'est une erreur de la
+liste des voies, il renvoie aux alertes de l'étape « Voies ». Le message suit les corrections
+(décidé le 06/12/2026, après la revue de code) : il change avec ce qui bloque encore l'export, et
+disparaît dès que plus rien ne le bloque, sans qu'il faille cliquer de nouveau. Il s'affiche à part
+des autres messages (un enregistrement dans le navigateur qui échoue, par exemple), qui ne
+l'effacent pas. L'exemple publié
+`input/plan.quickdrawn`, avec sa liste `input/plan.routes.json`, est exporté dans `output/`.
+
+**Une seule archive `.zip`** (décidé le 06/12/2026, après la revue de code) : deux fichiers
+téléchargés l'un après l'autre pouvaient se séparer. Le navigateur renomme sans rien dire une image
+déjà présente dans le dossier de téléchargement (`plan(1).webp`), et le plan désignait alors celle
+de l'export précédent ; Chrome demande aussi l'autorisation pour deux téléchargements. Les fichiers
+de l'archive ont toujours les mêmes noms, pour que le site les trouve. QuickDrawn écrit l'archive
+lui-même, sans compression (l'image l'est déjà) et sans nouvelle dépendance.
+
+**L'export suit les lignes à jour** (décidé le 06/12/2026) : le bouton est à toutes les étapes,
+mais seule l'étape « Lignes » adapte les lignes au cadre et à la détection, dès qu'on l'ouvre.
+Quand le cadre ou la détection ont changé depuis, l'export est refusé : « Le cadre ou la détection
+ont changé depuis le tracé des lignes : ouvrez l'étape « Lignes » pour les mettre à jour, puis
+exportez. » Le message disparaît dès que l'étape « Lignes » a mis les lignes à jour. Revenir au
+même cadre ou à la même détection (avec « Annuler ») rend l'export de nouveau possible. À l'inverse,
+annuler à l'étape « Lignes » la mise à jour qu'elle vient de faire rend l'export de nouveau refusé :
+elle la refait quand on y revient (revu le 06/12/2026, après la revue de code). Le message le dit
+alors : « Les lignes ne suivent pas le cadre ou la détection actuels : leur mise à jour n'est pas
+finie, ou elle a été annulée. Pour la refaire, rétablissez-la, ou quittez l'étape « Lignes » et
+revenez-y. » Une annulation qui remet des lignes que la détection actuelle laisserait telles
+quelles les garde à jour (corrigé le 06/12/2026, après la seconde revue de code) : annuler un
+déplacement de point fait avant une mise à jour qui n'a rien changé ne bloque pas l'export. Tant
+que l'étape n'a pas lu les points de la détection (le temps de les lire, ou après un échec), une
+annulation marque les lignes « pas à jour » : la lecture finie, elle les remet à jour ; après un
+échec, il faut quitter l'étape et y revenir. Le projet garde si ses lignes sont à jour. Les étapes « Profils » et « Voies » montrent, elles aussi, les lignes telles qu'elles
+étaient au dernier passage à l'étape « Lignes ».
 
 **Une image du tracé** (validé le 04/12/2026) : un bouton « Exporter une image » produit le plan
 avec, par-dessus, les lignes, leurs numéros et les disques, et les voies en couleur côte à côte si la
@@ -755,9 +864,9 @@ Décidé :
   en plus). À l'ouverture, chaque valeur est vérifiée : un fichier abîmé est signalé avec l'endroit
   de la valeur fausse (`wall.points[3].centre.x`), un projet d'une version plus récente demande de
   mettre QuickDrawn à jour. Les projets du navigateur passent par la même lecture : un changement de
-  format se traitera à un seul endroit, pour les fichiers comme pour le navigateur. La version 2 du
-  format (06/12/2026) ajoute les profils, chaque profil choisi gardé avec les deux bouts de son
-  tronçon ; un projet de la version 1 se lit comme un mur sans profil.
+  format se traitera à un seul endroit, pour les fichiers comme pour le navigateur. Le format
+  repart de la version 1 le 06/12/2026 (décision de l'utilisateur) : les changements faits pendant
+  le développement ne comptent pas, et les projets enregistrés avant ne s'ouvrent plus.
 - **Le moteur séparé de l'interface** (décidé le 04/12/2026) : la détection, le regroupement en
   lignes, les chemins, la lecture et l'écriture des fichiers sont du TypeScript qui ne sait rien de
   l'écran ; l'interface (Svelte) affiche et transmet les clics. Le moteur se teste avec **Vitest**,
@@ -806,8 +915,6 @@ ne contiendra que le code de QuickDrawn et sa documentation.
 Restent à décider en construisant, avec des essais que l'utilisateur regarde :
 
 - le détail des gestes de l'étape 4 ;
-- le format du fichier exporté pour le site, à décrire dans `docs/` pour adapter l'extension
-  (étape 7) ;
 - la façon de lancer QuickDrawn sur l'ordinateur : une commande qui ouvre le navigateur, ou un seul
   fichier HTML qu'on ouvre d'un double clic. Elle doit garder la même adresse d'une fois sur
   l'autre, pour que le navigateur retrouve les projets enregistrés (étape 7).

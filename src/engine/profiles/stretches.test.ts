@@ -19,8 +19,8 @@ describe('stretches', () => {
     const disc = discsOf(wall).get(line.id)!;
     const upright = measuresOf(wall.points, FRAMED).upright;
     expect(found.find(({ top }) => top === bottom)).toEqual({
-      key: stretchKey({ below: null, top: bottom! }),
-      below: null,
+      key: stretchKey({ below: { discOf: line.id }, top: bottom! }),
+      below: { discOf: line.id },
       top: bottom,
       lineId: line.id,
       from: disc,
@@ -34,6 +34,18 @@ describe('stretches', () => {
     const wall = withTopRopeLine(traced, idAt(traced, 300, ANCHOR_ROW));
     const anchor = idAt(wall, 300, ANCHOR_ROW);
     expect(stretches(wall).filter(({ top }) => top === anchor)).toHaveLength(1);
+  });
+
+  it('give two top-rope lines on the same anchor each their own stretch, from their own disc', () => {
+    const traced = tracedWall([...column(100), shown('anchor', 300, ANCHOR_ROW)], FRAMED);
+    const withOne = withTopRopeLine(traced, idAt(traced, 300, ANCHOR_ROW));
+    const anchor = idAt(withOne, 300, ANCHOR_ROW);
+    const second = { id: withOne.nextId, number: 3, paths: [[anchor]], discPlace: { x: 340, y: 560 } };
+    const wall = { ...withOne, lines: [...withOne.lines, second], nextId: withOne.nextId + 1 };
+    const fromDiscs = stretches(wall).filter(({ top }) => top === anchor);
+    expect(fromDiscs.map(({ lineId }) => lineId)).toEqual([lineNumbered(wall, 2).id, second.id]);
+    expect(fromDiscs[1]!.from).toEqual(discsOf(wall).get(second.id));
+    expect(new Set(fromDiscs.map(({ key }) => key)).size).toBe(2);
   });
 
   it('give the detour of a line its own stretch up to the points of the other, and share those above', () => {

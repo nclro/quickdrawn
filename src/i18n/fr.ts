@@ -1,3 +1,6 @@
+/** Numbers as a sentence lists them: « 3, 5 et 12 ». */
+const numberList = (numbers: number[]) => new Intl.ListFormat('fr').format(numbers.map(String));
+
 /** Texts of the interface in French: every other language must provide the same keys. */
 export const fr = {
   tagline: "Repérer les dégaines et les relais d'un mur d'escalade, puis tracer ses voies.",
@@ -24,6 +27,8 @@ export const fr = {
   project: {
     download: 'Télécharger le projet',
     downloadTitle: "Un fichier .quickdrawn, avec l'image et tout le travail, à rouvrir dans QuickDrawn sur n'importe quel ordinateur",
+    export: 'Exporter les fichiers',
+    exportTitle: "Pour le site du club, une archive .zip : le plan, avec les lignes et les profils de leurs tronçons (plan.json), l'image du mur (plan.webp), et la liste des voies chargée (routes.json).",
   },
   pdf: {
     choosePage: (fileName: string) => `${fileName} : choisissez l'image du mur`,
@@ -222,9 +227,6 @@ export const fr = {
     load: 'Charger la liste des voies…',
     loadTitle: "Choisir le fichier JSON des voies ; le choisir de nouveau après l'avoir modifié",
     fitToWindow: "Vue d'ensemble",
-    size: 'Taille',
-    sizeTitle: "Taille des disques et des traits, par rapport au site pour le même écart entre les lignes : elle sera écrite dans l'export",
-    sizeValue: (factor: number) => `${Math.round(factor * 100)} %`,
     noFile: 'Aucune liste de voies : chargez-la pour voir les voies sur le plan.',
     loaded: (fileName: string, routes: number) => `${fileName} : ${routes} ${routes >= 2 ? 'voies' : 'voie'}`,
     alerts: (errors: number, warnings: number) =>
@@ -254,9 +256,7 @@ export const fr = {
       noLine: (fileLine: number, route: string, line: number) => `Ligne ${fileLine} du fichier : la voie ${route} est sur la ligne ${line}, absente du plan.`,
       unknownColour: (fileLine: number, colour: string) =>
         `Ligne ${fileLine} du fichier : couleur « ${colour} » inconnue, ni dans la palette (colors), ni écrite en code (#d22027).`,
-      unnamedColour: (hex: string) => `La couleur ${hex} n'a pas de nom : donnez-lui-en un, il s'affichera sur le site.`,
-      colourName: 'Nom de la couleur',
-      nameIt: 'Nommer',
+      unnamedColour: (hex: string) => `La couleur ${hex} n'a pas de nom : ajoutez-la à la palette (colors) de la liste des voies.`,
       sameColour: (line: number, colour: string, fileLines: number[]) =>
         `Ligne ${line} : ${fileLines.length} voies ${colour} (lignes ${fileLines.join(', ')} du fichier) ; une seule voie d'une couleur par ligne.`,
       anchorChanged: (fileLine: number, route: string, anchor: string, nameNow: string | null) =>
@@ -269,7 +269,7 @@ export const fr = {
         `Ligne ${fileLine} du fichier : la voie ${route} finit au relais ${anchor}, où vont plusieurs chemins de la ligne ${line} ; n'en gardez qu'un à l'étape « Lignes ».`,
       lineWithoutRoute: (line: number) => `Ligne ${line} : aucune voie.`,
       overlap: (lines: number[]) =>
-        `${lines.length >= 2 ? `Lignes ${lines.join(' et ')}` : `Ligne ${lines[0]}`} : des traits ou des disques se chevauchent ; réduisez la taille, ou déplacez un point.`,
+        `${lines.length >= 2 ? `Lignes ${lines.join(' et ')}` : `Ligne ${lines[0]}`} : des traits ou des disques se chevauchent ; déplacez un point ou un disque à l'étape « Lignes ».`,
       close: 'Fermer',
     },
     file: {
@@ -323,7 +323,6 @@ export const fr = {
       "Chaque voie est un **trait à sa couleur**, côte à côte avec les autres, tronçon par tronçon, comme sur le site. Les voies d'une ligne sont **dans l'ordre du fichier**, de gauche à droite, et le **disque** est entouré de leurs couleurs dans le même ordre, en partant du haut.",
       "**Clic sur une voie** ou sur un disque : les voies de la ligne, avec tout ce que la liste en dit (ouvreur, date, consignes, et le relais où finit la voie quand ce n'est pas celui de sa ligne) ; la voie choisie passe devant les autres.",
       "**Les losanges sont les relais.** Une voie finit au relais de sa ligne, ou à celui que le fichier lui donne (\"anchor\": \"24b\") : **le relais d'une branche porte son nom sur le plan**, le numéro de sa ligne suivi d'une lettre.",
-      "*Taille* : celle des disques et des traits, d'après l'écart entre les lignes ; elle sera écrite dans l'export.",
       "**Alertes** : les erreurs sont à corriger avant l'export (voie sur une ligne absente, couleur inconnue, deux voies d'une couleur sur une ligne…) ; un clic sur une alerte montre l'endroit sur le plan. Sans alerte, le bouton est grisé.",
       '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
     ],
@@ -345,6 +344,29 @@ export const fr = {
     saveFailed: (message: string) => `L'enregistrement dans le navigateur a échoué : ${message}`,
     listFailed: (message: string) => `Les projets enregistrés dans ce navigateur ne peuvent pas être lus : ${message}`,
     unexpected: (message: string) => `Erreur inattendue : ${message}`,
+    imageTooLarge: (width: number, height: number, longestSide: number) =>
+      `L'export n'est pas possible : l'image recadrée mesure ${width} × ${height} pixels, et une image WebP ne dépasse pas ${longestSide} pixels de côté. Resserrez le cadre à l'étape « Recadrage », ou ouvrez une image plus petite.`,
+    exportBlocked: (problems: string[], isOutsideImage: boolean) =>
+      `L'export n'est pas possible : ${problems.join(' ; ')}. À corriger à l'étape « Lignes »${isOutsideImage ? ", ou, pour ce qui sort de l'image, en élargissant le cadre à l'étape « Recadrage »" : ''}.`,
+    linesOutdated: "Le cadre ou la détection ont changé depuis le tracé des lignes : ouvrez l'étape « Lignes » pour les mettre à jour, puis exportez.",
+    linesOutdatedHere:
+      "Les lignes ne suivent pas le cadre ou la détection actuels : leur mise à jour n'est pas finie, ou elle a été annulée. Pour la refaire, rétablissez-la, ou quittez l'étape « Lignes » et revenez-y.",
+    routeErrors: (count: number) =>
+      `L'export n'est pas possible : la liste des voies a ${count === 1 ? 'une erreur' : `${count} erreurs`}. ${count === 1 ? 'Elle est' : 'Elles sont'} dans les alertes de l'étape « Voies ».`,
+  },
+  exportBlocks: {
+    noLines: "aucune ligne n'est tracée",
+    noAnchor: (lines: number[]) => (lines.length === 1 ? `la ligne ${lines[0]} n'a pas de relais` : `les lignes ${numberList(lines)} n'ont pas de relais`),
+    proposedAnchor: (lines: number[]) =>
+      lines.length === 1
+        ? `la ligne ${lines[0]} finit sur un relais proposé, pas encore validé`
+        : `les lignes ${numberList(lines)} finissent sur des relais proposés, pas encore validés`,
+    sameNumber: (numbers: number[]) =>
+      numbers.length === 1 ? `plusieurs lignes ont le numéro ${numbers[0]}` : `plusieurs lignes ont le même numéro : ${numberList(numbers)}`,
+    outsideImage: (lines: number[]) =>
+      lines.length === 1
+        ? `la ligne ${lines[0]} sort de l'image (son disque ou un de ses points)`
+        : `les lignes ${numberList(lines)} sortent de l'image (leur disque ou un de leurs points)`,
   },
 };
 

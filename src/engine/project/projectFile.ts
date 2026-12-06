@@ -1,4 +1,4 @@
-import { wallImageFromBlob, type ImageSource } from '../open/wallImage';
+import { sourceBaseName, wallImageFromBlob, type ImageSource } from '../open/wallImage';
 import { base64FromBytes, bytesFromBase64 } from './base64';
 import { readFields, readString } from './checkedReading';
 import type { Project } from './project';
@@ -33,11 +33,8 @@ export async function readProjectFile(file: Blob): Promise<Project> {
   return { wallImage: await wallImageFromBlob(imageOf(content), source), work };
 }
 
-/** The name of a project file: the name of its image, and its page for an image of a PDF. */
-export function projectFileName({ fileName, pdfPageNumber }: ImageSource): string {
-  const name = fileName.replace(/\.[^.]*$/, '');
-  const page = pdfPageNumber === null ? '' : `-p${pdfPageNumber}`;
-  return `${name}${page}${PROJECT_FILE_EXTENSION}`;
+export function projectFileName(source: ImageSource): string {
+  return `${sourceBaseName(source)}${PROJECT_FILE_EXTENSION}`;
 }
 
 function parsedJson(text: string): unknown {

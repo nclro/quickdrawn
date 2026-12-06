@@ -51,20 +51,19 @@ export function sampleProject(): Project {
         sensitivity: { quickdraw: 0.55, anchor: 0.7 },
       },
       wall,
+      areLinesUpToDate: false,
       profiles: {
         list: [
           { id: 1, label: 'vertical', angle: 0 },
           { id: 3, label: 'toit', angle: 80 },
         ],
         chosen: [
-          { below: null, top: 2, profileId: 3 },
+          { below: { discOf: wall.lines[0]!.id }, top: 2, profileId: 3 },
           { below: 2, top: 4, profileId: 1 },
         ],
       },
       routes: {
         file: loadedRouteFile({ name: 'voies.json', text: SAMPLE_ROUTES_TEXT }, wall),
-        colourNames: [{ hex: '#40e0d0', name: 'turquoise' }],
-        sizeFactor: 1.2,
       },
     },
   };

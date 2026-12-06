@@ -14,6 +14,13 @@ export interface ImageSource {
   pdfPageNumber: number | null;
 }
 
+/** The name of the files made from an image, before their extension: the name of the image, and its page for an image of a PDF. */
+export function sourceBaseName({ fileName, pdfPageNumber }: ImageSource): string {
+  const name = fileName.replace(/\.[^.]*$/, '');
+  const page = pdfPageNumber === null ? '' : `-p${pdfPageNumber}`;
+  return `${name}${page}`;
+}
+
 /** Why a file could not be opened; the interface turns each reason into a sentence. */
 export type OpenFileFailure =
   | { reason: 'unknownFormat' }

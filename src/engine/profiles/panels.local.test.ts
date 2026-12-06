@@ -33,7 +33,7 @@ describe.skipIf(names.length === 0)('panels on the example images', () => {
 
     const profiles = referenceProfiles(name);
     const wrongLines = wall.lines.filter((line) => {
-      const panels = keysOfPath(mainPath(line)).map((key) => panelOf.get(key) ?? null);
+      const panels = keysOfPath(line.id, mainPath(line)).map((key) => panelOf.get(key) ?? null);
       const crossed = panels.filter((panel, index) => index === 0 || panel === null || panel !== panels[index - 1]);
       const parts = profiles[String(line.number)] ?? [];
       console.info(`  ${line.number}: panels ${panels.join(' ')} | profile ${parts.join(' → ')}`);

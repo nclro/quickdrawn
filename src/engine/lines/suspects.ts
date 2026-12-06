@@ -70,8 +70,12 @@ interface Found {
 }
 
 function pathsWithoutAnchor(line: Line, upright: Map<number, UprightPoint>): Found[] {
-  const tops = new Set(line.paths.map((path) => path.at(-1)!).filter((id) => upright.get(id)!.kind !== 'anchor'));
-  return [...tops].map((top) => ({ kind: 'noAnchor', line, about: [top], at: top, dismissal: null }));
+  return topsWithoutAnchor(line, upright).map((top) => ({ kind: 'noAnchor', line, about: [top], at: top, dismissal: null }));
+}
+
+/** The tops of the paths of a line that are not an anchor, each once: an error, that keeps the wall from being exported. */
+export function topsWithoutAnchor(line: Line, upright: Map<number, UprightPoint>): number[] {
+  return [...new Set(line.paths.map((path) => path.at(-1)!).filter((id) => upright.get(id)!.kind !== 'anchor'))];
 }
 
 /** The gaps of a line, each told once, even when several of its paths go through it. */
@@ -110,7 +114,10 @@ function doubtfulPoints(wall: Wall): Found[] {
 
 function sameNumber(line: Line, lines: Line[], discs: Map<number, Point>): Found[] {
   const disc = discs.get(line.id);
-  return disc !== undefined && lines.some((other) => other.id !== line.id && other.number === line.number)
-    ? [{ kind: 'sameNumber', line, about: [], at: disc, dismissal: null }]
-    : [];
+  return disc !== undefined && hasNumberOfAnother(line, lines) ? [{ kind: 'sameNumber', line, about: [], at: disc, dismissal: null }] : [];
+}
+
+/** Whether another line has the number of this one: an error, that keeps the wall from being exported. */
+export function hasNumberOfAnother(line: Line, lines: Line[]): boolean {
+  return lines.some((other) => other.id !== line.id && other.number === line.number);
 }

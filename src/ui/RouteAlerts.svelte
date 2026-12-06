@@ -12,19 +12,16 @@
 
 <script lang="ts">
   import { translation } from '../i18n/translation.svelte';
-  import RouteSwatch from './RouteSwatch.svelte';
 
   /**
-   * What is wrong with the routes: the list of routes that could not be loaded, then the errors,
-   * which keep the wall from being exported, and the warnings. A click on an alert shows its place;
-   * a colour code without a name is named here.
+   * What is wrong with the routes: the list of routes that could not be loaded, then the errors and
+   * the warnings. A click on an alert shows its place.
    */
   let {
     failure,
     errors,
     warnings,
     onShow,
-    onName,
     onClose,
   }: {
     /** Why the list of routes chosen last could not be loaded; the routes before stay. */
@@ -32,18 +29,10 @@
     errors: ListedAlert[];
     warnings: ListedAlert[];
     onShow: (listed: ListedAlert) => void;
-    onName: (hex: string, name: string) => void;
     onClose: () => void;
   } = $props();
 
   const texts = $derived(translation.texts.routes.alertList);
-
-  /** A name left empty is not given. */
-  function name(event: SubmitEvent & { currentTarget: HTMLFormElement }, hex: string) {
-    event.preventDefault();
-    const field = new FormData(event.currentTarget).get('name');
-    if (typeof field === 'string' && field.trim() !== '') onName(hex, field.trim());
-  }
 </script>
 
 <section class="route-alerts" aria-labelledby="route-alerts-title">
@@ -61,14 +50,6 @@
               <span>{listed.text}</span>
             {:else}
               <button class="show" title={texts.showTitle} onclick={() => onShow(listed)}>{listed.text}</button>
-            {/if}
-            {#if listed.alert.kind === 'unnamedColour'}
-              {@const hex = listed.alert.hex}
-              <form onsubmit={(event) => name(event, hex)}>
-                <RouteSwatch colours={[hex]} />
-                <input name="name" aria-label={texts.colourName} placeholder={texts.colourName} />
-                <button>{texts.nameIt}</button>
-              </form>
             {/if}
           </li>
         {/each}
@@ -132,16 +113,5 @@
   .show:hover,
   .show:focus-visible {
     text-decoration: underline;
-  }
-
-  form {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.25rem;
-  }
-
-  input {
-    font: inherit;
   }
 </style>

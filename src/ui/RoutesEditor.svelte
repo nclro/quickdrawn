@@ -7,7 +7,7 @@
   import type { WallImage } from '../engine/open/wallImage';
   import { readRouteFile, RouteFileError } from '../engine/routes/routeFile';
   import { overlaps, routedStretches, routeSizes, routeTraits } from '../engine/routes/sideBySide';
-  import { isError, loadedRouteFile, placedRoutes, withColourNamed, type PlacedRoute, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
+  import { isError, loadedRouteFile, routesOfList, type PlacedRoute, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
   import PlanMenu from './PlanMenu.svelte';
@@ -16,7 +16,6 @@
   import { colourText, routeDetails, routeFileFailureText, routeText } from './routeTexts';
   import { clickedAt, drawRoutesScene, routesSceneOf, type RoutesDrawing } from './routesScene';
   import RouteSwatch from './RouteSwatch.svelte';
-  import Slider from './Slider.svelte';
   import UndoButtons from './UndoButtons.svelte';
   import type { UndoHistory } from './undoHistory.svelte';
   import { INITIAL_VIEW, toImage, toScreen, type View } from './viewTransform';
@@ -41,10 +40,6 @@
     history: UndoHistory<WallRoutes>;
   } = $props();
 
-  /** The size of the discs and of the traits can be chosen from half that of the site to twice it. */
-  const MIN_SIZE_FACTOR = 0.5;
-  const MAX_SIZE_FACTOR = 2;
-  const SIZE_FACTOR_STEP = 0.05;
   /** The place of an alert is shown with this many spacings of the wall around it. */
   const SHOWN_SPACINGS = 5;
 
@@ -67,16 +62,11 @@
   const { upright, spacing, discs } = $derived(measuresWithDiscs(current, framed));
   const lineById = $derived(new Map(current.lines.map((line) => [line.id, line])));
   const names = $derived(anchorNames(current));
-  // Each part of the routes apart, as the history keeps them: a change of the size alone places no route again.
   const loaded = $derived(routes.current.file);
-  const colourNames = $derived(routes.current.colourNames);
   // The text was read when it was loaded, and when the project was opened: it reads again.
-  const routeFile = $derived(loaded === null ? null : readRouteFile(loaded.text));
-  const placedNow = $derived(
-    loaded === null || routeFile === null ? { placed: [], alerts: [] } : placedRoutes(routeFile, current.lines, discs, names, loaded.anchorNames, colourNames),
-  );
+  const placedNow = $derived(routesOfList(loaded, current, discs));
   const menuRoute = $derived(menu === null || menu.routeKey === null ? undefined : placedNow.placed.find(({ key }) => key === menu?.routeKey));
-  const sizes = $derived(routeSizes(discs, spacing, routes.current.sizeFactor));
+  const sizes = $derived(routeSizes(discs, spacing));
   const stretches = $derived(routedStretches(placedNow.placed, upright, discs));
   const alerts: RouteAlert[] = $derived([
     ...placedNow.alerts,
@@ -115,8 +105,8 @@
   const statusText = $derived.by(() => {
     const texts = translation.texts.routes;
     if (discs.size === 0) return texts.noLines;
-    if (loaded === null || routeFile === null) return texts.noFile;
-    return texts.loaded(loaded.name, routeFile.routes.length);
+    if (loaded === null || placedNow.file === null) return texts.noFile;
+    return texts.loaded(loaded.name, placedNow.file.routes.length);
   });
   const toolCursor = $derived(pointer !== null && clickedAt(scene, pointer) !== null ? 'pointer' : 'grab');
 
@@ -125,10 +115,10 @@
     return routes.current;
   }
 
-  /** Takes new routes, if they are new, and keeps those before to undo. Changes by the same control, such as the slider, make one action. */
-  function change(next: WallRoutes, control?: string) {
+  /** Takes new routes, if they are new, and keeps those before to undo. */
+  function change(next: WallRoutes) {
     if (next === routes.current) return;
-    history.record(currentRoutes, control);
+    history.record(currentRoutes);
     routes.current = next;
   }
 
@@ -288,17 +278,6 @@
     <button title={texts.loadTitle} onclick={() => fileInput.click()}>{texts.load}</button>
     <input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={(event) => load(event.currentTarget)} />
     <button onclick={() => wallView.fitToWindow()}>{texts.fitToWindow}</button>
-    <span title={texts.sizeTitle}>
-      <Slider
-        label={texts.size}
-        min={MIN_SIZE_FACTOR}
-        max={MAX_SIZE_FACTOR}
-        step={SIZE_FACTOR_STEP}
-        value={routes.current.sizeFactor}
-        valueText={texts.sizeValue(routes.current.sizeFactor)}
-        onChange={(sizeFactor) => change({ ...routes.current, sizeFactor }, 'size')}
-      />
-    </span>
     <!-- A list of routes that could not be loaded counts as an error, until another is. -->
     <button
       class:has-errors={errorAlerts.length > 0 || loadFailure !== null}
@@ -317,7 +296,7 @@
       {@const line = lineById.get(target.lineId)}
       {#if line !== undefined}
         {@const lineRoutes = placedNow.placed.filter(({ lineId }) => lineId === line.id)}
-        {@const instructions = routeFile?.lineInstructions.get(line.number) ?? []}
+        {@const instructions = placedNow.file?.lineInstructions.get(line.number) ?? []}
         {#key target}
           <PlanMenu label={texts.menu} about={markedSquare(toScreen(view, target.at))} {canvasSize}>
             <p class="caption">{texts.lineCaption(line.number, lineRoutes.length)}</p>
@@ -348,7 +327,6 @@
         errors={errorAlerts}
         warnings={warningAlerts}
         onShow={showAlert}
-        onName={(hex, name) => change(withColourNamed(routes.current, hex, name))}
         onClose={() => (isAlertsOpen = false)}
       />
     {/if}

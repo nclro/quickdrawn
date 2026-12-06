@@ -18,7 +18,7 @@ interface StoredWork {
   id: string;
   /** When the work was written, in milliseconds, as given by Date.now(). */
   savedAt: number;
-  /** The project as written, by writtenProject: read back by readWrittenProject, from any version. */
+  /** The project as written, by writtenProject: unknown until readWrittenProject checks it. */
   project: unknown;
 }
 

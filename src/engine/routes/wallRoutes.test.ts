@@ -5,7 +5,7 @@ import { tracedWall } from '../lines/trace';
 import { mainPath, type Wall } from '../lines/wall';
 import { foundColours, hexCode, plainName } from './colours';
 import type { RouteFile, WrittenColours, WrittenRoute } from './routeFile';
-import { initialRoutes, isError, loadedRouteFile, placedRoutes, withColourNamed, type RouteAlert, type WallRoutes } from './wallRoutes';
+import { initialRoutes, isError, loadedRouteFile, placedRoutes, type RouteAlert, type WallRoutes } from './wallRoutes';
 
 const PALETTE = [
   { name: 'rouge', hex: '#d22027' },
@@ -37,7 +37,7 @@ function wallWithBranches(): Wall {
 }
 
 function placed(wall: Wall, routeFile: RouteFile, routes: WallRoutes = initialRoutes()) {
-  return placedRoutes(routeFile, wall.lines, discsOf(wall), anchorNames(wall), routes.file?.anchorNames ?? [], routes.colourNames);
+  return placedRoutes(routeFile, wall.lines, discsOf(wall), anchorNames(wall), routes.file?.anchorNames ?? []);
 }
 
 function kinds(alerts: RouteAlert[]): string[] {
@@ -53,13 +53,11 @@ describe('colours of the routes', () => {
     expect(hexCode('#d2202')).toBeNull();
   });
 
-  it('find a name of the palette, a code with the name of the palette or of the user, or tell a name unknown', () => {
-    const names = [{ hex: '#40e0d0', name: 'turquoise' }];
-    expect(foundColours(['gris fonce'], PALETTE, names)).toEqual({ isKnown: true, colours: [{ name: 'Gris foncé', hex: '#6b6e74' }] });
-    expect(foundColours(['#FFF', 'rouge'], PALETTE, names)).toEqual({ isKnown: true, colours: [{ name: 'blanc', hex: '#ffffff' }, { name: 'rouge', hex: '#d22027' }] });
-    expect(foundColours(['#40e0d0'], PALETTE, names)).toEqual({ isKnown: true, colours: [{ name: 'turquoise', hex: '#40e0d0' }] });
-    expect(foundColours(['#123456'], PALETTE, names)).toEqual({ isKnown: true, colours: [{ name: null, hex: '#123456' }] });
-    expect(foundColours(['rouge', 'vret'], PALETTE, names)).toEqual({ isKnown: false, unknown: 'vret' });
+  it('find a name of the palette, a code with the name of the palette or without a name, or tell a name unknown', () => {
+    expect(foundColours(['gris fonce'], PALETTE)).toEqual({ isKnown: true, colours: [{ name: 'Gris foncé', hex: '#6b6e74' }] });
+    expect(foundColours(['#FFF', 'rouge'], PALETTE)).toEqual({ isKnown: true, colours: [{ name: 'blanc', hex: '#ffffff' }, { name: 'rouge', hex: '#d22027' }] });
+    expect(foundColours(['#123456'], PALETTE)).toEqual({ isKnown: true, colours: [{ name: null, hex: '#123456' }] });
+    expect(foundColours(['rouge', 'vret'], PALETTE)).toEqual({ isKnown: false, unknown: 'vret' });
   });
 });
 
@@ -144,7 +142,7 @@ describe('routes on the wall', () => {
     expect(changes(placed(wall, file(route(1, 'rouge', { anchor: '3' })), loadedOn(shared)).alerts)).toEqual([['3', '2']]);
   });
 
-  it('tell the routes of no line, of an unknown colour, of a code without a name, two of a colour on a line, and the lines without a route', () => {
+  it('tell the routes of no line, of an unknown colour, two of a colour on a line, of a code the palette does not name, and the lines without a route', () => {
     const wall = wallWithBranches();
     const second = lineNumbered(wall, 2);
     const { placed: routes, alerts } = placed(
@@ -155,15 +153,13 @@ describe('routes on the wall', () => {
     expect(alerts).toEqual([
       { kind: 'noLine', route: route(4, 'rouge', { fileLine: 3 }) },
       { kind: 'unknownColour', route: route(2, 'vret', { fileLine: 4 }), colour: 'vret', lineId: second.id },
-      { kind: 'unnamedColour', hex: '#123456', lineIds: [second.id] },
       { kind: 'sameColour', lineId: second.id, routes: routes.filter(({ key }) => key === '2 #d22027') },
+      { kind: 'unnamedColour', hex: '#123456', lineIds: [second.id] },
       { kind: 'lineWithoutRoute', lineId: lineNumbered(wall, 1).id },
       { kind: 'lineWithoutRoute', lineId: lineNumbered(wall, 3).id },
     ]);
-    expect(alerts.map(isError)).toEqual([true, true, true, true, false, false]);
+    expect(alerts.map(isError)).toEqual([true, true, true, false, false, false]);
     const twoNumberedTwo = { ...wall, lines: wall.lines.map((line) => (line.number === 3 ? { ...line, number: 2 } : line)) };
     expect(placed(twoNumberedTwo, file(route(2, 'rouge'))).alerts[0]).toEqual({ kind: 'sameNumber', number: 2, lineIds: [second.id, lineNumbered(wall, 3).id] });
-    const named = withColourNamed(initialRoutes(), '#123456', 'turquoise');
-    expect(kinds(placed(wall, file(route(2, '#123456')), named).alerts)).not.toContain('unnamedColour');
   });
 });

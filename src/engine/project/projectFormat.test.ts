@@ -60,36 +60,14 @@ describe('written project', () => {
     expect(await readingFailureOf({ ...written(), wall: { ...written().wall!, nextId: 1 } })).toEqual({ reason: 'damagedProject', place: 'wall.nextId' });
   });
 
-  it('reads a project of the first version as one with no profile yet, and one of the second as one with no route yet', () => {
-    const { profiles: _profiles, routes: _routes, ...firstVersion } = { ...written(), version: 1 };
-    expect(readWrittenProject(firstVersion).work).toMatchObject({ profiles: initialProfiles(), routes: initialRoutes() });
-    const { routes: _left, ...secondVersion } = { ...written(), version: 2 };
-    const { work } = readWrittenProject(secondVersion);
-    expect(work.profiles).toEqual(sampleProject().work.profiles);
-    expect(work.routes).toEqual(initialRoutes());
-  });
-
-  it('reads a project of the third version as one whose list of routes was loaded with the names of its anchors of now', () => {
-    const thirdVersion = { ...written(), version: 3 };
-    const { anchorNames, ...fileWithoutNames } = thirdVersion.routes.file!;
-    expect(anchorNames.map(({ name }) => name)).toEqual(['1', '2']);
-    const { work } = readWrittenProject({ ...thirdVersion, routes: { ...thirdVersion.routes, file: fileWithoutNames } });
-    expect(work.routes.file).toEqual({ ...fileWithoutNames, anchorNames });
-    // Without lines, there is no anchor to name.
-    expect(readWrittenProject({ ...thirdVersion, wall: null, routes: { ...thirdVersion.routes, file: fileWithoutNames } }).work.routes.file?.anchorNames).toEqual([]);
-  });
-
-  it('reads routes without a list, and refuses a list of routes that cannot be read again, or a colour code written otherwise', async () => {
+  it('reads routes without a list, and refuses a list of routes that cannot be read again', async () => {
     expect(readWrittenProject({ ...written(), routes: initialRoutes() }).work.routes).toEqual(initialRoutes());
     const damaged = written();
     damaged.routes.file!.text = damaged.routes.file!.text.replace('"#40e0d0"}]', '"#40e0d0"},]');
     expect(await readingFailureOf(damaged)).toEqual({ reason: 'damagedProject', place: 'routes.file.text' });
-    const capitals = written();
-    capitals.routes.colourNames[0]!.hex = '#40E0D0';
-    expect(await readingFailureOf(capitals)).toEqual({ reason: 'damagedProject', place: 'routes.colourNames[0].hex' });
   });
 
-  it('reads profiles without any, and refuses a profile given twice, a stretch chosen twice, or a choice of a profile the wall does not have', async () => {
+  it('reads profiles without any, and refuses a profile given twice, a stretch chosen twice, a choice of a profile the wall does not have, or a stretch from no point nor disc', async () => {
     expect(readWrittenProject({ ...written(), profiles: initialProfiles() }).work.profiles).toEqual(initialProfiles());
     const twice = written();
     twice.profiles.list[1]!.id = twice.profiles.list[0]!.id;
@@ -100,6 +78,9 @@ describe('written project', () => {
     const unknown = written();
     unknown.profiles.chosen[0]!.profileId = 2;
     expect(await readingFailureOf(unknown)).toEqual({ reason: 'damagedProject', place: 'profiles.chosen[0].profileId' });
+    const fromNowhere = written();
+    Object.assign(fromNowhere.profiles.chosen[0]!, { below: null });
+    expect(await readingFailureOf(fromNowhere)).toEqual({ reason: 'damagedProject', place: 'profiles.chosen[0].below' });
   });
 
   it('refuses a project of a newer version', async () => {

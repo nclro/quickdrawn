@@ -5,7 +5,7 @@ import { mainPath, measuresOf, type Wall } from '../lines/wall';
 import { measuresWithDiscs } from '../lines/discs';
 import { stretchKey } from '../profiles/stretches';
 import type { WrittenRoute } from './routeFile';
-import { lineSpacing, offsetOn, offsetPolyline, overlaps, routedStretches, routeSizes, routeTraits } from './sideBySide';
+import { lineSpacing, offsetOn, offsetPolyline, overlaps, routedStretches, routeSizes, routeTraits, scaledSizes } from './sideBySide';
 import { anchorNames } from '../lines/anchorNames';
 import { placedRoutes, type PlacedRoute } from './wallRoutes';
 
@@ -27,7 +27,7 @@ function routedWall(): { wall: Wall; routes: PlacedRoute[] } {
   const detour = [...mainPath(first).slice(0, 2), ...mainPath(lineNumbered(traced, 2)).slice(2)];
   const wall = { ...traced, lines: traced.lines.map((line) => (line.id === first.id ? { ...line, paths: [...line.paths, detour] } : line)) };
   const file = { wall: null, palette: PALETTE, lineInstructions: new Map(), routes: [route(1, 'rouge', '5c'), route(1, 'blanc', '6a', '2'), route(2, 'noir', '6b')] };
-  const { placed } = placedRoutes(file, wall.lines, measuresWithDiscs(wall, FRAMED).discs, anchorNames(wall), [], []);
+  const { placed } = placedRoutes(file, wall.lines, measuresWithDiscs(wall, FRAMED).discs, anchorNames(wall), []);
   return { wall, routes: placed };
 }
 
@@ -39,11 +39,10 @@ describe('routes side by side', () => {
       [3, { x: 208, y: 500 }],
     ]);
     expect(lineSpacing(discs)).toBe(104);
-    const sizes = routeSizes(discs, null, 1);
+    const sizes = routeSizes(discs, null);
     expect(sizes.discRadius).toBe(38);
     expect([sizes.traitWidth, sizes.edgeWidth, sizes.traitSpacing].map((size) => size.toFixed(1))).toEqual(['7.0', '10.6', '14.6']);
-    expect(routeSizes(discs, null, 0.5)).toMatchObject({ discRadius: 19 });
-    expect(routeSizes(new Map([[1, { x: 0, y: 0 }]]), 26, 1)).toMatchObject({ discRadius: 9.5 });
+    expect(routeSizes(new Map([[1, { x: 0, y: 0 }]]), 26)).toMatchObject({ discRadius: 9.5 });
   });
 
   it('centre the traits on each stretch on the routes there, whatever their line', () => {
@@ -60,7 +59,7 @@ describe('routes side by side', () => {
     const joined = byKey.get(stretchKey({ below: second[2]!, top: second[3]! }))!;
     expect(joined.routes).toEqual([white, black]);
     expect(offsetOn(byKey.get(stretchKey({ below: first[1]!, top: first[2]! }))!, red!, SPACING)).toBe(0);
-    expect(stretches.find(({ below, top }) => below === null && top === first[0])!.from).toEqual(discs.get(lineNumbered(wall, 1).id));
+    expect(stretches.find(({ below, top }) => typeof below !== 'number' && top === first[0])!.from).toEqual(discs.get(lineNumbered(wall, 1).id));
     const disc = discs.get(lineNumbered(wall, 1).id)!;
     const anchor = upright.get(second.at(-1)!)!.at;
     const ends = routeTraits(routes, stretches, SPACING).map(({ places }) => [places[0], places.at(-1)]);
@@ -102,13 +101,13 @@ describe('routes side by side', () => {
     expect(straight).toEqual([{ x: 0, y: 100 }, { x: 0, y: 50 }, { x: 3, y: 50 }, { x: 3, y: 0 }]);
   });
 
-  it('tell the traits and the discs that overlap at the size chosen', () => {
+  it('tell the traits and the discs that overlap, at the size of the site or larger', () => {
     const { wall, routes } = routedWall();
     const { upright, discs } = measuresWithDiscs(wall, FRAMED);
     const stretches = routedStretches(routes, upright, discs);
     const spacing = measuresOf(wall.points, FRAMED).spacing;
-    expect(overlaps(stretches, discs, routeSizes(discs, spacing, 1))).toEqual([]);
-    const found = overlaps(stretches, discs, routeSizes(discs, spacing, 5));
+    expect(overlaps(stretches, discs, routeSizes(discs, spacing))).toEqual([]);
+    const found = overlaps(stretches, discs, scaledSizes(routeSizes(discs, spacing), 5));
     expect(found.map(({ lineIds }) => lineIds)).toContainEqual([lineNumbered(wall, 1).id, lineNumbered(wall, 2).id]);
   });
 });

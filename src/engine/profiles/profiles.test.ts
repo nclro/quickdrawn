@@ -17,7 +17,7 @@ const VERTICAL = 2;
 const OVERHANG = 3;
 
 /** Two stretches of a line from its disc, and a detour of another line from its point 20 to the point 11. */
-const FIRST: StretchEnds = { below: null, top: 10 };
+const FIRST: StretchEnds = { below: { discOf: 1 }, top: 10 };
 const SECOND: StretchEnds = { below: 10, top: 11 };
 const DETOUR: StretchEnds = { below: 20, top: 11 };
 

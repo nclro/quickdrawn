@@ -44,6 +44,7 @@
     type Wall,
   } from '../engine/lines/wall';
   import type { WallImage } from '../engine/open/wallImage';
+  import { linesBasis } from '../engine/project/project';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
   import { discBox, drawScene, isInSuspectMark, LONE_COLOUR, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
@@ -211,6 +212,7 @@
     } else {
       change(adaptedToDetection(current, shown, framed));
     }
+    lines.adaptedTo = linesBasis(framing, detection);
   }
 
   function isStillThere(target: MenuTarget): boolean {
@@ -270,9 +272,24 @@
   }
 
   function restore(previous: Wall) {
-    lines.wall = previous;
+    takeWall(previous);
     mode = { name: 'editing' };
     drag = null;
+  }
+
+  /**
+   * Lines taken back follow the framing and the detection when adapting them to the points read on
+   * showing the step would leave them as they are: the corrections by hand keep them so. Lines from
+   * before their adaptation do not, and the export is refused until the step adapts them again.
+   */
+  function takeWall(wall: Wall) {
+    lines.wall = wall;
+    lines.adaptedTo = followsDetection(wall) ? linesBasis(framing, detection) : null;
+  }
+
+  /** Whether adapting the lines to the points the detection keeps now would leave them as they are. */
+  function followsDetection(wall: Wall): boolean {
+    return detected !== null && adaptedToDetection(wall, detected, framed) === wall;
   }
 
   /** A place of the canvas, in the image as opened. */
@@ -461,7 +478,7 @@
   function unlinkLast(linking: Linking | LinkingDown) {
     const previous = linking.previous === null ? null : history.undo(currentWall);
     if (previous === null) return;
-    lines.wall = previous;
+    takeWall(previous);
     mode = linking.previous!;
   }
 

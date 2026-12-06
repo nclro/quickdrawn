@@ -8,8 +8,11 @@ import type { Wall } from '../engine/lines/wall';
 export class ProjectLines {
   /** Null until the lines are first traced. */
   wall: Wall | null = $state.raw(null);
+  /** What the lines were last adapted to, as linesBasis writes it; null when that is not known. */
+  adaptedTo: string | null = $state.raw(null);
 
-  constructor(wall: Wall | null) {
+  constructor(wall: Wall | null, adaptedTo: string | null) {
     this.wall = wall;
+    this.adaptedTo = adaptedTo;
   }
 }

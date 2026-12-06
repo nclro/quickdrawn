@@ -1,5 +1,8 @@
 import type { Texts } from './fr';
 
+/** Numbers as a sentence lists them: “3, 5, and 12”. */
+const numberList = (numbers: number[]) => new Intl.ListFormat('en').format(numbers.map(String));
+
 export const en: Texts = {
   tagline: 'Find the quickdraws and anchors of a climbing wall, then draw its routes.',
   languageChoice: 'Language',
@@ -24,6 +27,8 @@ export const en: Texts = {
   project: {
     download: 'Download the project',
     downloadTitle: 'A .quickdrawn file, with the image and all the work, to open again in QuickDrawn on any computer',
+    export: 'Export the files',
+    exportTitle: 'For the club’s site, a .zip archive: the plan, with the lines and the profiles of their stretches (plan.json), the image of the wall (plan.webp), and the list of routes loaded (routes.json).',
   },
   pdf: {
     choosePage: (fileName) => `${fileName}: choose the image of the wall`,
@@ -218,9 +223,6 @@ export const en: Texts = {
     load: 'Load the list of routes…',
     loadTitle: 'Choose the JSON file of the routes; choose it again after changing it',
     fitToWindow: 'Overview',
-    size: 'Size',
-    sizeTitle: 'Size of the discs and of the traits, against the site for the same spacing between lines: it will be written in the export',
-    sizeValue: (factor) => `${Math.round(factor * 100)}%`,
     noFile: 'No list of routes: load it to see the routes on the plan.',
     loaded: (fileName, routes) => `${fileName}: ${routes} ${routes === 1 ? 'route' : 'routes'}`,
     alerts: (errors, warnings) =>
@@ -248,9 +250,7 @@ export const en: Texts = {
       sameNumber: (line, lines) => `${lines} lines have the number ${line}: their routes all go on one of them; change the numbers at the “Lines” step.`,
       noLine: (fileLine, route, line) => `Line ${fileLine} of the file: the route ${route} is on line ${line}, which the plan does not have.`,
       unknownColour: (fileLine, colour) => `Line ${fileLine} of the file: unknown colour “${colour}”, neither in the palette (colors) nor written as a code (#d22027).`,
-      unnamedColour: (hex) => `The colour ${hex} has no name: give it one, it will be shown on the site.`,
-      colourName: 'Name of the colour',
-      nameIt: 'Name it',
+      unnamedColour: (hex) => `The colour ${hex} has no name: add it to the palette (colors) of the list of routes.`,
       sameColour: (line, colour, fileLines) =>
         `Line ${line}: ${fileLines.length} ${colour} routes (lines ${fileLines.join(', ')} of the file); one route of a colour only on a line.`,
       anchorChanged: (fileLine, route, anchor, nameNow) =>
@@ -263,7 +263,7 @@ export const en: Texts = {
         `Line ${fileLine} of the file: the route ${route} ends on anchor ${anchor}, which several paths of line ${line} reach; keep only one at the “Lines” step.`,
       lineWithoutRoute: (line) => `Line ${line}: no route.`,
       overlap: (lines) =>
-        `${lines.length >= 2 ? `Lines ${lines.join(' and ')}` : `Line ${lines[0]}`}: traits or discs overlap; reduce the size, or move a point.`,
+        `${lines.length >= 2 ? `Lines ${lines.join(' and ')}` : `Line ${lines[0]}`}: traits or discs overlap; move a point or a disc at the “Lines” step.`,
       close: 'Close',
     },
     file: {
@@ -314,7 +314,6 @@ export const en: Texts = {
       'Each route is a **trait in its colour**, side by side with the others, stretch by stretch, as on the site. The routes of a line are **in the order of the file**, from left to right, and the **disc** is ringed with their colours in the same order, from the top.',
       '**Click a route** or a disc: the routes of the line, with all the list says of them (setter, date, instructions, and the anchor the route ends on when it is not that of its line); the route chosen comes over the others.',
       '**Diamonds are anchors.** A route ends on the anchor of its line, or on the one the file gives it ("anchor": "24b"): **the anchor of a branch has its name on the plan**, the number of its line followed by a letter.',
-      '*Size*: that of the discs and of the traits, from the spacing between the lines; it will be written in the export.',
       '**Alerts**: the errors are to be corrected before the export (route on a missing line, unknown colour, two routes of a colour on a line…); a click on an alert shows the place on the plan. With no alert, the button is greyed out.',
       '**Drag**: move the plan; **wheel**: zoom. **Ctrl+Z** and **Ctrl+Y**: undo and redo.',
     ],
@@ -334,5 +333,23 @@ export const en: Texts = {
     saveFailed: (message) => `Keeping the project in the browser failed: ${message}`,
     listFailed: (message) => `The projects kept in this browser cannot be read: ${message}`,
     unexpected: (message) => `Unexpected error: ${message}`,
+    imageTooLarge: (width, height, longestSide) =>
+      `The export is not possible: the framed image measures ${width} × ${height} pixels, and a WebP image is at most ${longestSide} pixels on a side. Tighten the frame at the “Framing” step, or open a smaller image.`,
+    exportBlocked: (problems, isOutsideImage) =>
+      `The export is not possible: ${problems.join('; ')}. To correct at the “Lines” step${isOutsideImage ? ', or, for what goes out of the image, by widening the frame at the “Framing” step' : ''}.`,
+    linesOutdated: 'The frame or the detection changed since the lines were traced: open the “Lines” step to bring them up to date, then export.',
+    linesOutdatedHere:
+      'The lines do not follow the current frame or detection: their update is not finished, or it was undone. To make it again, redo it, or leave the “Lines” step and come back to it.',
+    routeErrors: (count) =>
+      `The export is not possible: the list of routes has ${count === 1 ? 'an error' : `${count} errors`}. ${count === 1 ? 'It is' : 'They are'} in the alerts of the “Routes” step.`,
+  },
+  exportBlocks: {
+    noLines: 'no line is traced',
+    noAnchor: (lines) => (lines.length === 1 ? `line ${lines[0]} has no anchor` : `lines ${numberList(lines)} have no anchor`),
+    proposedAnchor: (lines) =>
+      lines.length === 1 ? `line ${lines[0]} ends on a proposed anchor, not validated yet` : `lines ${numberList(lines)} end on proposed anchors, not validated yet`,
+    sameNumber: (numbers) => (numbers.length === 1 ? `several lines have the number ${numbers[0]}` : `several lines have the same number: ${numberList(numbers)}`),
+    outsideImage: (lines) =>
+      lines.length === 1 ? `line ${lines[0]} goes out of the image (its disc or one of its points)` : `lines ${numberList(lines)} go out of the image (their disc or one of their points)`,
   },
 };

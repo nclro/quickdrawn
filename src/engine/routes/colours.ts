@@ -9,17 +9,11 @@ const COMBINING_MARKS = /\p{M}/gu;
 
 /**
  * A colour of a route: its name, as shown, and its code, as `#rrggbb` in small letters. The name is
- * null for a code that the palette does not have and that was not named yet.
+ * null for a code that the palette does not have.
  */
 export interface RouteColour {
   name: string | null;
   hex: string;
-}
-
-/** A name given in QuickDrawn to a colour code that the list of routes writes without a name. */
-export interface ColourName {
-  hex: string;
-  name: string;
 }
 
 /** The colours of a route; or, for a name that is neither in the palette nor a code, that name. */
@@ -39,23 +33,22 @@ export function hexCode(text: string): string | null {
 
 /**
  * The colours of a route, from what is written: a name of the palette, whatever its capitals and
- * accents, or a code, with the name the palette or the user gives it.
+ * accents, or a code, with the name the palette gives it.
  */
-export function foundColours(written: WrittenColours, palette: PaletteColour[], names: ColourName[]): FoundColours {
+export function foundColours(written: WrittenColours, palette: PaletteColour[]): FoundColours {
   const colours: RouteColour[] = [];
   for (const text of written) {
-    const colour = foundColour(text, palette, names);
+    const colour = foundColour(text, palette);
     if (colour === null) return { isKnown: false, unknown: text };
     colours.push(colour);
   }
   return { isKnown: true, colours };
 }
 
-function foundColour(text: string, palette: PaletteColour[], names: ColourName[]): RouteColour | null {
+function foundColour(text: string, palette: PaletteColour[]): RouteColour | null {
   const byName = palette.find(({ name }) => plainName(name) === plainName(text));
   if (byName !== undefined) return byName;
   const hex = hexCode(text);
   if (hex === null) return null;
-  const named = palette.find((colour) => colour.hex === hex) ?? names.find((colour) => colour.hex === hex);
-  return { name: named?.name ?? null, hex };
+  return { name: palette.find((colour) => colour.hex === hex)?.name ?? null, hex };
 }

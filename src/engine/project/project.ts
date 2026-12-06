@@ -17,6 +17,11 @@ export interface ProjectWork {
   detection: DetectionSettings;
   /** Null until the lines are first traced. */
   wall: Wall | null;
+  /**
+   * Whether the lines follow the framing and the detection as they are: the step of the lines
+   * adapts them whenever it is shown, and only then. Until it is, they are not exported.
+   */
+  areLinesUpToDate: boolean;
   profiles: WallProfiles;
   routes: WallRoutes;
 }
@@ -31,6 +36,22 @@ export interface Project {
 export function newProject(wallImage: WallImage): Project {
   return {
     wallImage,
-    work: { step: 'framing', framing: initialFraming(wallImage), detection: initialDetectionSettings(), wall: null, profiles: initialProfiles(), routes: initialRoutes() },
+    work: {
+      step: 'framing',
+      framing: initialFraming(wallImage),
+      detection: initialDetectionSettings(),
+      wall: null,
+      areLinesUpToDate: true,
+      profiles: initialProfiles(),
+      routes: initialRoutes(),
+    },
   };
+}
+
+/**
+ * What the lines are adapted to, the framing and the detection, as a text that changes whenever
+ * one of them does: kept when the lines are adapted, it tells later whether they still follow them.
+ */
+export function linesBasis(framing: Framing, detection: DetectionSettings): string {
+  return JSON.stringify({ framing, detection });
 }

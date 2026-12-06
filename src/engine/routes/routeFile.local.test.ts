@@ -10,6 +10,6 @@ describe.skipIf(files.length === 0)('lists of routes of the examples', () => {
   it.each(files.map(({ fileName, text }) => [fileName, text]))('%s', (_fileName, text) => {
     const file = readRouteFile(text);
     expect(file.routes.length).toBeGreaterThan(0);
-    expect(file.routes.filter(({ colours }) => !foundColours(colours, file.palette, []).isKnown)).toEqual([]);
+    expect(file.routes.filter(({ colours }) => !foundColours(colours, file.palette).isKnown)).toEqual([]);
   });
 });

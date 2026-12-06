@@ -17,7 +17,8 @@ regroupés en lignes numérotées, et tout corriger au clic ; donner son profil 
 dévers…) à chaque morceau de ligne, pan par pan ; enfin charger la liste des voies, pour les voir
 côte à côte et en couleur comme sur le site, avec les alertes à corriger. Le travail s'enregistre
 tout seul dans le navigateur, et se télécharge dans un fichier `.quickdrawn` qui se rouvre sur un
-autre ordinateur. Les besoins sont écrits dans `BESOINS.md`.
+autre ordinateur. Le plan et ses lignes s'exportent pour le site du club, avec l'image du mur
+et la liste des voies. Les besoins sont écrits dans `BESOINS.md`.
 
 ## Installation
 
@@ -34,7 +35,8 @@ npm run dev      # lance QuickDrawn : ouvrir l'adresse affichée (http://localho
 
 - `BESOINS.md` : ce que doit faire QuickDrawn, ses étapes et ses choix techniques ;
 - `docs/projet.md` : le projet en détail (dossiers, origine, exigences) ;
-- `docs/format-voies.md` : le fichier des voies à écrire pour chaque mur.
+- `docs/format-voies.md` : le fichier des voies à écrire pour chaque mur ;
+- `docs/format-plan.md` : le plan exporté pour le site du club.
 
 ## Licence
 

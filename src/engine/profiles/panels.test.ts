@@ -28,11 +28,11 @@ function isHole(x: number, y: number): boolean {
 
 /** A stretch from the disc of a line, known by its top point alone. */
 function stretch(top: number, fromX: number, fromY: number, toX: number, toY: number): Stretch {
-  return { key: keyOf(top), below: null, top, lineId: 1, from: { x: fromX, y: fromY }, to: { x: toX, y: toY } };
+  return { key: keyOf(top), below: { discOf: 1 }, top, lineId: 1, from: { x: fromX, y: fromY }, to: { x: toX, y: toY } };
 }
 
 function keyOf(top: number): string {
-  return stretchKey({ below: null, top });
+  return stretchKey({ below: { discOf: 1 }, top });
 }
 
 describe('panels', () => {

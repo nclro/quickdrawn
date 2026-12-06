@@ -1,13 +1,12 @@
 import { DECISIONS, POINT_KINDS, type DecidedPoint, type DetectionSettings, type PointBox, type PointKind } from '../detection/detection';
 import { POSSIBLE_QUARTER_TURNS, type Framing } from '../framing/framing';
 import type { Point, Rectangle, Size } from '../geometry';
-import { EMPTY_WALL, type DismissedSuspect, type Line, type Wall, type WallPoint } from '../lines/wall';
+import type { DismissedSuspect, Line, Wall, WallPoint } from '../lines/wall';
 import type { ImageSource } from '../open/wallImage';
-import { initialProfiles, MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
-import { stretchKey } from '../profiles/stretches';
-import { hexCode, type ColourName } from '../routes/colours';
+import { MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
+import { stretchKey, type LineDisc } from '../profiles/stretches';
 import { readRouteFile, RouteFileError } from '../routes/routeFile';
-import { initialRoutes, loadedRouteFile, type AnchorName, type LoadedRouteFile, type WallRoutes } from '../routes/wallRoutes';
+import type { AnchorName, LoadedRouteFile, WallRoutes } from '../routes/wallRoutes';
 import {
   readArray,
   readBoolean,
@@ -26,18 +25,8 @@ import { STEPS, type Project, type ProjectWork } from './project';
 
 /** The name of the format, written first: it tells a project apart from any other file. */
 export const PROJECT_FORMAT = 'quickdrawn-project';
-/**
- * The version of the format. When the format changes, it goes up by one, and the reading turns a
- * project of an older version into one of the current version: older projects can still be opened.
- */
-export const PROJECT_FORMAT_VERSION = 4;
-/**
- * The first version had no step of the profiles, nor of the routes; the second, no step of the
- * routes; the third did not keep the names of the anchors with the list of the routes.
- */
-const VERSION_WITHOUT_PROFILES = 1;
-const VERSION_WITHOUT_ROUTES = 2;
-const VERSION_WITHOUT_ANCHOR_NAMES = 3;
+/** The version of the format: a project of a newer one, written by a newer QuickDrawn, is not read. */
+export const PROJECT_FORMAT_VERSION = 1;
 
 /**
  * A project as written, in a file or in the browser: its work, and where its image comes from. The
@@ -79,6 +68,7 @@ export function writtenProject({ wallImage, work }: Project): WrittenProject {
     framing: work.framing,
     detection: work.detection,
     wall: work.wall,
+    areLinesUpToDate: work.areLinesUpToDate,
     profiles: work.profiles,
     routes: work.routes,
   };
@@ -146,11 +136,14 @@ const readWall: Reader<Wall> = (value, place) => {
   return wall;
 };
 
+const readLineDisc = readFields<LineDisc>({ discOf: readInteger });
+/** Where a stretch starts: a point, by its id, or the disc of a line. */
+const readStretchStart: Reader<number | LineDisc> = (value, place) => (typeof value === 'number' ? readInteger(value, place) : readLineDisc(value, place));
 const readProfile = readFields<Profile>({ id: readInteger, label: readString, angle: readWhere(readNumber, (angle) => Math.abs(angle) <= MAX_PROFILE_ANGLE) });
 const readProfilesFields = readFields<WallProfiles>({
   // Each id once.
   list: readWhere(readArray(readProfile), (list) => new Set(list.map(({ id }) => id)).size === list.length),
-  chosen: readArray(readFields<ChosenProfile>({ below: readNullable(readInteger), top: readInteger, profileId: readInteger })),
+  chosen: readArray(readFields<ChosenProfile>({ below: readStretchStart, top: readInteger, profileId: readInteger })),
 });
 
 /** Profiles of a wall, and each stretch chosen once, for a profile of the list. */
@@ -166,7 +159,7 @@ const readProfiles: Reader<WallProfiles> = (value, place) => {
 };
 
 /** The list of the routes as it was loaded: it was read then, and must be read again. */
-const routesFileReaders: FieldReaders<Omit<LoadedRouteFile, 'anchorNames'>> = {
+const readRoutesFile = readFields<LoadedRouteFile>({
   name: readString,
   text: (value, place) => {
     const text = readString(value, place);
@@ -178,53 +171,30 @@ const routesFileReaders: FieldReaders<Omit<LoadedRouteFile, 'anchorNames'>> = {
     }
     return text;
   },
-};
-const readRoutesFile = readFields<LoadedRouteFile>({
-  ...routesFileReaders,
   anchorNames: readArray(readFields<AnchorName>({ pointId: readInteger, name: readString })),
 });
 
-const routesReaders: FieldReaders<Omit<WallRoutes, 'file'>> = {
-  colourNames: readArray(readFields<ColourName>({ hex: readWhere(readString, (hex) => hexCode(hex) === hex), name: readString })),
-  sizeFactor: readPositive,
-};
-const readRoutes = readFields<WallRoutes>({ file: readNullable(readRoutesFile), ...routesReaders });
-const readRoutesWithoutAnchorNames = readFields({ file: readNullable(readFields(routesFileReaders)), ...routesReaders });
+const readRoutes = readFields<WallRoutes>({ file: readNullable(readRoutesFile) });
 
-type WrittenWork = Omit<WrittenProject, 'format' | 'version'>;
-
-const workReadersOfFirstVersion: FieldReaders<Omit<WrittenWork, 'profiles' | 'routes'>> = {
+const readWork = readFields<Omit<WrittenProject, 'format' | 'version'>>({
   source: readFields<ImageSource>({ fileName: readString, pdfPageNumber: readNullable(readInteger) }),
   step: readOneOf(STEPS),
   framing: readFraming,
   detection: readDetection,
   wall: readNullable(readWall),
-};
-const readWorkWithoutProfiles = readFields(workReadersOfFirstVersion);
-const readWorkWithoutRoutes = readFields<Omit<WrittenWork, 'routes'>>({ ...workReadersOfFirstVersion, profiles: readProfiles });
-const readWorkWithoutAnchorNames = readFields({ ...workReadersOfFirstVersion, profiles: readProfiles, routes: readRoutesWithoutAnchorNames });
-const readWork = readFields<WrittenWork>({ ...workReadersOfFirstVersion, profiles: readProfiles, routes: readRoutes });
+  areLinesUpToDate: readBoolean,
+  profiles: readProfiles,
+  routes: readRoutes,
+});
 
 const readFormat = readFields({ format: readOneOf([PROJECT_FORMAT]), version: readWhere(readInteger, (version) => version >= 1) });
 
-/** Reads a written project back, of the current version or of an older one, checking each value. */
+/** Reads a written project back, checking each value. */
 export function readWrittenProject(value: unknown): ReadProject {
   const { version } = readProjectValue(readFormat, value);
   if (version > PROJECT_FORMAT_VERSION) throw new ProjectReadingError({ reason: 'newerProject' });
-  const { source, ...work } = workOfVersion(version, value);
+  const { source, ...work } = readProjectValue(readWork, value);
   return { source, work };
-}
-
-/** The work of a project of a version: an older one never came to the steps added since. */
-function workOfVersion(version: number, value: unknown): WrittenWork {
-  if (version === VERSION_WITHOUT_PROFILES) return { ...readProjectValue(readWorkWithoutProfiles, value), profiles: initialProfiles(), routes: initialRoutes() };
-  if (version === VERSION_WITHOUT_ROUTES) return { ...readProjectValue(readWorkWithoutRoutes, value), routes: initialRoutes() };
-  if (version === VERSION_WITHOUT_ANCHOR_NAMES) {
-    const { routes, ...work } = readProjectValue(readWorkWithoutAnchorNames, value);
-    // Its list of routes is taken as loaded with the names of now: a change since cannot be told.
-    return { ...work, routes: { ...routes, file: routes.file === null ? null : loadedRouteFile(routes.file, work.wall ?? EMPTY_WALL) } };
-  }
-  return readProjectValue(readWork, value);
 }
 
 /** Reads a value of a project, or of what keeps it: a wrong value makes the project damaged, at its place. */

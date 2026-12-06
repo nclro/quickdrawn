@@ -19,12 +19,25 @@ export function drawUpright(
  * scale: 1 keeps the size of the image.
  */
 export function drawnCrop(bitmap: ImageBitmap, framing: Framing, crop: PixelCrop, scale: number): { rgba: Uint8ClampedArray; width: number; height: number } {
-  const width = Math.floor(crop.width * scale);
-  const height = Math.floor(crop.height * scale);
-  const context = new OffscreenCanvas(width, height).getContext('2d');
+  // The detection was measured with the smoothing browsers start with.
+  const context = drawnCropContext(bitmap, framing, crop, scale, 'low');
+  const { width, height } = context.canvas;
+  return { rgba: context.getImageData(0, 0, width, height).data, width, height };
+}
+
+/** A canvas with a crop of the upright image drawn in it, smaller by a scale, smoothed as asked when it is turned or made smaller. */
+export function drawnCropContext(
+  bitmap: ImageBitmap,
+  framing: Framing,
+  crop: PixelCrop,
+  scale: number,
+  smoothing: ImageSmoothingQuality,
+): OffscreenCanvasRenderingContext2D {
+  const context = new OffscreenCanvas(Math.floor(crop.width * scale), Math.floor(crop.height * scale)).getContext('2d');
   if (context === null) throw new Error('The browser has no 2D canvas to draw the image in');
+  context.imageSmoothingQuality = smoothing;
   context.scale(scale, scale);
   context.translate(-crop.origin.x, -crop.origin.y);
   drawUpright(context, bitmap, framing);
-  return { rgba: context.getImageData(0, 0, width, height).data, width, height };
+  return context;
 }

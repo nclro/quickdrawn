@@ -3,8 +3,9 @@
 
 Each wall is made of flat panels, some leaning back (slabs), some leaning out (overhangs), one of
 them a roof on the second wall, with holes for the holds, quickdraws and anchors; it stands in a
-room (concrete walls, beams, lights, mats) and is seen in perspective. Nothing is taken from a
-real wall: the images can be shown and published.
+room (concrete walls, beams, lights, mats) and is seen in perspective. Each wall has a line with a
+branch; the second one also has two lines up to the same anchor, and a top rope. Nothing is taken
+from a real wall: the images can be shown and published.
 
 For each wall, the script writes in the output folder, as QuickDrawn's tests read them:
 - <name>.png, the image;
@@ -13,7 +14,9 @@ For each wall, the script writes in the output folder, as QuickDrawn's tests rea
   placed every point;
 - <name>.examples.json, the frame and the examples a user would give: 3 quickdraws, 3 anchors;
 - <name>.profiles.json, the profiles of each line from the bottom up (dalle, vertical, dévers,
-  dévers+, toit), from the angles of the panels under it.
+  dévers+, toit), from the angles of the panels under it: in `lines`, each change once, as the
+  site gives them; in `stretches`, the profile of each stretch of each path, from the disc up, by
+  the number of its line, followed by b for its branch (24, 24b).
 
 Usage:
     python3 tools/invent_plan.py _essais/plans-inventes
@@ -98,6 +101,11 @@ DISC_ALONG = 0.9
 # A branch leaves its line at its middle quickdraw: from the next one up, it goes this far to the
 # right of it, where the next line would be; that one is left out.
 BRANCH_SHIFT = 0.8
+# A line up to the anchor of the next one leans toward it below its last quickdraws: they end up
+# this share of the way to the next line, still clear of its quickdraws.
+SHARED_ANCHOR_LEAN_SHARE = 0.4
+# How many of its quickdraws, at the top, lean toward the next line.
+SHARED_ANCHOR_LEANING_QUICKDRAWS = 2
 PATH_SAMPLES_PER_SEGMENT = 100
 
 # The icons, drawn in pixels of a wall at its distance (z = 0), then scaled with the depth.
@@ -135,6 +143,11 @@ class Design:
     door_left: float
     # The line nearest this place, in metres, has a branch; never the last one, the branch goes right.
     branch_near: float
+    # The line nearest this place, if any, goes up to the anchor of the next line, on its right: it
+    # has no anchor of its own.
+    shared_anchor_near: float | None = None
+    # The line nearest this place, if any, is a top rope: its anchor, without any quickdraw.
+    top_rope_near: float | None = None
 
 
 LARGE_WALL = Design(
@@ -184,6 +197,8 @@ WITH_ROOF = Design(
     ],
     door_left=6.4,
     branch_near=-6.5,
+    shared_anchor_near=8.5,
+    top_rope_near=11.5,
 )
 
 
@@ -316,6 +331,8 @@ class LinePath:
     anchor: Vector
     # The triangle of the wall under the middle of each stretch, from the disc up: it tells its profile.
     stretch_facets: list[Facet]
+    # Where the ends of its stretches are, from the disc up to its anchor: x and rise on the wall.
+    stretch_ends: list[tuple[float, float]]
 
 
 class LineWalk:
@@ -368,49 +385,81 @@ def line_paths(wall: Wall, design: Design, randomness: random.Random) -> list[tu
             starts.append(x + randomness.uniform(-LINE_SPACING_JITTER, LINE_SPACING_JITTER))
         x += LINE_SPACING
     # The branch goes right, where the next line was: that one makes room for it, so the last line cannot have one.
-    branched = min(range(len(starts) - 1), key=lambda index: abs(starts[index] - design.branch_near))
+    branched = nearest_line(starts, design.branch_near, {len(starts) - 1})
     del starts[branched + 1]
+    shared = None if design.shared_anchor_near is None else nearest_line(starts, design.shared_anchor_near, {branched, len(starts) - 1})
+    sharing_anchor = set() if shared is None else {shared, shared + 1}
+    top_rope = None if design.top_rope_near is None else nearest_line(starts, design.top_rope_near, {branched} | sharing_anchor)
     lines = []
     for index, start in enumerate(starts):
         lean = randomness.uniform(-LINE_LEAN, LINE_LEAN)
         walk = LineWalk(wall, lambda rise, start=start, lean=lean: start + lean * rise)
         anchor_along = walk.length() - ANCHOR_BELOW_TOP
         first = FIRST_QUICKDRAW + randomness.uniform(-SPACING_JITTER, SPACING_JITTER)
-        places = quickdraw_places(randomness, first, 0, anchor_along - LAST_QUICKDRAW_BELOW_ANCHOR)
+        places = [] if index == top_rope else quickdraw_places(randomness, first, 0, anchor_along - LAST_QUICKDRAW_BELOW_ANCHOR)
         jitters = [randomness.uniform(-POINT_JITTER, POINT_JITTER) for _ in places]
-        main = path_along(walk, places, jitters, anchor_along)
+        if index == shared:
+            leaning_from = len(places) - SHARED_ANCHOR_LEANING_QUICKDRAWS - 1
+            shift = SHARED_ANCHOR_LEAN_SHARE * (starts[index + 1] - start)
+            main = bent_path(wall, walk, start, lean, places, jitters, leaning_from, shift, randomness)
+        else:
+            main = path_along(walk, places, jitters, anchor_along)
         disc = walk.point(DISC_ALONG)[0]
         branch = None
         leaves_at = len(places) // 2
         if index == branched:
-            branch = branch_path(wall, walk, start, lean, places, jitters, leaves_at, randomness)
+            branch = bent_path(wall, walk, start, lean, places, jitters, leaves_at, BRANCH_SHIFT, randomness)
         lines.append((main, branch, disc, leaves_at))
+    if shared is not None:
+        # Its own anchor is never drawn: it goes up to that of the next line, and its last stretch with it.
+        own, following = lines[shared][0], lines[shared + 1][0]
+        own.anchor = following.anchor
+        (x_below, rise_below), (x_above, rise_above) = own.stretch_ends[-2], following.stretch_ends[-1]
+        own.stretch_facets[-1] = wall.surface_point((x_below + x_above) / 2, (rise_below + rise_above) / 2)[1]
     return lines
+
+
+def nearest_line(starts: list[float], place: float, left_out: set[int]) -> int:
+    """The line that starts nearest a place, in metres, but those left out."""
+    return min((index for index in range(len(starts)) if index not in left_out), key=lambda index: abs(starts[index] - place))
 
 
 def path_along(walk: LineWalk, places: list[float], jitters: list[float], anchor_along: float) -> LinePath:
     quickdraws = [walk.point(along, jitter)[0] for along, jitter in zip(places, jitters)]
-    ends = [DISC_ALONG, *places, anchor_along]
+    return walked_path(walk, quickdraws, [DISC_ALONG, *places, anchor_along])
+
+
+def walked_path(walk: LineWalk, quickdraws: list[Vector], ends: list[float]) -> LinePath:
+    """A path along a way, with its quickdraws: its stretches go between the places along it at ends, from the disc up to its anchor."""
     facets = [walk.point((below + above) / 2)[1] for below, above in zip(ends, ends[1:])]
-    return LinePath(quickdraws, walk.point(anchor_along)[0], facets)
+    rises = [walk.rise_at(along) for along in ends]
+    return LinePath(quickdraws, walk.point(ends[-1])[0], facets, [(walk.x_at_rise(rise), rise) for rise in rises])
 
 
-def branch_path(wall: Wall, walk: LineWalk, start: float, lean: float, places: list[float], jitters: list[float],
-                leaves_at: int, randomness: random.Random) -> LinePath:
-    """A branch: the quickdraws of its line up to where it leaves, then its own, beside those of the line, up to its anchor."""
+def bent_path(wall: Wall, walk: LineWalk, start: float, lean: float, places: list[float], jitters: list[float],
+              leaves_at: int, shift: float, randomness: random.Random) -> LinePath:
+    """
+    A path that leaves its line after the quickdraw at leaves_at, to go on `shift` metres to its right: the
+    quickdraws of the line up to there, then its own, up to its anchor. The line starts at `start` and leans by
+    `lean`; its quickdraws are at `places` along it, each moved aside by its jitter.
+    """
+    # A negative index would count from the top, and bend the path at the wrong quickdraw without a word.
+    if not 0 <= leaves_at < len(places) - 1:
+        raise ValueError(f'a path cannot leave its line after quickdraw {leaves_at}: the line has {len(places)} quickdraws')
     leave_rise = walk.rise_at(places[leaves_at])
     next_rise = walk.rise_at(places[leaves_at + 1])
 
     def x_at_rise(rise: float) -> float:
         share = min(max((rise - leave_rise) / (next_rise - leave_rise), 0.0), 1.0)
-        return start + lean * rise + BRANCH_SHIFT * share * share * (3 - 2 * share)
+        return start + lean * rise + shift * share * share * (3 - 2 * share)
 
-    branch_walk = LineWalk(wall, x_at_rise)
-    anchor_along = branch_walk.length() - ANCHOR_BELOW_TOP
+    bent_walk = LineWalk(wall, x_at_rise)
+    anchor_along = bent_walk.length() - ANCHOR_BELOW_TOP
     own = quickdraw_places(randomness, places[leaves_at + 1], leaves_at + 1, anchor_along - LAST_QUICKDRAW_BELOW_ANCHOR)
-    shared = [walk.point(along, jitter)[0] for along, jitter in zip(places[:leaves_at + 1], jitters)]
-    own_points = [branch_walk.point(along, randomness.uniform(-POINT_JITTER, POINT_JITTER))[0] for along in own]
-    return LinePath(shared + own_points, branch_walk.point(anchor_along)[0], [])
+    kept = [walk.point(along, jitter)[0] for along, jitter in zip(places[:leaves_at + 1], jitters)]
+    own_points = [bent_walk.point(along, randomness.uniform(-POINT_JITTER, POINT_JITTER))[0] for along in own]
+    # Up to where it leaves, the bent way is that of the line: the places along both are the same.
+    return walked_path(bent_walk, kept + own_points, [DISC_ALONG, *places[:leaves_at + 1], *own, anchor_along])
 
 
 class Canvas:
@@ -584,11 +633,15 @@ def profile_name(angle: float) -> str:
     return next(name for limit, name in PROFILE_NAMES if angle < limit)
 
 
+def stretch_profile_names(path: LinePath) -> list[str]:
+    """The profile of each stretch of a path, from the disc up: that of the panel under its middle."""
+    return [profile_name(facet.angle()) for facet in path.stretch_facets]
+
+
 def profiles_of(path: LinePath) -> list[str]:
-    """The profiles of a line from the bottom up: those of the panels under the middles of its stretches, each change once."""
+    """The profiles of a line from the bottom up: those of its stretches, each change once."""
     names = []
-    for facet in path.stretch_facets:
-        name = profile_name(facet.angle())
+    for name in stretch_profile_names(path):
         if not names or names[-1] != name:
             names.append(name)
     return names
@@ -612,25 +665,30 @@ def invent(design: Design, folder: Path) -> None:
     draw_room(canvas)
     draw_wall(canvas, wall)
     draw_door_and_plates(canvas, wall, design)
-    for main, branch, _, _ in lines:
-        for path in (main, branch):
-            if path is None:
-                continue
-            for quickdraw in path.quickdraws:
-                draw_icon(canvas, 'quickdraw', quickdraw)
-            draw_icon(canvas, 'anchor', path.anchor)
+    paths = [path for main, branch, _, _ in lines for path in (main, branch) if path is not None]
+    for path in paths:
+        for quickdraw in path.quickdraws:
+            draw_icon(canvas, 'quickdraw', quickdraw)
+    # An anchor two lines go up to is drawn once.
+    for anchor in {path.anchor: None for path in paths}:
+        draw_icon(canvas, 'anchor', anchor)
     canvas.reduced().save(folder / f'{design.name}.png')
 
     tracing = {}
     profiles = {}
+    stretch_profiles = {}
+    anchor_names: dict[Vector, str] = {}
     for index, (main, branch, disc, leaves_at) in enumerate(lines):
         number = str(index + 1)
+        # An anchor two lines go up to takes the lower number.
+        anchor_names.setdefault(main.anchor, number)
         entry = {
             'points': [icon_centre('anchor', main.anchor), *(icon_centre('quickdraw', point) for point in reversed(main.quickdraws))],
             'disque': [round(coordinate) for coordinate in project(disc)],
-            'moulinette': False,
-            'relais': number,
+            'moulinette': not main.quickdraws,
+            'relais': anchor_names[main.anchor],
         }
+        stretch_profiles[number] = stretch_profile_names(main)
         if branch is not None:
             own = branch.quickdraws[leaves_at + 1:]
             entry['branches'] = [{
@@ -638,24 +696,29 @@ def invent(design: Design, folder: Path) -> None:
                 'points': [icon_centre('anchor', branch.anchor), *(icon_centre('quickdraw', point) for point in reversed(own)),
                            icon_centre('quickdraw', main.quickdraws[leaves_at])],
             }]
+            stretch_profiles[f'{number}b'] = stretch_profile_names(branch)
         tracing[number] = entry
         profiles[number] = profiles_of(main)
     crop = wall_crop(wall)
     write_json(folder / f'{design.name}.json', {'image': f'{design.name}.png', 'taille': [IMAGE_WIDTH, IMAGE_HEIGHT], 'cadrage': crop, 'lignes': tracing})
-    write_json(folder / f'{design.name}.profiles.json', {'lines': profiles})
+    write_json(folder / f'{design.name}.profiles.json', {'lines': profiles, 'stretches': stretch_profiles})
     write_json(folder / f'{design.name}.examples.json', {
         'framing': {'quarterTurns': 0, 'straightening': 0,
                     'crop': {'left': crop[0] - IMAGE_WIDTH / 2, 'top': crop[1] - IMAGE_HEIGHT / 2, 'width': crop[2], 'height': crop[3]}},
         'examples': example_boxes(lines),
     })
-    quickdraw_count = len({tuple(point) for entry in tracing.values() for point in entry['points'][1:]})
-    print(f'{design.name}: {len(lines)} lines, {quickdraw_count} quickdraws, {len(lines) + 1} anchors')
+    quickdraw_count = len({quickdraw for path in paths for quickdraw in path.quickdraws})
+    anchor_count = len({path.anchor for path in paths})
+    print(f'{design.name}: {len(lines)} lines, {quickdraw_count} quickdraws, {anchor_count} anchors')
 
 
 def example_boxes(lines: list[tuple[LinePath, LinePath | None, Vector, int]]) -> list[dict]:
-    """Three quickdraws and three anchors, from the left, the middle and the right of the wall, as a user would pick them."""
+    """
+    Three quickdraws and three anchors, from the left, the middle and the right of the wall, as a user would pick them.
+    A quickdraw is taken from the next line that has some, past a top-rope line.
+    """
     count = len(lines)
-    quickdraws = [lines[index][0].quickdraws for index in (count // 4, count // 2, 3 * count // 4)]
+    quickdraws = [next(main.quickdraws for main, _, _, _ in lines[index:] if main.quickdraws) for index in (count // 4, count // 2, 3 * count // 4)]
     anchors = [lines[index][0].anchor for index in (count // 5, count // 2 + 1, 4 * count // 5)]
     return ([icon_box('quickdraw', points[len(points) // 2]) for points in quickdraws]
             + [icon_box('anchor', anchor) for anchor in anchors])

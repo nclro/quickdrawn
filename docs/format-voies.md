@@ -102,8 +102,8 @@ Règles :
   droit, puis celles qui y finissent ; sinon, leurs traits se croisent là où elle part.
 - Pour reconnaître une couleur, les majuscules et les accents ne comptent pas : `"Gris foncé"` et
   `"gris fonce"` désignent la même couleur.
-- Une couleur donnée par son seul code hexadécimal, absente de la palette : QuickDrawn demandera son
-  nom.
+- Une couleur donnée par son seul code hexadécimal, absente de la palette, n'a pas de nom :
+  QuickDrawn le signale, pour que vous l'ajoutiez à la palette avec son nom.
 
 ### Les noms des relais
 

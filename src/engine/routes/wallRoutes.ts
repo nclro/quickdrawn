@@ -1,8 +1,8 @@
 import type { Point } from '../geometry';
 import { anchorNames, anchorOfName } from '../lines/anchorNames';
 import { mainPath, type Line, type Wall } from '../lines/wall';
-import { foundColours, plainName, type ColourName, type RouteColour } from './colours';
-import type { RouteFile, WrittenRoute } from './routeFile';
+import { foundColours, plainName, type RouteColour } from './colours';
+import { readRouteFile, type RouteFile, type WrittenRoute } from './routeFile';
 
 /** A name and the anchor it stands for, by the id of its point. */
 export interface AnchorName {
@@ -26,22 +26,30 @@ export interface LoadedRouteFile {
 export interface WallRoutes {
   /** The list of the routes loaded last; null until one is. */
   file: LoadedRouteFile | null;
-  /** The names given to colour codes that the list writes without one. */
-  colourNames: ColourName[];
-  /**
-   * The size of the discs and of the traits, against that of the site of the club for the same
-   * spacing between lines: at 1, they look alike.
-   */
-  sizeFactor: number;
 }
 
 export function initialRoutes(): WallRoutes {
-  return { file: null, colourNames: [], sizeFactor: 1 };
+  return { file: null };
 }
 
 /** A list of routes loaded now, on a wall: with the names its anchors have now. */
 export function loadedRouteFile(file: { name: string; text: string }, wall: Wall): LoadedRouteFile {
   return { ...file, anchorNames: [...anchorOfName(wall.lines, anchorNames(wall))].map(([name, pointId]) => ({ pointId, name })) };
+}
+
+/**
+ * The list of routes loaded, read again, and its routes placed on the lines of the wall with what is
+ * wrong with them: what the step of the routes shows, and what keeps the list from being exported.
+ * Nothing without a list.
+ */
+export function routesOfList(
+  loaded: LoadedRouteFile | null,
+  wall: Wall,
+  discs: Map<number, Point>,
+): { file: RouteFile | null; placed: PlacedRoute[]; alerts: RouteAlert[] } {
+  if (loaded === null) return { file: null, placed: [], alerts: [] };
+  const file = readRouteFile(loaded.text);
+  return { file, ...placedRoutes(file, wall.lines, discs, anchorNames(wall), loaded.anchorNames) };
 }
 
 /** A route of the list, on its line. */
@@ -56,12 +64,13 @@ export interface PlacedRoute {
 }
 
 /**
- * What is wrong with the routes on the wall. The errors keep it from being exported: two lines with
- * the same number, whose routes all go on one; a route on a line that the wall does not have; a
- * colour that is neither in the palette nor a code; a code not named yet; two routes of a colour
- * on a line; an anchor whose name is now that of another, or of none, since the list was loaded;
- * an anchor that no path of the line goes up to, or that several do. The warnings do
- * not: a line with no route; traits, or discs, that overlap, at the size chosen.
+ * What is wrong with the routes on the wall. The errors make routes shown wrong, so they keep the
+ * list from being exported: two lines with the same number, whose routes all go on one; a route on
+ * a line that the wall does not have; a colour that is neither in the palette nor a code; two
+ * routes of a colour on a line; an anchor whose name is now that of another, or of none, since the
+ * list was loaded; an anchor that no path of the line goes up to, or that several do. The warnings
+ * are worth a look, and do not keep it: a code the palette does not name; a line with no route;
+ * traits, or discs, that overlap, at the size chosen.
  */
 export type RouteAlert =
   | { kind: 'sameNumber'; number: number; lineIds: number[] }
@@ -75,7 +84,7 @@ export type RouteAlert =
   | { kind: 'lineWithoutRoute'; lineId: number }
   | { kind: 'overlap'; at: Point; lineIds: number[] };
 
-const WARNINGS = new Set<RouteAlert['kind']>(['lineWithoutRoute', 'overlap']);
+const WARNINGS = new Set<RouteAlert['kind']>(['unnamedColour', 'lineWithoutRoute', 'overlap']);
 
 export function isError(alert: RouteAlert): boolean {
   return !WARNINGS.has(alert.kind);
@@ -102,7 +111,6 @@ export function placedRoutes(
   anchorNames: Map<number, string>,
   /** Those when the list was loaded. */
   anchorNamesAtLoad: AnchorName[],
-  colourNames: ColourName[],
 ): { placed: PlacedRoute[]; alerts: RouteAlert[] } {
   const linesWithDisc = lines.filter(({ id }) => discs.has(id));
   const lineOfNumber = new Map(linesWithDisc.map((line) => [line.number, line]));
@@ -112,7 +120,7 @@ export function placedRoutes(
   const alerts: RouteAlert[] = [];
   for (const written of file.routes) {
     const line = lineOfNumber.get(written.line);
-    const found = foundColours(written.colours, file.palette, colourNames);
+    const found = foundColours(written.colours, file.palette);
     if (!found.isKnown) alerts.push({ kind: 'unknownColour', route: written, colour: found.unknown, lineId: line?.id ?? null });
     if (line === undefined) alerts.push({ kind: 'noLine', route: written });
     if (line === undefined || !found.isKnown) continue;
@@ -132,7 +140,7 @@ export function placedRoutes(
   placed.sort((first, second) => discs.get(first.lineId)!.x - discs.get(second.lineId)!.x || first.written.line - second.written.line);
   return {
     placed,
-    alerts: [...sameNumberAlerts(linesWithDisc), ...alerts, ...unnamedColourAlerts(placed), ...sameColourAlerts(placed), ...linesWithoutRoute(lineOfNumber, file)],
+    alerts: [...sameNumberAlerts(linesWithDisc), ...alerts, ...sameColourAlerts(placed), ...unnamedColourAlerts(placed), ...linesWithoutRoute(lineOfNumber, file)],
   };
 }
 
@@ -151,7 +159,7 @@ function sameNumberAlerts(linesWithDisc: Line[]): RouteAlert[] {
   return [...linesOfNumber].filter(([, lineIds]) => lineIds.length > 1).map(([number, lineIds]) => ({ kind: 'sameNumber', number, lineIds }));
 }
 
-/** A code without a name, once, with the lines of its routes. */
+/** A code the palette does not name, once, with the lines of its routes. */
 function unnamedColourAlerts(placed: PlacedRoute[]): RouteAlert[] {
   const linesOfCode = new Map<string, Set<number>>();
   for (const { colours, lineId } of placed) {
@@ -175,9 +183,4 @@ function linesWithoutRoute(lineOfNumber: Map<number, Line>, file: RouteFile): Ro
     .filter(({ number }) => !numbersWithRoute.has(number))
     .sort((first, second) => first.number - second.number)
     .map(({ id }) => ({ kind: 'lineWithoutRoute', lineId: id }));
-}
-
-/** The routes with a name given to a colour code, in place of the one it had, if any. */
-export function withColourNamed(routes: WallRoutes, hex: string, name: string): WallRoutes {
-  return { ...routes, colourNames: [...routes.colourNames.filter((named) => named.hex !== hex), { hex, name }] };
 }

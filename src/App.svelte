@@ -2,13 +2,15 @@
   import { BackgroundDetection } from './engine/detection/backgroundDetection';
   import type { DetectionSettings } from './engine/detection/detection';
   import type { Framing } from './engine/framing/framing';
-  import type { Wall } from './engine/lines/wall';
   import { openFile } from './engine/open/openFile';
   import type { PdfFile } from './engine/open/pdf';
-  import { OpenFileError, type WallImage } from './engine/open/wallImage';
+  import { OpenFileError, sourceBaseName, type WallImage } from './engine/open/wallImage';
   import { BrowserProjects, type BrowserProjectSummary } from './engine/project/browserProjects';
-  import { newProject, STEPS, type Project, type Step } from './engine/project/project';
+  import { linesBasis, newProject, STEPS, type Project, type Step } from './engine/project/project';
   import { projectFile, projectFileName } from './engine/project/projectFile';
+  import { exportCheck, exportedPlan, planArchive } from './engine/export/planExport';
+  import { planImage } from './engine/export/planImage';
+  import type { Wall } from './engine/lines/wall';
   import type { WallProfiles } from './engine/profiles/profiles';
   import type { WallRoutes } from './engine/routes/wallRoutes';
   import { ProjectReadingError } from './engine/project/projectFormat';
@@ -23,7 +25,7 @@
   import RoutesEditor from './ui/RoutesEditor.svelte';
   import SavedProjects from './ui/SavedProjects.svelte';
   import { downloadFile } from './ui/download';
-  import { failureText, type Failure, type StorageFailureReason } from './ui/failureText';
+  import { exportRefusalText, failureText, type Failure, type StorageFailureReason } from './ui/failureText';
   import { ProjectLines } from './ui/projectLines.svelte';
   import { ProjectProfiles } from './ui/projectProfiles.svelte';
   import { ProjectRoutes } from './ui/projectRoutes.svelte';
@@ -72,6 +74,11 @@
   let savedProjects: BrowserProjectSummary[] = $state([]);
   /** Whether the project file is being made: a second click would download it twice. */
   let isPreparingDownload = $state(false);
+  /** Whether the export is being made, its image above all: a second click would export it twice. */
+  let isPreparingExport = $state(false);
+  /** Whether the export was refused: what refuses it is told, as it is corrected, until nothing does. */
+  let isExportRefused = $state(false);
+  const exportRefusal = $derived.by(() => (isExportRefused && screen.name === 'project' ? exportCheck(projectNow(screen)).refusal : null));
   const saveReport: SaveReport = {
     onWritten: () => {
       if (failure?.reason === 'saveFailed') failure = null;
@@ -88,6 +95,12 @@
 
   $effect(() => {
     document.documentElement.lang = translation.language;
+  });
+
+  // Once nothing refuses the export, a refusal no longer comes back without a click: the step of
+  // the lines, for one, brings them up to date when shown.
+  $effect(() => {
+    if (exportRefusal === null) isExportRefused = false;
   });
 
   /** Runs a task of the engine, and shows its failure instead of losing it. */
@@ -182,7 +195,7 @@
       saver: id === null ? null : new ProjectSaver(browserProjects, id, project, saveReport),
       framing: work.framing,
       detection: work.detection,
-      lines: new ProjectLines(work.wall),
+      lines: new ProjectLines(work.wall, work.areLinesUpToDate ? linesBasis(work.framing, work.detection) : null),
       profiles: new ProjectProfiles(work.profiles),
       routes: new ProjectRoutes(work.routes),
       histories: {
@@ -195,15 +208,21 @@
     };
   }
 
-  /** The project as it is now, out of the proxies of Svelte: it is written as it is. */
+  /**
+   * The project as it is now, out of the proxies of Svelte: it is written as it is. Its lines are up
+   * to date when they follow the framing and the detection as they are now.
+   */
   function projectNow(project: ProjectScreen): Project {
+    const framing = $state.snapshot(project.framing);
+    const detection = $state.snapshot(project.detection);
     return {
       wallImage: $state.snapshot(project.wallImage),
       work: {
         step: project.step,
-        framing: $state.snapshot(project.framing),
-        detection: $state.snapshot(project.detection),
+        framing,
+        detection,
         wall: project.lines.wall,
+        areLinesUpToDate: project.lines.adaptedTo === linesBasis(framing, detection),
         profiles: project.profiles.current,
         routes: project.routes.current,
       },
@@ -219,6 +238,26 @@
       showFailure(error);
     } finally {
       isPreparingDownload = false;
+    }
+  }
+
+  /** The plan and its lines for the site, in one archive: the plan, the image it is drawn over, and the list of the routes loaded. */
+  async function exportPlan(project: ProjectScreen) {
+    const { wallImage, work } = projectNow(project);
+    const check = exportCheck({ wallImage, work });
+    if (check.refusal !== null) {
+      isExportRefused = true;
+      return;
+    }
+    isPreparingExport = true;
+    try {
+      const image = await planImage(await project.tools.picture, work.framing, check.framed.image);
+      const archive = await planArchive(exportedPlan(check.wall, work.profiles, check.framed), image, work.routes, new Date());
+      downloadFile(archive, `${sourceBaseName(wallImage.source)}.zip`);
+    } catch (error) {
+      showFailure(error);
+    } finally {
+      isPreparingExport = false;
     }
   }
 
@@ -293,6 +332,9 @@
     <button title={translation.texts.project.downloadTitle} disabled={isPreparingDownload} onclick={() => downloadProject(project)}>
       {translation.texts.project.download}
     </button>
+    <button title={translation.texts.project.exportTitle} disabled={isPreparingExport} onclick={() => exportPlan(project)}>
+      {translation.texts.project.export}
+    </button>
   {/if}
   {#if screen.name !== 'openFile' && runningTask === null}
     <button onclick={startAgain}>{translation.texts.openFile.anotherFile}</button>
@@ -326,6 +368,9 @@
 <main>
   {#if failure}
     <p class="failure" role="alert">{failureText(failure)}</p>
+  {/if}
+  {#if exportRefusal}
+    <p class="failure" role="alert">{exportRefusalText(exportRefusal)}</p>
   {/if}
   {#if runningTask}
     <p class="progress">{progressText(runningTask)}</p>

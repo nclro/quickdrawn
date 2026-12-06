@@ -6,7 +6,7 @@
 import { best, distance, nearestOnSegment, type Point } from '../geometry';
 import { median } from '../lines/columns';
 import type { UprightPoint } from '../lines/wall';
-import { endsOfPath, stretchKey, type StretchEnds } from '../profiles/stretches';
+import { endsOfPath, placeBelow, stretchKey, type StretchEnds } from '../profiles/stretches';
 import type { PlacedRoute } from './wallRoutes';
 
 /** The sizes the routes are drawn at, in pixels of the upright image. */
@@ -49,13 +49,12 @@ const MITER_LIMIT = 2;
 const PARALLEL_SINE = 1e-6;
 
 /**
- * The sizes for a wall: those of the site, scaled by the spacing between its lines, then by the
- * factor chosen. The spacing between lines is that of the discs next to each other; on a wall with
+ * The sizes for a wall: those of the site, scaled by the spacing between its lines, as the site
+ * scales them. The spacing between lines is that of the discs next to each other; on a wall with
  * less than two discs, the spacing between its quickdraws stands for it.
  */
-export function routeSizes(discs: Map<number, Point>, wallSpacing: number | null, sizeFactor: number): RouteSizes {
-  const scale = ((lineSpacing(discs) ?? wallSpacing ?? SITE_LINE_SPACING) / SITE_LINE_SPACING) * sizeFactor;
-  return scaledSizes(SITE_SIZES, scale);
+export function routeSizes(discs: Map<number, Point>, wallSpacing: number | null): RouteSizes {
+  return scaledSizes(SITE_SIZES, (lineSpacing(discs) ?? wallSpacing ?? SITE_LINE_SPACING) / SITE_LINE_SPACING);
 }
 
 /** All the sizes times a factor: those of the site for a wall, or those of the image on the canvas. */
@@ -78,10 +77,8 @@ export function lineSpacing(discs: Map<number, Point>): number | null {
 }
 
 /** A stretch with routes: its ends, in the upright image, and its routes, in the order of their traits from the left. */
-export interface RoutedStretch {
+export interface RoutedStretch extends StretchEnds {
   key: string;
-  below: number | null;
-  top: number;
   from: Point;
   to: Point;
   routes: PlacedRoute[];
@@ -91,27 +88,19 @@ export interface RoutedStretch {
 export function routedStretches(placed: PlacedRoute[], upright: Map<number, UprightPoint>, discs: Map<number, Point>): RoutedStretch[] {
   const stretches = new Map<string, RoutedStretch>();
   for (const route of placed) {
-    for (const { below, top } of endsOfPath(route.path)) {
-      const key = keyOn(route, { below, top });
+    for (const { below, top } of endsOfPath(route.lineId, route.path)) {
+      const key = stretchKey({ below, top });
       const known = stretches.get(key);
       if (known !== undefined) {
         known.routes.push(route);
         continue;
       }
-      const from = below === null ? discs.get(route.lineId) : upright.get(below)?.at;
+      const from = placeBelow(below, upright, discs);
       const to = upright.get(top)?.at;
       if (from !== undefined && to !== undefined) stretches.set(key, { key, below, top, from, to, routes: [route] });
     }
   }
   return [...stretches.values()];
-}
-
-/**
- * The key of a stretch of a route. The stretch from a disc is that of the line of the route: two
- * lines may start from one point, such as two top-rope lines at one anchor, each from its disc.
- */
-function keyOn(route: PlacedRoute, ends: StretchEnds): string {
-  return ends.below === null ? `disc${route.lineId}-${ends.top}` : stretchKey(ends);
 }
 
 /** How far across a route is drawn on a stretch, from the middle of the stretch, in pixels: to the right when positive. */
@@ -128,8 +117,8 @@ export interface RouteTrait {
 export function routeTraits(placed: PlacedRoute[], stretches: RoutedStretch[], traitSpacing: number): RouteTrait[] {
   const byKey = new Map(stretches.map((stretch) => [stretch.key, stretch]));
   return placed.flatMap((route) => {
-    const ends = endsOfPath(route.path);
-    const along = ends.flatMap((stretch) => byKey.get(keyOn(route, stretch)) ?? []);
+    const ends = endsOfPath(route.lineId, route.path);
+    const along = ends.flatMap((stretch) => byKey.get(stretchKey(stretch)) ?? []);
     // A stretch with no place, its point gone, leaves the route undrawn.
     if (along.length !== ends.length) return [];
     return [{ route, places: offsetPolyline(along.map(({ from, to }) => [from, to]), along.map((stretch) => offsetOn(stretch, route, traitSpacing))) }];
@@ -226,7 +215,8 @@ export function overlaps(stretches: RoutedStretch[], discs: Map<number, Point>, 
 }
 
 function shareAPoint(first: RoutedStretch, second: RoutedStretch): boolean {
-  return second.top === first.top || second.top === first.below || (second.below !== null && (second.below === first.top || second.below === first.below));
+  // Two stretches from discs start from no point.
+  return second.top === first.top || second.top === first.below || (typeof second.below === 'number' && (second.below === first.top || second.below === first.below));
 }
 
 /**
