@@ -5,7 +5,7 @@
  * as long as the scale holds: it follows the smallest example, on a large photo. A change of
  * framing, or of scale, starts again from nothing.
  */
-import { drawUpright } from '../framing/drawUpright';
+import { drawnCrop } from '../framing/drawUpright';
 import type { Framing } from '../framing/framing';
 import type { Rectangle, Size } from '../geometry';
 import type { WorkerReply, WorkerRequest } from './backgroundDetection';
@@ -92,10 +92,6 @@ function nextTask(): Promise<void> {
 
 /** The crop of the upright image, at the size of the image, in shades of grey. */
 function drawCrop(bitmap: ImageBitmap, area: WorkingArea, framing: Framing): GrayImage {
-  const canvas = new OffscreenCanvas(area.cropWidth, area.cropHeight);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('The worker has no 2D canvas');
-  context.translate(-area.origin.x, -area.origin.y);
-  drawUpright(context, bitmap, framing);
-  return grayFromRgba(context.getImageData(0, 0, area.cropWidth, area.cropHeight).data, area.cropWidth, area.cropHeight);
+  const { rgba, width, height } = drawnCrop(bitmap, framing, { origin: area.origin, width: area.cropWidth, height: area.cropHeight }, 1);
+  return grayFromRgba(rgba, width, height);
 }

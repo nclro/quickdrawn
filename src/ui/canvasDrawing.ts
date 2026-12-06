@@ -1,4 +1,4 @@
-import type { Rectangle } from '../engine/geometry';
+import { centredBox, rectangleAround, type Point, type Rectangle } from '../engine/geometry';
 
 /** What is drawn alike on the canvas of every step. */
 
@@ -8,6 +8,22 @@ export const DOUBTFUL_COLOUR = '#fb8c00';
 const MARKED_COLOUR = 'white';
 const MARKED_DASH = [4, 3];
 const MARKED_LINE_WIDTH = 1.5;
+/** A place clicked is marked by a square this large, in screen pixels. */
+const MARK_SIDE = 12;
+/** The radius of a disc, in screen pixels, at every zoom, like the width of the paths: its number is always read the same. */
+export const DISC_RADIUS = 11;
+const DISC_NUMBER_COLOUR = 'white';
+/** The number of a disc is written this high, as a share of its radius. */
+const DISC_NUMBER_SHARE = 1.1;
+/**
+ * An anchor is drawn as a diamond, filled, and a quickdraw as a thin box: the shape tells them apart
+ * even when the whole wall is shown. The square of the diamond is this many times the longer side
+ * of the box of the anchor.
+ */
+const ANCHOR_DIAMOND_SHARE = 1.15;
+const ANCHOR_LINE_WIDTH = 3;
+/** The diamond of an anchor is filled with its colour, see-through: the plan shows under it. */
+const ANCHOR_FILL_OPACITY = 0.45;
 
 export function strokeBox(context: CanvasRenderingContext2D, box: Rectangle, colour: string, lineWidth: number): void {
   context.strokeStyle = colour;
@@ -20,4 +36,57 @@ export function strokeMarkedBox(context: CanvasRenderingContext2D, box: Rectangl
   context.setLineDash(MARKED_DASH);
   strokeBox(context, box, MARKED_COLOUR, MARKED_LINE_WIDTH);
   context.setLineDash([]);
+}
+
+/** The square marking a place clicked, in pixels of the canvas: what a menu is about. */
+export function markedSquare(place: Point): Rectangle {
+  return rectangleAround({ centre: place, size: { width: MARK_SIDE, height: MARK_SIDE } });
+}
+
+/** A line through places of the canvas, see-through by the opacity given. */
+export function strokeLine(context: CanvasRenderingContext2D, places: Point[], colour: string, width: number, opacity: number): void {
+  if (places.length < 2) return;
+  context.globalAlpha = opacity;
+  context.strokeStyle = colour;
+  context.lineWidth = width;
+  context.lineJoin = 'round';
+  context.beginPath();
+  places.forEach(({ x, y }, index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
+  context.stroke();
+  context.globalAlpha = 1;
+}
+
+/** A disc of a line, its number written on it in white. */
+export function drawNumberedDisc(context: CanvasRenderingContext2D, centre: Point, radius: number, colour: string, number: number): void {
+  context.beginPath();
+  context.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
+  context.fillStyle = colour;
+  context.fill();
+  context.fillStyle = DISC_NUMBER_COLOUR;
+  context.font = `bold ${Math.round(radius * DISC_NUMBER_SHARE)}px system-ui, sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(String(number), centre.x, centre.y);
+}
+
+/** The square an anchor is drawn in, as a diamond, around its box: a little larger, so that the diamond covers the anchor drawn on the plan. */
+export function anchorDiamondSquare(box: Rectangle): Rectangle {
+  const side = Math.max(box.width, box.height) * ANCHOR_DIAMOND_SHARE;
+  return rectangleAround({ centre: centredBox(box).centre, size: { width: side, height: side } });
+}
+
+export function drawAnchorDiamond(context: CanvasRenderingContext2D, { left, top, width, height }: Rectangle, colour: string, opacity: number): void {
+  context.beginPath();
+  context.moveTo(left + width / 2, top);
+  context.lineTo(left + width, top + height / 2);
+  context.lineTo(left + width / 2, top + height);
+  context.lineTo(left, top + height / 2);
+  context.closePath();
+  context.globalAlpha = opacity * ANCHOR_FILL_OPACITY;
+  context.fillStyle = colour;
+  context.fill();
+  context.globalAlpha = opacity;
+  context.strokeStyle = colour;
+  context.lineWidth = ANCHOR_LINE_WIDTH;
+  context.stroke();
 }

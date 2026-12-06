@@ -3,7 +3,7 @@ import { toUprightBox } from '../engine/framing/framing';
 import { centredBox, distance, distanceToSegment, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
 import { linesFromLeft } from '../engine/lines/discs';
 import { isProposed, isTopRope, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall } from '../engine/lines/wall';
-import { DOUBTFUL_COLOUR, strokeBox, strokeMarkedBox } from './canvasDrawing';
+import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawNumberedDisc, strokeBox, strokeLine, strokeMarkedBox } from './canvasDrawing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -19,14 +19,6 @@ import { rectangleToScreen, toScreen, type View } from './viewTransform';
 const LINE_COLOURS = ['#3b5ba5', '#9c27b0', '#00897b'];
 /** A point on no line. */
 export const LONE_COLOUR = '#9e9e9e';
-/**
- * An anchor is drawn as a diamond, filled, and a quickdraw as a thin box: the shape tells them apart
- * even when the whole wall is shown. The square of the diamond is this many times the longer side
- * of the box of the anchor.
- */
-const ANCHOR_DIAMOND_SHARE = 1.15;
-/** The radius of a disc, in screen pixels, at every zoom, like the width of the paths: its number is always read the same. */
-const DISC_RADIUS = 11;
 /** A point or a segment answers a click this close to it, in screen pixels. */
 const HIT_DISTANCE = 5;
 /** A trace that goes along another is drawn beside it, this far, in screen pixels: a gap of 4 pixels between two paths. */
@@ -120,7 +112,7 @@ export function sceneOf(
     return {
       id: point.id,
       kind: point.kind,
-      box: point.kind === 'anchor' ? diamondSquare(box) : box,
+      box: point.kind === 'anchor' ? anchorDiamondSquare(box) : box,
       colour: colourOfPoint.get(point.id) ?? LONE_COLOUR,
       isDoubtful: point.isDoubtful,
       isProposed: isProposed(point),
@@ -154,12 +146,6 @@ export function sceneOf(
     emphasis: emphasisOf(false),
   }));
   return { lineColours: colours, points: byEmphasis(points), segments: byEmphasis(sideBySide(segments)), discs: byEmphasis(sceneDiscs), setAside };
-}
-
-/** The square an anchor is drawn in, as a diamond, around its box: a little larger, so that the diamond covers the anchor drawn on the plan. */
-function diamondSquare(box: Rectangle): Rectangle {
-  const side = Math.max(box.width, box.height) * ANCHOR_DIAMOND_SHARE;
-  return rectangleAround({ centre: centredBox(box).centre, size: { width: side, height: side } });
 }
 
 function byEmphasis<Part extends { emphasis: Emphasis }>(parts: Part[]): Part[] {
@@ -261,18 +247,12 @@ const OTHER_PATH_DASH = [6, 4];
 const TOP_ROPE_DASH = [3, 4];
 const DISC_STRING_WIDTH = 1.5;
 const QUICKDRAW_LINE_WIDTH = 1.5;
-const ANCHOR_LINE_WIDTH = 3;
-/** The diamond of an anchor is filled with the colour of its line, see-through: the plan shows under it. */
-const ANCHOR_FILL_OPACITY = 0.45;
 /** The centre of a point, the place kept for it, is a dot of its colour, ringed with white to show on the dark drawings of the plan. */
 const CENTRE_DOT_RADIUS = 2.5;
 const CENTRE_RING_WIDTH = 1;
 const CENTRE_RING_COLOUR = 'white';
 const SET_ASIDE_DASH = [3, 3];
 const PROPOSED_DASH = [5, 3];
-const DISC_NUMBER_COLOUR = 'white';
-/** The number of a disc is written this high, as a share of its radius. */
-const DISC_NUMBER_SHARE = 1.1;
 const SUSPECT_RADIUS = 14;
 const CURRENT_SUSPECT_RADIUS = 20;
 const SUSPECT_LINE_WIDTH = 2;
@@ -302,14 +282,14 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
     const colour = point.isDoubtful ? DOUBTFUL_COLOUR : point.colour;
     context.globalAlpha = opacity;
     context.setLineDash(point.isProposed ? PROPOSED_DASH : []);
-    if (point.kind === 'anchor') drawDiamond(context, point.box, colour, opacity);
+    if (point.kind === 'anchor') drawAnchorDiamond(context, point.box, colour, opacity);
     else strokeBox(context, point.box, colour, QUICKDRAW_LINE_WIDTH);
     context.setLineDash([]);
     drawCentre(context, centredBox(point.box).centre, colour);
   }
   for (const disc of scene.discs) {
     context.globalAlpha = EMPHASIS_OPACITY[disc.emphasis];
-    drawDisc(context, disc);
+    drawNumberedDisc(context, disc.centre, disc.radius, disc.colour, disc.number);
   }
   context.globalAlpha = 1;
   for (const { at, isCurrent } of marks.suspects) {
@@ -332,34 +312,6 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
   if (marks.marked !== null) strokeMarkedBox(context, marks.marked);
 }
 
-function strokeLine(context: CanvasRenderingContext2D, places: Point[], colour: string, width: number, opacity: number) {
-  if (places.length < 2) return;
-  context.globalAlpha = opacity;
-  context.strokeStyle = colour;
-  context.lineWidth = width;
-  context.lineJoin = 'round';
-  context.beginPath();
-  places.forEach(({ x, y }, index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
-  context.stroke();
-  context.globalAlpha = 1;
-}
-
-function drawDiamond(context: CanvasRenderingContext2D, { left, top, width, height }: Rectangle, colour: string, opacity: number) {
-  context.beginPath();
-  context.moveTo(left + width / 2, top);
-  context.lineTo(left + width, top + height / 2);
-  context.lineTo(left + width / 2, top + height);
-  context.lineTo(left, top + height / 2);
-  context.closePath();
-  context.globalAlpha = opacity * ANCHOR_FILL_OPACITY;
-  context.fillStyle = colour;
-  context.fill();
-  context.globalAlpha = opacity;
-  context.strokeStyle = colour;
-  context.lineWidth = ANCHOR_LINE_WIDTH;
-  context.stroke();
-}
-
 function drawCentre(context: CanvasRenderingContext2D, { x, y }: Point, colour: string) {
   context.beginPath();
   context.arc(x, y, CENTRE_DOT_RADIUS, 0, 2 * Math.PI);
@@ -368,18 +320,6 @@ function drawCentre(context: CanvasRenderingContext2D, { x, y }: Point, colour: 
   context.strokeStyle = CENTRE_RING_COLOUR;
   context.lineWidth = CENTRE_RING_WIDTH;
   context.stroke();
-}
-
-function drawDisc(context: CanvasRenderingContext2D, { centre, radius, colour, number }: SceneDisc) {
-  context.beginPath();
-  context.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
-  context.fillStyle = colour;
-  context.fill();
-  context.fillStyle = DISC_NUMBER_COLOUR;
-  context.font = `bold ${Math.round(radius * DISC_NUMBER_SHARE)}px system-ui, sans-serif`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(String(number), centre.x, centre.y);
 }
 
 /** Whether a place of the canvas is in the circle drawn around a place worth a look, however large it is drawn. */

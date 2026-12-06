@@ -88,6 +88,29 @@ export function isInCrop(point: Point, framing: Framing, image: Size): boolean {
   return rectangleContains(framing.crop, toUpright(point, framing, image));
 }
 
+/** The crop of the upright image, in whole pixels of the image: where its top left corner is, and its size. */
+export interface PixelCrop {
+  origin: Point;
+  width: number;
+  height: number;
+}
+
+/**
+ * The crop, its corners put on the pixels of the image, a little inside it: drawn there, an image
+ * not straightened is not blurred by a shift of half a pixel.
+ */
+export function pixelCrop(framing: Framing, image: Size): PixelCrop {
+  const bounds = uprightBounds(image, rotationDegrees(framing));
+  const { crop } = framing;
+  const left = Math.ceil(crop.left - bounds.left);
+  const top = Math.ceil(crop.top - bounds.top);
+  return {
+    origin: { x: bounds.left + left, y: bounds.top + top },
+    width: Math.floor(crop.left + crop.width - bounds.left) - left,
+    height: Math.floor(crop.top + crop.height - bounds.top) - top,
+  };
+}
+
 /** The rectangle that holds the turned image, from its centre. */
 export function uprightBounds(image: Size, degrees: number): Rectangle {
   const { cos, sin } = absoluteCosAndSin(degrees);

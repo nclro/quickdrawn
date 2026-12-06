@@ -60,12 +60,19 @@ Le code est en anglais. Les mots retenus pour chaque notion (validés le 04/12/2
   exemple : la ligne 26.
 - Le **profil** d'une voie est une succession, par exemple dévers – vertical – dévers+. On cherche à
   le détecter, et la liste des profils est paramétrable.
-- Les profils portent les noms du site : **dalle, vertical, dévers, dévers+**. La liste est réglable
-  pour chaque mur ; celle du site est la liste par défaut (validé le 04/12/2026). Chaque profil a un
-  nom français, un nom anglais et un angle : dalle (slab) −18°, vertical (vertical) 0°, dévers
-  (overhang) 16°, dévers+ (steep overhang) 42°. L'angle sert au petit dessin du profil et à ranger
-  les profils du moins raide au plus raide (filtre et tri « profil max » du site). Une autre salle
-  peut en ajouter (« toit », 80°) ou en renommer.
+- Les profils du site sont **dalle, vertical, dévers, dévers+**. La liste est réglable pour chaque
+  mur. Chaque profil a un libellé, dans la langue de la salle, et un angle (décidé le 06/12/2026, à
+  la place d'un nom français et d'un nom anglais) : sur le site, dalle −18°, vertical 0°,
+  dévers 16°, dévers+ 42°. L'angle sert au petit dessin du profil et à ranger les profils du moins
+  raide au plus raide (filtre et tri « profil max » du site). Une salle en a un seul, une autre
+  cinq. **Au départ, un mur n'a aucun profil** (décidé le 06/12/2026, à la place d'un seul profil
+  vertical, qui avait lui-même remplacé la liste du site, validée le 04/12/2026) : on les ajoute au
+  fur et à mesure qu'on les rencontre (« toit », 80°), on en renomme, on en supprime.
+- **La couleur d'un profil suit son angle, sans saut** (décidé le 06/12/2026) : vert pour le
+  vertical ; du bleu vers un violet foncé pour une dalle, de plus en plus foncé à mesure qu'elle
+  penche ; de l'orange vers le rouge pour un dévers. Entre deux angles voisins, les couleurs sont
+  voisines : on passe du vert au bleu par un bleu-vert, du vert à l'orange par un vert olive, et
+  non d'un coup.
 - Le profil appartient au mur plutôt qu'à la voie (décidé le 04/12/2026). On découpe chaque ligne en tronçons
   (entre deux dégaines) et on donne un profil à chaque tronçon. Le profil d'une voie s'en déduit, y
   compris quand elle finit sur le relais d'une branche. Dans la salle du club, les voies d'une même
@@ -491,6 +498,86 @@ On confirme ou on corrige d'un clic par morceau (petite liste des profils), avec
 profil que la ligne voisine ». Si le repérage des changements se révèle trop peu fiable, on garde au
 moins cette saisie rapide.
 
+**Décidé le 06/12/2026**, après un essai sur le plan d'essai :
+
+- **QuickDrawn repère les pans** : sur un plan, chaque pan plat est d'une teinte unie, bordée d'un
+  trait fin. Le plan d'essai en compte 18, nettement découpés, et les changements de pan le long des
+  lignes suivent les changements de profil des voies du site. Une même teinte ne dit pas le profil
+  (le brun est vertical sur la bande en biais, en dévers sur la bande de droite) : elle dit seulement
+  où le profil peut changer ;
+- **le profil se règle entre les points** : chaque tronçon va d'un point au suivant, le premier du
+  disque à la première dégaine (celui d'une moulinette, du disque au relais). Pas de points de
+  changement à placer : le site n'a besoin que de la suite des profils de chaque voie, et une voie
+  déviée prend d'elle-même le profil des tronçons qu'elle emprunte. Un tronçon à cheval sur deux
+  pans prend celui qui en couvre la plus grande partie ; un coin de pan frôlé entre deux dégaines
+  est laissé de côté (5 lignes du plan d'essai en frôlent un, qu'aucune voie du site ne compte) ;
+- **un tronçon est connu par ses deux bouts** (décidé le 06/12/2026, après la revue de code) : le
+  point du bas, ou le disque, et le point du haut. Quand la ligne 5 fait un détour par les
+  dégaines de la ligne 6, son tronçon A3–B4, qui rejoint la ligne 6, et le tronçon B3–B4 de la
+  ligne 6 arrivent au même point, mais chacun a son profil ; connus par leur seul point du haut,
+  le premier se perdait. Les tronçons au-dessus, B4–B5 et suivants, sont communs aux deux lignes
+  et comptés une fois ;
+- **on choisit par ligne, le long d'une ligne ou par pan** (règles données le 06/12/2026, à la
+  place d'un choix qui valait pour tout le pan ; d'abord avec une case « Toute la ligne » en haut du
+  menu, remplacée le même jour par l'endroit cliqué) : ce qu'on clique dit où va le profil choisi.
+  Les relais sont dessinés en losange gris, comme les disques :
+  - **clic sur un disque ou un relais** : toute la ligne prend le profil, sur tous ses chemins,
+    y compris les tronçons qu'elle partage avec une autre ligne. Rien n'est proposé
+    ensuite pour les autres lignes du pan (retiré le 06/12/2026) : après un choix pour une ligne,
+    QuickDrawn proposait de donner le même profil aux tronçons sans profil de son pan principal,
+    deviné (celui qui porte le plus de ses tronçons). La sélection par pan fait la même chose sur
+    le pan qu'on montre, sans question qui surgit ni pan deviné de travers ;
+  - **clic sur un point ou un tronçon** : le profil part de l'endroit cliqué et suit la souris le long de la ligne, vers
+    le haut comme vers le bas : chaque tronçon entre l'endroit cliqué et le tronçon le plus proche
+    de la souris prend la couleur, jusqu'au clic (ou Entrée) qui le fixe ; Échap abandonne. Depuis
+    un point, il part du côté où va la souris ; sur une ligne à branches, il suit la branche du
+    tronçon atteint ;
+  - **clic sur un pan**, hors des lignes : tous ses tronçons sont choisis, le pan est éclairci et
+    le reste pâlit (un pan plat n'a qu'une inclinaison : la sélection remplace le bouton « même
+    profil que la ligne voisine ») ; un clic sur l'un de ces tronçons ouvre le menu du pan, et le profil choisi va
+    à tous, même à ceux déjà réglés (confirmé le 06/12/2026 : un pan plat n'a qu'un angle, et ce
+    qui s'allume est ce qui change). Le menu dit combien le sont déjà (« Tout le pan : 29
+    tronçons, dont 6 déjà réglés »). Un nouveau clic sur le pan (demandé le 06/12/2026), un clic
+    ailleurs ou Échap abandonne ;
+- **au départ, aucun tronçon n'a de profil** (décidé le 06/12/2026) : il est dessiné en trait gris
+  fin, en pointillés, qui montre où cliquer. Il n'y a que deux états, sans profil et choisi : pas de
+  profil proposé d'office, qui pourrait partir à l'export sans que personne l'ait regardé. Un choix
+  ne va qu'aux tronçons auxquels on le donne : pas de diffusion automatique au pan. « Il reste …
+  tronçons sans profil » (demandé le 06/12/2026, plutôt que de compter les lignes) montre une par
+  une, dans l'ordre de leurs numéros, les lignes qui en ont encore, comme les endroits suspects des
+  lignes ;
+- **un choix reste attaché à son tronçon**, même quand une correction de l'étape des lignes le fait
+  disparaître (un point supprimé) : si la correction est annulée, le tronçon revient avec son
+  profil. L'export ne prendra que les tronçons du mur tel qu'il est ;
+- **la liste des profils se règle à cette étape** : on en ajoute, on en renomme, on change leur
+  angle, on en supprime, jusqu'au dernier. Les tronçons d'un profil supprimé n'ont plus de profil.
+
+**Décidé le 06/12/2026, en le construisant** :
+
+- un tronçon dont aucun pan ne couvre au moins un tiers du trait est « hors pan » : la sélection
+  d'aucun pan ne le prend ;
+- le menu dit d'abord à quoi va le profil (« Toute la ligne 4 : 9 tronçons », « Ligne 4 : d'ici,
+  puis le long de la ligne… », « Tout le pan : 29 tronçons »), puis propose chaque profil rangé par
+  angle (touches 1 à 9 de la rangée des chiffres, sans Maj sur un clavier AZERTY, ou du pavé
+  numérique), puis « Nouveau profil… », pour ajouter un profil au moment où on le
+  rencontre : la liste des profils s'ouvre, son libellé prêt à être tapé, et le menu reste ouvert
+  pour le choisir aussitôt ; « Il reste … tronçons sans profil » ouvre le menu de toute la ligne ;
+- le premier profil ajouté a pour angle 0°, les suivants celui du plus raide plus 15°, jusqu'à
+  90° : sa couleur le distingue aussitôt des autres, en attendant qu'on règle son angle ; son
+  libellé est sélectionné, prêt à être remplacé ;
+- l'échelle des couleurs passe par six repères : violet à −30° (une dalle penche rarement plus),
+  bleu à −10°, vert à 0°, orange à 12°, rouge à 45° (où sont la plupart des dévers), rouge sombre
+  à 90° (pour qu'un toit se distingue d'un gros dévers). Entre deux repères, les couleurs se
+  mélangent comme l'œil les voit (dans l'espace de couleurs OKLab), choisi parmi quatre solutions
+  essayées : un mélange direct du rouge, du vert et du bleu, presque pareil, varie moins
+  régulièrement en clarté ; un tour du cercle des teintes donne des couleurs plus vives, mais avec
+  des cassures ; une palette arc-en-ciel toute faite est trop claire près de 0° pour se voir sur
+  les pans clairs d'un plan ;
+- la recherche des pans se fait sur une image réduite à 400 000 pixels au plus, ce qui borne sa
+  durée quelle que soit la taille de l'image : 0,1 à 0,2 seconde sur le plan d'essai, une fois par
+  projet et par cadre. Elle tourne donc sans « worker », l'écran figé ce court instant ; à revoir si
+  les photos la rendent plus lente.
+
 ### 6. Les voies
 
 - Charger la liste des voies (le fichier JSON, voir `docs/format-voies.md`). QuickDrawn signale les
@@ -604,7 +691,9 @@ Décidé :
   en plus). À l'ouverture, chaque valeur est vérifiée : un fichier abîmé est signalé avec l'endroit
   de la valeur fausse (`wall.points[3].centre.x`), un projet d'une version plus récente demande de
   mettre QuickDrawn à jour. Les projets du navigateur passent par la même lecture : un changement de
-  format se traitera à un seul endroit, pour les fichiers comme pour le navigateur.
+  format se traitera à un seul endroit, pour les fichiers comme pour le navigateur. La version 2 du
+  format (06/12/2026) ajoute les profils, chaque profil choisi gardé avec les deux bouts de son
+  tronçon ; un projet de la version 1 se lit comme un mur sans profil.
 - **Le moteur séparé de l'interface** (décidé le 04/12/2026) : la détection, le regroupement en
   lignes, les chemins, la lecture et l'écriture des fichiers sont du TypeScript qui ne sait rien de
   l'écran ; l'interface (Svelte) affiche et transmet les clics. Le moteur se teste avec **Vitest**,

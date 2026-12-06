@@ -3,6 +3,8 @@ import { POSSIBLE_QUARTER_TURNS, type Framing } from '../framing/framing';
 import type { Point, Rectangle, Size } from '../geometry';
 import type { DismissedSuspect, Line, Wall, WallPoint } from '../lines/wall';
 import type { ImageSource } from '../open/wallImage';
+import { initialProfiles, MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
+import { stretchKey } from '../profiles/stretches';
 import {
   readArray,
   readBoolean,
@@ -25,7 +27,9 @@ export const PROJECT_FORMAT = 'quickdrawn-project';
  * The version of the format. When the format changes, it goes up by one, and the reading turns a
  * project of an older version into one of the current version: older projects can still be opened.
  */
-export const PROJECT_FORMAT_VERSION = 1;
+export const PROJECT_FORMAT_VERSION = 2;
+/** The first version had no step of the profiles. */
+const VERSION_WITHOUT_PROFILES = 1;
 
 /**
  * A project as written, in a file or in the browser: its work, and where its image comes from. The
@@ -67,6 +71,7 @@ export function writtenProject({ wallImage, work }: Project): WrittenProject {
     framing: work.framing,
     detection: work.detection,
     wall: work.wall,
+    profiles: work.profiles,
   };
 }
 
@@ -132,13 +137,36 @@ const readWall: Reader<Wall> = (value, place) => {
   return wall;
 };
 
-const readProjectFields = readFields<Omit<WrittenProject, 'format' | 'version'>>({
+const readProfile = readFields<Profile>({ id: readInteger, label: readString, angle: readWhere(readNumber, (angle) => Math.abs(angle) <= MAX_PROFILE_ANGLE) });
+const readProfilesFields = readFields<WallProfiles>({
+  // Each id once.
+  list: readWhere(readArray(readProfile), (list) => new Set(list.map(({ id }) => id)).size === list.length),
+  chosen: readArray(readFields<ChosenProfile>({ below: readNullable(readInteger), top: readInteger, profileId: readInteger })),
+});
+
+/** Profiles of a wall, and each stretch chosen once, for a profile of the list. */
+const readProfiles: Reader<WallProfiles> = (value, place) => {
+  const profiles = readProfilesFields(value, place);
+  const keys = profiles.chosen.map(stretchKey);
+  if (new Set(keys).size !== keys.length) throw new WrongValueError(`${place}.chosen`);
+  const ids = new Set(profiles.list.map(({ id }) => id));
+  profiles.chosen.forEach(({ profileId }, index) => {
+    if (!ids.has(profileId)) throw new WrongValueError(`${place}.chosen[${index}].profileId`);
+  });
+  return profiles;
+};
+
+type WrittenWork = Omit<WrittenProject, 'format' | 'version'>;
+
+const workReadersWithoutProfiles: FieldReaders<Omit<WrittenWork, 'profiles'>> = {
   source: readFields<ImageSource>({ fileName: readString, pdfPageNumber: readNullable(readInteger) }),
   step: readOneOf(STEPS),
   framing: readFraming,
   detection: readDetection,
   wall: readNullable(readWall),
-});
+};
+const readWorkWithoutProfiles = readFields(workReadersWithoutProfiles);
+const readWork = readFields<WrittenWork>({ ...workReadersWithoutProfiles, profiles: readProfiles });
 
 const readFormat = readFields({ format: readOneOf([PROJECT_FORMAT]), version: readWhere(readInteger, (version) => version >= 1) });
 
@@ -146,7 +174,9 @@ const readFormat = readFields({ format: readOneOf([PROJECT_FORMAT]), version: re
 export function readWrittenProject(value: unknown): ReadProject {
   const { version } = readProjectValue(readFormat, value);
   if (version > PROJECT_FORMAT_VERSION) throw new ProjectReadingError({ reason: 'newerProject' });
-  const { source, ...work } = readProjectValue(readProjectFields, value);
+  // A project of the first version never came to the profiles.
+  const { source, ...work } =
+    version === VERSION_WITHOUT_PROFILES ? { ...readProjectValue(readWorkWithoutProfiles, value), profiles: initialProfiles() } : readProjectValue(readWork, value);
   return { source, work };
 }
 

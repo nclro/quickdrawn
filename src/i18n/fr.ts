@@ -73,6 +73,7 @@ export const fr = {
     framing: 'Recadrage',
     detection: 'Détection',
     lines: 'Lignes',
+    profiles: 'Profils',
   },
   detection: {
     kindButtons: 'Genre des points',
@@ -165,6 +166,54 @@ export const fr = {
       '*Retracer toutes les lignes* : refait le tracé automatique ; **les corrections faites ici sont perdues** (Ctrl+Z les retrouve).',
       '**Les losanges sont les relais, les cadres les dégaines** ; les traits en pointillé sont les branches et les détours.',
       '**Glisser ailleurs** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+    ],
+  },
+  profiles: {
+    noLines: "Tracez d'abord les lignes, à l'étape « Lignes » : les profils se règlent sur leurs tronçons.",
+    fitToWindow: "Vue d'ensemble",
+    finding: 'Recherche des pans…',
+    findFailed: (message: string) => `La recherche des pans a échoué : ${message}`,
+    status: (stretches: number, panels: number, alone: number) =>
+      `${stretches} ${stretches >= 2 ? 'tronçons' : 'tronçon'} sur ${panels} ${panels >= 2 ? 'pans' : 'pan'}` +
+      (alone === 0 ? '' : ` (${alone} hors pan)`),
+    nextToSet: (stretches: number) =>
+      stretches === 0
+        ? 'Tous les tronçons ont un profil'
+        : `Il reste ${stretches} ${stretches >= 2 ? 'tronçons' : 'tronçon'} sans profil`,
+    nextToSetTitle: 'Montrer la ligne suivante qui a des tronçons sans profil',
+    editList: 'Profils du mur…',
+    editListTitle: 'Ajouter, renommer ou supprimer des profils, et régler leur angle',
+    menu: 'Profil',
+    lineCaption: (line: number, stretches: number) => `Toute la ligne ${line} : ${stretches} ${stretches >= 2 ? 'tronçons' : 'tronçon'}`,
+    alongCaption: (line: number) => `Ligne ${line} : d'ici, puis le long de la ligne en suivant la souris`,
+    panelCaption: (stretches: number, set: number) =>
+      `Tout le pan : ${stretches} ${stretches >= 2 ? 'tronçons' : 'tronçon'}` + (set === 0 ? '' : `, dont ${set} ${set >= 2 ? 'déjà réglés' : 'déjà réglé'}`),
+    strokeHint: 'Suivez la ligne à la souris, puis cliquez (Échap : annuler)',
+    panelSelected: (stretches: number) =>
+      `Pan de ${stretches} ${stretches >= 2 ? 'tronçons' : 'tronçon'} : cliquez sur l'un d'eux pour choisir leur profil (Échap ou clic sur le pan : annuler)`,
+    newProfile: 'Nouveau profil…',
+    newProfileTitle: 'Ajouter un profil à la liste, puis le choisir ici',
+    close: 'Fermer',
+    profileName: (label: string, angle: number) => `${label} (${angle}°)`,
+    list: {
+      title: 'Profils du mur',
+      label: 'Libellé',
+      angle: 'Angle',
+      angleHint:
+        '0° : vertical ; en dessous : dalle ; au-dessus : dévers. La couleur suit l\'angle : du bleu au violet pour les dalles, de l\'orange au rouge pour les dévers. Dans la légende et les menus, les profils sont rangés par angle.',
+      add: 'Ajouter un profil',
+      newLabel: 'nouveau profil',
+      remove: 'Supprimer',
+      close: 'Fermer',
+    },
+    help: [
+      "**Chaque tronçon** d'une ligne, d'un point au suivant, prend **la couleur de son profil** ; un **trait gris en pointillés** n'a pas encore de profil.",
+      "**Clic sur un disque ou un relais** : choisir le profil de toute la ligne (**1**, **2**…).",
+      "**Clic sur un point ou un tronçon** : le profil choisi part de là et suit la souris le long de la ligne, vers le haut ou vers le bas ; **clic** ou **Entrée** pour finir, **Échap** pour annuler.",
+      "**Clic sur un pan**, hors des lignes : ses tronçons sont choisis ; **clic sur l'un d'eux** : choisir leur profil à tous ; nouveau clic sur le pan : les laisser.",
+      '*Il reste … tronçons sans profil* : montre tour à tour les lignes qui en ont encore.',
+      "Au départ, le mur n'a aucun profil : *Nouveau profil…*, dans le menu, en ajoute un et le propose aussitôt. *Profils du mur…* : les renommer, les supprimer, régler leur angle ; **la couleur suit l'angle**.",
+      '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
     ],
   },
   failures: {

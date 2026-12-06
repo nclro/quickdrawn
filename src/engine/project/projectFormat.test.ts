@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WallPoint } from '../lines/wall';
+import { initialProfiles } from '../profiles/profiles';
 import { PROJECT_FORMAT_VERSION, readWrittenProject, writtenProject, type ProjectReadingFailure, type WrittenProject } from './projectFormat';
 import { readingFailure, sampleProject } from './testProjects';
 
@@ -56,6 +57,24 @@ describe('written project', () => {
     second.id = first.id;
     expect(await readingFailureOf(value)).toEqual({ reason: 'damagedProject', place: 'wall' });
     expect(await readingFailureOf({ ...written(), wall: { ...written().wall!, nextId: 1 } })).toEqual({ reason: 'damagedProject', place: 'wall.nextId' });
+  });
+
+  it('reads a project of the first version as one with no profile yet', () => {
+    const { profiles: _left, ...firstVersion } = { ...written(), version: 1 };
+    expect(readWrittenProject(firstVersion).work.profiles).toEqual(initialProfiles());
+  });
+
+  it('reads profiles without any, and refuses a profile given twice, a stretch chosen twice, or a choice of a profile the wall does not have', async () => {
+    expect(readWrittenProject({ ...written(), profiles: initialProfiles() }).work.profiles).toEqual(initialProfiles());
+    const twice = written();
+    twice.profiles.list[1]!.id = twice.profiles.list[0]!.id;
+    expect(await readingFailureOf(twice)).toEqual({ reason: 'damagedProject', place: 'profiles.list' });
+    const chosenTwice = written();
+    chosenTwice.profiles.chosen.push({ ...chosenTwice.profiles.chosen[0]! });
+    expect(await readingFailureOf(chosenTwice)).toEqual({ reason: 'damagedProject', place: 'profiles.chosen' });
+    const unknown = written();
+    unknown.profiles.chosen[0]!.profileId = 2;
+    expect(await readingFailureOf(unknown)).toEqual({ reason: 'damagedProject', place: 'profiles.chosen[0].profileId' });
   });
 
   it('refuses a project of a newer version', async () => {

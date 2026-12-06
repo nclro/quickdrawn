@@ -1,4 +1,4 @@
-import { fromUprightBox, rotationDegrees, toUprightBox, uprightBounds, type Framing } from '../framing/framing';
+import { fromUprightBox, pixelCrop, toUprightBox, type Framing } from '../framing/framing';
 import { rectangleCutTo, type Point, type Rectangle, type Size } from '../geometry';
 import {
   findBoxes,
@@ -43,16 +43,9 @@ const MIN_BOX_SIDE = 3;
 export function workingArea(examples: Example[], framing: Framing, image: Size): WorkingArea {
   const smallestSide = Math.min(...examples.map(({ size }) => Math.min(size.width, size.height)));
   const scale = Math.min(1, MIN_EXAMPLE_SIDE / smallestSide);
-  // The corners are put on the pixels of the image, so that an image not straightened is not
-  // blurred by a shift of half a pixel.
-  const bounds = uprightBounds(image, rotationDegrees(framing));
-  const { crop } = framing;
-  const left = Math.ceil(crop.left - bounds.left);
-  const top = Math.ceil(crop.top - bounds.top);
-  const cropWidth = Math.floor(crop.left + crop.width - bounds.left) - left;
-  const cropHeight = Math.floor(crop.top + crop.height - bounds.top) - top;
+  const { origin, width: cropWidth, height: cropHeight } = pixelCrop(framing, image);
   return {
-    origin: { x: bounds.left + left, y: bounds.top + top },
+    origin,
     cropWidth,
     cropHeight,
     scale,

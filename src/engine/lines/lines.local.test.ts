@@ -4,30 +4,30 @@
  * points of the detection, it counts the links between points that are right, wrong and missed.
  */
 import { describe, expect, it } from 'vitest';
-import { initialDetectionSettings, shownPoints, type ShownPoint } from '../detection/detection';
-import { distance, rectangleAround, rectangleContains, type Point, type Size } from '../geometry';
-import { detectOnExampleImage, exampleImageNames, exampleImageSize, exampleSettings, referenceTracing, type SiteTracing } from '../testing/exampleImages';
+import { initialDetectionSettings, shownPoints } from '../detection/detection';
+import { distance, rectangleAround, rectangleContains, type Point } from '../geometry';
+import {
+  detectOnExampleImage,
+  exampleImageNames,
+  exampleImageSize,
+  exampleSettings,
+  placeKey as key,
+  referencePaths,
+  referenceTracing,
+  uniquePoints,
+  type ReferencePath,
+} from '../testing/exampleImages';
 import { suspectsFound } from './testWalls';
 import { tracedWall } from './trace';
 import { mainPath, type FramedImage, type Wall } from './wall';
 
 /** Detecting, then tracing, takes a few seconds. */
 const TIMEOUT_MS = 120_000;
-/** The size given to the points of a reference, which only has their centres: about that of the examples. */
-const REFERENCE_SIZES: Record<ShownPoint['kind'], Size> = { quickdraw: { width: 10, height: 26 }, anchor: { width: 22, height: 28 } };
 /** What the tracing must at least get right, and at most get wrong, as shares of the links of the reference. */
 const MIN_RIGHT_LINKS = 0.9;
 const MAX_WRONG_LINKS = 0.05;
-/** A branch of the reference leaves its line at the point of the line this close to its first point, in pixels: they are written alike. */
-const JOIN_TOLERANCE = 2;
 
 const names = exampleImageNames();
-
-/** A path of the reference: its points from the bottom up, the anchor last. */
-interface ReferencePath {
-  number: string;
-  points: Point[];
-}
 
 describe.skipIf(names.length === 0)('tracing of the lines on the example images', () => {
   it.each(names)('%s, from the points of the reference', (name) => {
@@ -60,37 +60,8 @@ function suspects(wall: Wall, framed: FramedImage): string[] {
   return suspectsFound(wall, framed).map(({ kind, lineNumber }) => `${lineNumber} ${kind}`);
 }
 
-function key({ x, y }: Point): string {
-  return `${x},${y}`;
-}
-
 function byNumber(first: { number: string }, second: { number: string }): number {
   return first.number.localeCompare(second.number, 'en', { numeric: true });
-}
-
-/** The paths of the reference, from the bottom up: each line, then each of its branches, with the start of the line it leaves. */
-function referencePaths(tracing: SiteTracing): ReferencePath[] {
-  return Object.entries(tracing.lignes).flatMap(([number, line]) => {
-    const main = line.points.map(([x, y]) => ({ x, y })).reverse();
-    const branches = (line.branches ?? []).map(({ points }) => {
-      const [join, ...rest] = points.map(([x, y]) => ({ x, y })).reverse();
-      const joinIndex = main.findIndex((point) => distance(point, join!) < JOIN_TOLERANCE);
-      return { number, points: [...main.slice(0, joinIndex + 1), ...rest] };
-    });
-    return [{ number, points: main }, ...branches];
-  });
-}
-
-/** The points of the reference, each once, as the detection would give them. */
-function uniquePoints(paths: ReferencePath[]): ShownPoint[] {
-  const points = new Map<string, ShownPoint>();
-  for (const { points: pathPoints } of paths) {
-    pathPoints.forEach((point, index) => {
-      const kind = index === pathPoints.length - 1 ? 'anchor' : 'quickdraw';
-      points.set(key(point), { kind, centre: point, size: REFERENCE_SIZES[kind], isDoubtful: false, isDrawn: false });
-    });
-  }
-  return [...points.values()];
 }
 
 /** The paths of a wall, by the number of their line, as places of the image. */

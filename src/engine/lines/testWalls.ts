@@ -2,9 +2,9 @@
 import type { PointKind, ShownPoint } from '../detection/detection';
 import { initialFraming } from '../framing/framing';
 import type { Point } from '../geometry';
-import { discPlaces } from './discs';
+import { measuresWithDiscs } from './discs';
 import { suspectsOf, type Suspect } from './suspects';
-import { measuresOf, type FramedImage, type Line, type Wall } from './wall';
+import type { FramedImage, Line, Wall } from './wall';
 
 export const IMAGE = { width: 1000, height: 800 };
 export const FRAMED: FramedImage = { image: IMAGE, framing: initialFraming(IMAGE) };
@@ -47,14 +47,13 @@ export function pathPlaces(wall: Wall, line: Line): string[][] {
 
 /** The discs of the lines of a wall, by the id of their line, as they are shown, in the upright image. */
 export function discsOf(wall: Wall, framed = FRAMED): Map<number, Point> {
-  const { upright, spacing } = measuresOf(wall.points, framed);
-  return discPlaces(wall.lines, upright, spacing!, framed);
+  return measuresWithDiscs(wall, framed).discs;
 }
 
 /** The places worth a look on a wall. */
 export function suspectsFound(wall: Wall, framed = FRAMED): Suspect[] {
-  const { upright, spacing } = measuresOf(wall.points, framed);
-  return suspectsOf(wall, upright, spacing!, discsOf(wall, framed));
+  const { upright, spacing, discs } = measuresWithDiscs(wall, framed);
+  return suspectsOf(wall, upright, spacing!, discs);
 }
 
 /** The places of a straight column, "x,y", from the bottom up, with its anchor. */

@@ -24,6 +24,16 @@ export interface CentredBox {
   size: Size;
 }
 
+/** The candidate that costs the least, if any can be reached (its cost is then not null). */
+export function best<Candidate>(candidates: Candidate[], costTo: (candidate: Candidate) => number | null): { candidate: Candidate; cost: number } | null {
+  let found: { candidate: Candidate; cost: number } | null = null;
+  for (const candidate of candidates) {
+    const cost = costTo(candidate);
+    if (cost !== null && (found === null || cost < found.cost)) found = { candidate, cost };
+  }
+  return found;
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }

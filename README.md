@@ -10,10 +10,11 @@ The name plays on *quickdraw* and *quick-drawn*.
 
 ## Status
 
-Started on 4 December 2026 for a climbing club. The first four steps work: opening an image or a
+Started on 4 December 2026 for a climbing club. The first five steps work: opening an image or a
 PDF and choosing the image of the wall in it; turning it, straightening it and keeping only the wall;
 showing a few quickdraws and anchors, so that QuickDrawn finds all the others; then seeing them
-grouped into numbered lines, and correcting everything with a click. The work is kept in the
+grouped into numbered lines, and correcting everything with a click; finally giving each part of a
+line its profile (slab, vertical, overhang…), panel by panel. The work is kept in the
 browser on its own, and can be downloaded as a `.quickdrawn` file that opens again on another
 computer. The requirements are written in `BESOINS.md`.
 

@@ -5,18 +5,24 @@
  * reference tracing, in the format of the site of the club.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { DEFAULT_SENSITIVITY, compareExample, similarityThreshold, type DetectedPoint, type Example, type PointKind } from '../detection/detection';
+import { DEFAULT_SENSITIVITY, compareExample, similarityThreshold, type DetectedPoint, type Example, type PointKind, type ShownPoint } from '../detection/detection';
 import { cutOut, grayFromRgba } from '../detection/grayImage';
-import { readPng } from '../detection/readPng';
+import { readPng, type RgbaImage } from '../detection/readPng';
 import { comparableImage } from '../detection/similarity';
 import { detectedPoints, exampleBoxes, scaledToArea, workingArea } from '../detection/workingArea';
-import { fromUpright, rotationDegrees, type Framing } from '../framing/framing';
-import type { Point, Size } from '../geometry';
+import { fromUpright, pixelCrop, rotationDegrees, type Framing } from '../framing/framing';
+import { distance, type Point, type Size } from '../geometry';
+import { panelScale, type PanelImage } from '../profiles/panels';
 
 const EXAMPLES_FOLDER = new URL('../../../_exemples/', import.meta.url);
 const SETTINGS_SUFFIX = '.examples.json';
 /** Where a PNG file gives the width of its image, then its height. */
 const PNG_WIDTH_OFFSET = 16;
+/** The size given to the points of a reference, which only has their centres: about that of the examples. */
+const REFERENCE_SIZES: Record<PointKind, Size> = { quickdraw: { width: 10, height: 26 }, anchor: { width: 22, height: 28 } };
+/** A branch of the reference leaves its line at the point of the line this close to its first point, in pixels: they are written alike. */
+const JOIN_TOLERANCE = 2;
+const RGBA_CHANNELS = 4;
 
 export interface ExampleSettings {
   framing: Framing;
@@ -64,10 +70,8 @@ export function referenceTracing(name: string): SiteTracing {
 export function detectOnExampleImage(name: string): { found: DetectedPoint[]; image: Size; settings: ExampleSettings } {
   const settings = exampleSettings(name);
   const { framing, examples } = settings;
-  const png = readPng(readFileSync(new URL(`${name}.png`, EXAMPLES_FOLDER)));
-  const image = { width: png.width, height: png.height };
+  const { png, image } = examplePng(name, framing);
   const area = workingArea(examples, framing, image);
-  if (rotationDegrees(framing) !== 0) throw new Error('Without a canvas, the test only searches an image not turned');
   const corner = fromUpright(area.origin, framing, image);
   const crop = cutOut(grayFromRgba(png.rgba, png.width, png.height), {
     left: corner.x,
@@ -81,6 +85,13 @@ export function detectOnExampleImage(name: string): { found: DetectedPoint[]; im
   return { found: detectedPoints(working, compared, area, framing, image), image, settings };
 }
 
+/** The image of a name, as it is in its file: without a canvas, the tests can only crop an image that the framing does not turn. */
+function examplePng(name: string, framing: Framing): { png: RgbaImage; image: Size } {
+  if (rotationDegrees(framing) !== 0) throw new Error('Without a canvas, the tests only crop an image not turned');
+  const png = readPng(readFileSync(new URL(`${name}.png`, EXAMPLES_FOLDER)));
+  return { png, image: { width: png.width, height: png.height } };
+}
+
 /** The points found that the default sensitivity keeps. */
 export function keptAtDefaultSensitivity(found: DetectedPoint[]): DetectedPoint[] {
   return found.filter((point) => point.similarity >= similarityThreshold(DEFAULT_SENSITIVITY));
@@ -91,7 +102,7 @@ export function referencePoints(tracing: SiteTracing): Record<PointKind, Point[]
   const anchors: Point[] = [];
   const quickdraws = new Map<string, Point>();
   const addQuickdraws = (points: [number, number][]) => {
-    for (const [x, y] of points) quickdraws.set(`${x},${y}`, { x, y });
+    for (const [x, y] of points) quickdraws.set(placeKey({ x, y }), { x, y });
   };
   for (const line of Object.values(tracing.lignes)) {
     const [anchor, ...rest] = line.points;
@@ -104,4 +115,78 @@ export function referencePoints(tracing: SiteTracing): Record<PointKind, Point[]
     }
   }
   return { quickdraw: [...quickdraws.values()], anchor: anchors };
+}
+
+/** A path of the reference: its points from the bottom up, the anchor last. */
+export interface ReferencePath {
+  number: string;
+  points: Point[];
+}
+
+/** A place, as a text that tells it apart from any other: to find places again in maps and sets. */
+export function placeKey({ x, y }: Point): string {
+  return `${x},${y}`;
+}
+
+/** The paths of the reference, from the bottom up: each line, then each of its branches, with the start of the line it leaves. */
+export function referencePaths(tracing: SiteTracing): ReferencePath[] {
+  return Object.entries(tracing.lignes).flatMap(([number, line]) => {
+    const main = line.points.map(([x, y]) => ({ x, y })).reverse();
+    const branches = (line.branches ?? []).map(({ points }) => {
+      const [join, ...rest] = points.map(([x, y]) => ({ x, y })).reverse();
+      const joinIndex = main.findIndex((point) => distance(point, join!) < JOIN_TOLERANCE);
+      return { number, points: [...main.slice(0, joinIndex + 1), ...rest] };
+    });
+    return [{ number, points: main }, ...branches];
+  });
+}
+
+/** The points of the reference, each once, as the detection would give them. */
+export function uniquePoints(paths: ReferencePath[]): ShownPoint[] {
+  const points = new Map<string, ShownPoint>();
+  for (const { points: pathPoints } of paths) {
+    pathPoints.forEach((point, index) => {
+      const kind = index === pathPoints.length - 1 ? 'anchor' : 'quickdraw';
+      points.set(placeKey(point), { kind, centre: point, size: REFERENCE_SIZES[kind], isDoubtful: false, isDrawn: false });
+    });
+  }
+  return [...points.values()];
+}
+
+/** The names of the images that have a reference of the profiles of their lines, `<name>.profiles.json`. */
+export function namesWithProfiles(): string[] {
+  return exampleImageNames().filter((name) => existsSync(new URL(`${name}.profiles.json`, EXAMPLES_FOLDER)));
+}
+
+/** The profiles of each line of the reference, from the bottom up, by the number of the line: as the routes of the site give them. */
+export function referenceProfiles(name: string): Record<string, string[]> {
+  const reference: { lines: Record<string, string[]> } = JSON.parse(readFileSync(new URL(`${name}.profiles.json`, EXAMPLES_FOLDER), 'utf-8'));
+  return reference.lines;
+}
+
+/** The crop of the image, made smaller as the panels are looked for in it: each pixel the average of those it covers. */
+export function examplePanelImage(name: string): PanelImage {
+  const { framing } = exampleSettings(name);
+  const { png, image } = examplePng(name, framing);
+  const { origin, width, height } = pixelCrop(framing, image);
+  const { x: left, y: top } = fromUpright(origin, framing, image);
+  const scale = panelScale({ width, height });
+  const smallWidth = Math.floor(width * scale);
+  const smallHeight = Math.floor(height * scale);
+  const rgba = new Uint8ClampedArray(smallWidth * smallHeight * RGBA_CHANNELS);
+  for (let row = 0; row < smallHeight; row++) {
+    for (let column = 0; column < smallWidth; column++) {
+      const sums = [0, 0, 0, 0];
+      let count = 0;
+      for (let y = Math.floor(row / scale); y < Math.floor((row + 1) / scale); y++) {
+        for (let x = Math.floor(column / scale); x < Math.floor((column + 1) / scale); x++) {
+          const start = ((top + y) * png.width + left + x) * RGBA_CHANNELS;
+          for (let channel = 0; channel < RGBA_CHANNELS; channel++) sums[channel]! += png.rgba[start + channel]!;
+          count++;
+        }
+      }
+      sums.forEach((sum, channel) => (rgba[(row * smallWidth + column) * RGBA_CHANNELS + channel] = sum / count));
+    }
+  }
+  return { rgba, width: smallWidth, height: smallHeight, origin, scale };
 }

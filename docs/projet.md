@@ -14,7 +14,8 @@ Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici com
 | 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation sont enregistrés avec le projet (étape 7) |
 | 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », que l'enregistrement des projets (étape 7) rend possible |
 | 4. Lignes | fait le 05/12/2026 : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Restent des essais sur d'autres murs |
-| 5. Profils, 6. Voies | à faire |
+| 5. Profils | fait le 06/12/2026 : un onglet « Profils » colore chaque tronçon des lignes (d'un point au suivant) selon son profil. Au départ, le mur n'a aucun profil : chaque tronçon est un trait gris en pointillés. On ajoute les profils au fur et à mesure (« Nouveau profil… » dans le menu, « Profils du mur… » en haut), chacun avec son libellé et son angle, et la couleur suit l'angle, sans saut : du bleu au violet pour les dalles, de l'orange au rouge pour les dévers. Un clic sur un disque ou un relais donne le profil choisi à toute la ligne ; un clic sur un point ou un tronçon fait partir le profil de là, en suivant la souris le long de la ligne, vers le haut ou vers le bas, jusqu'au clic ; un clic sur un pan, hors des lignes (QuickDrawn repère les pans du plan), choisit tous ses tronçons, et un clic sur l'un d'eux leur donne un profil à tous, même à ceux déjà réglés. « Il reste … tronçons sans profil » montre une par une, dans l'ordre de leurs numéros, les lignes qui en ont. Restent des essais sur des photos, où un pan n'est pas d'une teinte unie |
+| 6. Voies | à faire |
 | 7. Enregistrement et export | l'enregistrement du projet est fait le 06/12/2026 : tout seul dans le navigateur, et dans un fichier `.quickdrawn` téléchargé, qui se rouvre sur un autre ordinateur (voir plus bas). Restent l'export pour le site et l'image du tracé |
 
 Le 05/12/2026, les étapes ont été réorganisées : le regroupement en lignes et les corrections
@@ -22,8 +23,9 @@ manuelles se font ensemble, à l'étape 4 ; les profils, les voies, puis l'enreg
 deviennent les étapes 5, 6 et 7.
 
 Annuler et rétablir : fait le 04/12/2026 pour le recadrage et la détection, puis le 05/12/2026
-pour les lignes, avec un historique par étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et les boutons
-« Annuler » et « Rétablir ») ; les étapes suivantes auront chacune le leur.
+pour les lignes, et le 06/12/2026 pour les profils, avec un historique par étape (Ctrl+Z, Ctrl+Y
+ou Ctrl+Maj+Z, et les boutons « Annuler » et « Rétablir ») ; les étapes suivantes auront chacune le
+leur.
 
 À la racine :
 
@@ -38,9 +40,9 @@ pour les lignes, avec un historique par étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/project/` : l'enregistrement des projets, dans le navigateur et dans un fichier `.quickdrawn` ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/profiles/` : les tronçons, la recherche des pans et les profils ; `engine/project/` : l'enregistrement des projets, dans le navigateur et dans un fichier `.quickdrawn` ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
-| `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn |
+| `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn ; `invent_plan.py` dessine deux murs inventés dans le style d'un plan (le second avec un passage dans un toit), avec pour chacun son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py _essais/plans-inventes`). Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json` (la référence pour mesurer la détection). Chaque image est décrite dans `_exemples/LISEZMOI.md` |
 | `_essais/` | sorties et images de contrôle |
@@ -156,10 +158,62 @@ avec les mêmes exemples que la mesure de la détection, il trouve tous les lien
 aucun faux, et toutes les lignes bien numérotées ; les endroits qu'il signale à vérifier sont des
 points douteux, et les dégaines que la détection manque.
 
+## Les profils
+
+Un **tronçon** va d'un point d'une ligne au suivant ; le premier part du disque. Il est connu par
+ses deux bouts : quand une ligne fait un détour par les dégaines d'une autre, son tronçon qui
+rejoint l'autre ligne est à elle, et les tronçons communs au-dessus ne comptent qu'une fois. Un **profil** a un
+libellé et un angle, entre -90° et 90° : 0° pour un mur vertical, en dessous pour une dalle,
+au-dessus pour un dévers. Au départ, un mur n'a aucun profil ; le premier ajouté prend 0°, les
+suivants l'angle du plus raide plus 15°, à régler. Dans la légende et les menus, les profils sont
+rangés par angle.
+
+- **Les couleurs** suivent l'angle, sans saut : violet à −30° et au-delà, bleu à −10°, vert à 0°,
+  orange à 12°, rouge à 45°, rouge sombre à 90°, et entre ces repères un mélange des deux voisins,
+  calculé comme l'œil voit les couleurs (dans l'espace OKLab : la clarté et la teinte y changent
+  régulièrement). Les angles qu'ont la plupart des murs s'étalent ainsi sur toute l'échelle, et un
+  toit se distingue d'un gros dévers. Revers : deux profils d'angles très proches ont des couleurs
+  presque pareilles.
+- **Les pans** : sur un plan, chaque pan plat est d'une teinte unie. QuickDrawn prend l'image
+  redressée et coupée au cadre, la réduit à 400 000 pixels au plus, et la lisse (la médiane sur
+  7 pixels, qui efface les traits fins et les prises dessinées). Un pan part d'un pixel et gagne de
+  proche en proche les pixels voisins dont la teinte diffère de 12 au plus de celle de ce premier
+  pixel (sur la somme des écarts des trois couleurs, de 0 à 255 chacune) : comparée au premier
+  pixel plutôt qu'au voisin, une teinte qui change peu à peu ne fait pas déborder le pan sur le
+  suivant. Les zones plus petites que la moitié d'un carré d'un écart de côté sont laissées de
+  côté. La recherche prend 0,1 à 0,2 seconde sur le plan d'essai ; elle n'est refaite que si le cadre
+  change, ou si elle a échoué.
+- **Le pan d'un tronçon** est celui qui couvre la plus grande partie de son trait, s'il en couvre au
+  moins un tiers. Sinon le tronçon est « hors pan ». **Un clic sur un pan**, hors des lignes,
+  choisit les tronçons posés sur ce pan, s'il en a.
+- **Toute la ligne**, d'un clic sur son disque ou un relais : tous les tronçons de ses chemins, y
+  compris ceux qu'elle partage avec une autre ligne.
+- **Le tracé le long d'une ligne** : chaque chemin d'une ligne est une suite de points, du bas vers
+  le haut. Le tracé va de l'endroit cliqué jusqu'au tronçon de la ligne le plus proche de la souris,
+  en suivant un chemin qui passe par les deux : vers le haut ou vers le bas, sur le tronc ou sur une
+  branche. Depuis un point, il commence par le tronçon du côté où va la souris.
+- **Un tronçon sans profil** est dessiné en trait gris fin, en pointillés. Chaque choix est gardé
+  avec les deux bouts de son tronçon : une ligne corrigée à l'étape d'avant garde les choix des
+  tronçons qui restent, et un tronçon que la correction avait fait disparaître retrouve son profil
+  si elle est annulée.
+- **Au clavier**, quand le menu est ouvert, les touches 1 à 9 choisissent les profils dans l'ordre
+  du menu : celles de la rangée des chiffres (sans Maj sur un clavier AZERTY) ou du pavé numérique.
+  Une action qui ne change rien (un profil redonné aux tronçons qui l'ont déjà, un libellé retapé
+  à l'identique) n'ajoute rien à annuler.
+
+**La mesure** : pour chaque image de `_exemples/` qui a un tracé de référence et un fichier
+`<nom>.profiles.json` (la suite des profils de chaque ligne, de bas en haut, comme le site du club
+les donne), `npm test` cherche les pans et vérifie que chaque ligne traverse au moins autant de pans
+que son profil a de parties : un profil ne peut changer qu'en passant d'un pan à un autre. Il échoue
+si moins de 90 % des lignes y arrivent. Sur le plan d'essai, les tronçons des lignes de référence se
+posent sur 17 pans (un seul tronçon est hors pan), et 25 lignes sur 26 y arrivent : la dernière
+ne passe que sur deux pans, pour un profil en trois parties.
+
 ## L'enregistrement des projets
 
 Un projet, c'est une image et tout le travail fait dessus : le recadrage, les exemples, la
-sensibilité et les décisions de la détection, les lignes et leurs corrections, et l'étape affichée.
+sensibilité et les décisions de la détection, les lignes et leurs corrections, les profils, et
+l'étape affichée.
 
 - **Dans le navigateur** : QuickDrawn enregistre le projet ouvert une demi-seconde après chaque
   changement, et tout de suite quand on quitte l'onglet ou qu'on ouvre un autre fichier. L'écran de
@@ -178,7 +232,8 @@ sensibilité et les décisions de la détection, les lignes et leurs corrections
   format (`quickdrawn-project`) et son numéro de version, puis le travail, et finit par l'image,
   telle qu'elle a été ouverte, écrite en base64 : le fichier pèse un tiers de plus que l'image. Si
   le format change, le numéro de version augmente et QuickDrawn convertit les anciens projets en
-  les lisant.
+  les lisant. La version 2 (06/12/2026) ajoute les profils, chaque profil choisi gardé avec les
+  deux bouts de son tronçon : un projet de la version 1 se rouvre comme un mur sans profil.
 - **La lecture vérifie chaque valeur**, pour un fichier comme pour un projet du navigateur : un
   fichier abîmé est refusé avec l'endroit de la valeur fausse (`wall.points[3].centre.x`), et un
   projet d'une version plus récente demande de mettre QuickDrawn à jour.

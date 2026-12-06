@@ -41,6 +41,16 @@ export function sampleProject(): Project {
         sensitivity: { quickdraw: 0.55, anchor: 0.7 },
       },
       wall: sampleWall(),
+      profiles: {
+        list: [
+          { id: 1, label: 'vertical', angle: 0 },
+          { id: 3, label: 'toit', angle: 80 },
+        ],
+        chosen: [
+          { below: null, top: 2, profileId: 3 },
+          { below: 2, top: 4, profileId: 1 },
+        ],
+      },
     },
   };
 }

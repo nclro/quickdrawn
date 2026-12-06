@@ -1,7 +1,7 @@
 import { boxOf, POINT_KINDS, type ShownPoint } from '../detection/detection';
 import { fromUpright } from '../framing/framing';
-import { distance, type Point } from '../geometry';
-import { attachAnchors, best, columnPath, columnsOf, columnsOfQuickdraws, linkColumns, linkCost, rowHeight, UP, type Column, type Placed } from './columns';
+import { best, distance, type Point } from '../geometry';
+import { attachAnchors, columnPath, columnsOf, columnsOfQuickdraws, linkColumns, linkCost, rowHeight, UP, type Column, type Placed } from './columns';
 import { discPlaces, numberingOrder } from './discs';
 import {
   EMPTY_WALL,

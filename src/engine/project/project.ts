@@ -2,9 +2,10 @@ import { initialDetectionSettings, type DetectionSettings } from '../detection/d
 import { initialFraming, type Framing } from '../framing/framing';
 import type { Wall } from '../lines/wall';
 import type { WallImage } from '../open/wallImage';
+import { initialProfiles, type WallProfiles } from '../profiles/profiles';
 
 /** The steps of the work on a wall image, in their order. */
-export const STEPS = ['framing', 'detection', 'lines'] as const;
+export const STEPS = ['framing', 'detection', 'lines', 'profiles'] as const;
 export type Step = (typeof STEPS)[number];
 
 /** What the work on a wall image made: kept with the project, beside the image. */
@@ -15,6 +16,7 @@ export interface ProjectWork {
   detection: DetectionSettings;
   /** Null until the lines are first traced. */
   wall: Wall | null;
+  profiles: WallProfiles;
 }
 
 /** A wall image and the work on it: what a project file holds, and what the browser keeps. */
@@ -25,5 +27,8 @@ export interface Project {
 
 /** A project on an image just opened: the whole image framed, no example yet, no line traced. */
 export function newProject(wallImage: WallImage): Project {
-  return { wallImage, work: { step: 'framing', framing: initialFraming(wallImage), detection: initialDetectionSettings(), wall: null } };
+  return {
+    wallImage,
+    work: { step: 'framing', framing: initialFraming(wallImage), detection: initialDetectionSettings(), wall: null, profiles: initialProfiles() },
+  };
 }

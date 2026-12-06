@@ -1,4 +1,4 @@
-import { degreesToRadians, distance, type Point } from '../geometry';
+import { best, degreesToRadians, distance, type Point } from '../geometry';
 
 /**
  * The geometry of the columns of quickdraws, in pixels of the upright image, where up is up. Every
@@ -109,16 +109,6 @@ export function linkColumns(quickdraws: Placed[], anchors: Placed[], spacing: nu
     below.set(bestQuickdraw.candidate.id, point);
   }
   return above;
-}
-
-/** The candidate that costs the least, if any can be reached (its cost is then not null). */
-export function best<Candidate>(candidates: Candidate[], costTo: (candidate: Candidate) => number | null): { candidate: Candidate; cost: number } | null {
-  let found: { candidate: Candidate; cost: number } | null = null;
-  for (const candidate of candidates) {
-    const cost = costTo(candidate);
-    if (cost !== null && (found === null || cost < found.cost)) found = { candidate, cost };
-  }
-  return found;
 }
 
 /** The direction in which a column goes up at a point, from the links below it; up when it starts there. */

@@ -9,6 +9,7 @@
   import { BrowserProjects, type BrowserProjectSummary } from './engine/project/browserProjects';
   import { newProject, STEPS, type Project, type Step } from './engine/project/project';
   import { projectFile, projectFileName } from './engine/project/projectFile';
+  import type { WallProfiles } from './engine/profiles/profiles';
   import { ProjectReadingError } from './engine/project/projectFormat';
   import { emphasisedParts } from './i18n/emphasis';
   import { languageName, languages, translation } from './i18n/translation.svelte';
@@ -17,18 +18,21 @@
   import DetectionEditor from './ui/DetectionEditor.svelte';
   import FramingEditor from './ui/FramingEditor.svelte';
   import LinesEditor from './ui/LinesEditor.svelte';
+  import ProfilesEditor from './ui/ProfilesEditor.svelte';
   import SavedProjects from './ui/SavedProjects.svelte';
   import { downloadFile } from './ui/download';
   import { failureText, type Failure, type StorageFailureReason } from './ui/failureText';
   import { ProjectLines } from './ui/projectLines.svelte';
+  import { ProjectProfiles } from './ui/projectProfiles.svelte';
+  import { ProjectPanels } from './ui/projectPanels';
   import { ProjectSaver, type SaveReport } from './ui/projectSaver';
   import { UndoHistory } from './ui/undoHistory.svelte';
 
   /**
-   * What the steps share, made once for the project: the wall image decoded, and the search that
-   * keeps what it has compared, so that coming back to a step does not do it again.
+   * What the steps share, made once for the project: the wall image decoded, the search that keeps
+   * what it has compared, and the panels found, so that coming back to a step does not do it again.
    */
-  type ProjectTools = { picture: Promise<ImageBitmap>; backgroundDetection: BackgroundDetection };
+  type ProjectTools = { picture: Promise<ImageBitmap>; backgroundDetection: BackgroundDetection; panels: ProjectPanels };
   type ProjectScreen = {
     name: 'project';
     step: Step;
@@ -40,8 +44,14 @@
     detection: DetectionSettings;
     /** The lines traced from the points of the detection, then corrected. */
     lines: ProjectLines;
+    profiles: ProjectProfiles;
     /** One for each step: undoing in a step only undoes what was done in it. */
-    histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings>; lines: UndoHistory<Wall> };
+    histories: {
+      framing: UndoHistory<Framing>;
+      detection: UndoHistory<DetectionSettings>;
+      lines: UndoHistory<Wall>;
+      profiles: UndoHistory<WallProfiles>;
+    };
   };
   /** What the main area shows: the choice of a file, the pages of a PDF, or a step of the work on the wall image. */
   type Screen = { name: 'openFile' } | { name: 'pdfPages'; pdf: PdfFile } | ProjectScreen;
@@ -168,7 +178,8 @@
       framing: work.framing,
       detection: work.detection,
       lines: new ProjectLines(work.wall),
-      histories: { framing: new UndoHistory(), detection: new UndoHistory(), lines: new UndoHistory() },
+      profiles: new ProjectProfiles(work.profiles),
+      histories: { framing: new UndoHistory(), detection: new UndoHistory(), lines: new UndoHistory(), profiles: new UndoHistory() },
     };
   }
 
@@ -181,6 +192,7 @@
         framing: $state.snapshot(project.framing),
         detection: $state.snapshot(project.detection),
         wall: project.lines.wall,
+        profiles: project.profiles.current,
       },
     };
   }
@@ -224,7 +236,7 @@
     const picture = createImageBitmap(wallImage.blob);
     // Reported here, once: each step shows the image, and would report it again whenever shown.
     picture.catch(showFailure);
-    return { picture, backgroundDetection: new BackgroundDetection() };
+    return { picture, backgroundDetection: new BackgroundDetection(), panels: new ProjectPanels(picture, { width: wallImage.width, height: wallImage.height }) };
   }
 
   function closeTools({ picture, backgroundDetection }: ProjectTools) {
@@ -343,7 +355,7 @@
             bind:settings={project.detection}
             history={project.histories.detection}
           />
-        {:else}
+        {:else if project.step === 'lines'}
           <LinesEditor
             wallImage={project.wallImage}
             picture={project.tools.picture}
@@ -352,6 +364,16 @@
             backgroundDetection={project.tools.backgroundDetection}
             lines={project.lines}
             history={project.histories.lines}
+          />
+        {:else}
+          <ProfilesEditor
+            wallImage={project.wallImage}
+            picture={project.tools.picture}
+            framing={project.framing}
+            wall={project.lines.wall}
+            panels={project.tools.panels}
+            profiles={project.profiles}
+            history={project.histories.profiles}
           />
         {/if}
       </div>

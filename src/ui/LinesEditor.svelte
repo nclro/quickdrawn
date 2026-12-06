@@ -3,7 +3,7 @@
   import type { BackgroundDetection } from '../engine/detection/backgroundDetection';
   import { isSameBox, keptByCrop, shownPoints, type DetectedPoint, type DetectionSettings, type PointBox, type PointKind, type ShownPoint } from '../engine/detection/detection';
   import { fromUpright, type Framing } from '../engine/framing/framing';
-  import { centredBox, distance, rectangleAround, type Point, type Rectangle, type Size } from '../engine/geometry';
+  import { centredBox, distance, type Point, type Rectangle, type Size } from '../engine/geometry';
   import {
     adaptedToDetection,
     withAnchorAdded,
@@ -28,7 +28,7 @@
     withTopRopeLine,
     type PathPoint,
   } from '../engine/lines/corrections';
-  import { discPlaces, numberingOrder } from '../engine/lines/discs';
+  import { measuresWithDiscs, numberingOrder } from '../engine/lines/discs';
   import { suspectsOf, type Suspect } from '../engine/lines/suspects';
   import { tracedWall } from '../engine/lines/trace';
   import {
@@ -37,7 +37,6 @@
     isUntraced,
     lineById,
     linesOfPoint,
-    measuresOf,
     pointById,
     type DismissedSuspect,
     type FramedImage,
@@ -46,6 +45,7 @@
   } from '../engine/lines/wall';
   import type { WallImage } from '../engine/open/wallImage';
   import { translation } from '../i18n/translation.svelte';
+  import { markedSquare } from './canvasDrawing';
   import { discBox, drawScene, isInSuspectMark, LONE_COLOUR, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
   import PlanMenu from './PlanMenu.svelte';
   import UndoButtons from './UndoButtons.svelte';
@@ -76,8 +76,6 @@
     history: UndoHistory<Wall>;
   } = $props();
 
-  /** A place clicked, or a segment, is marked by a square this large, in screen pixels. */
-  const MARK_SIDE = 12;
   /** The kinds an empty place can get, in the order of its menu: a quickdraw first, the one taken by Enter. */
   const ADD_ORDER: PointKind[] = ['quickdraw', 'anchor'];
   /** A place worth a look is shown with this many spacings around it: its line and those on each side. */
@@ -136,8 +134,7 @@
 
   const framed: FramedImage = $derived({ image: { width: wallImage.width, height: wallImage.height }, framing: $state.snapshot(framing) });
   const current = $derived(lines.wall ?? EMPTY_WALL);
-  const { upright, spacing } = $derived(measuresOf(current.points, framed));
-  const discs = $derived(spacing === null ? new Map<number, Point>() : discPlaces(current.lines, upright, spacing, framed));
+  const { upright, spacing, discs } = $derived(measuresWithDiscs(current, framed));
   const suspects = $derived(spacing === null ? [] : suspectsOf(current, upright, spacing, discs));
   /** The first points are being read, to trace the lines from: a point added before would keep them from being traced. */
   const isWaitingForTracing = $derived(isReading && isUntraced(current));
@@ -600,7 +597,7 @@
         return discBox(scene.discs.find(({ lineId }) => lineId === target.lineId)!);
       case 'empty':
       case 'segment':
-        return rectangleAround({ centre: toScreen(view, target.at), size: { width: MARK_SIDE, height: MARK_SIDE } });
+        return markedSquare(toScreen(view, target.at));
     }
   }
 

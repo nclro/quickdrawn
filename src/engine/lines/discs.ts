@@ -1,7 +1,7 @@
 import { toUpright } from '../framing/framing';
 import { distance, type Point } from '../geometry';
 import { rowHeight } from './columns';
-import { isTopRope, mainPath, type FramedImage, type Line, type UprightPoint } from './wall';
+import { isTopRope, mainPath, measuresOf, type FramedImage, type Line, type Measures, type UprightPoint, type Wall } from './wall';
 
 /** How far below the lowest point of its line a disc is placed, in spacings. */
 const DISC_DROP_SPACINGS = 1.2;
@@ -22,6 +22,12 @@ const SPREAD_ROUNDS = 20;
 export function hasDisc(line: Line, points: Map<number, UprightPoint>): boolean {
   const top = mainPath(line).at(-1);
   return top !== undefined && points.get(top)?.kind === 'anchor';
+}
+
+/** The measures of a wall, with the place of the disc of each line: what its lines are drawn from. A wall with no point has no disc. */
+export function measuresWithDiscs(wall: Wall, framed: FramedImage): Measures & { discs: Map<number, Point> } {
+  const { upright, spacing } = measuresOf(wall.points, framed);
+  return { upright, spacing, discs: spacing === null ? new Map() : discPlaces(wall.lines, upright, spacing, framed) };
 }
 
 /**

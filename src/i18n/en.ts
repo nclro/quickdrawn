@@ -73,6 +73,7 @@ export const en: Texts = {
     framing: 'Framing',
     detection: 'Detection',
     lines: 'Lines',
+    profiles: 'Profiles',
   },
   detection: {
     kindButtons: 'Kind of points',
@@ -163,6 +164,52 @@ export const en: Texts = {
       '*Trace all the lines again*: redoes the automatic tracing; **the corrections made here are lost** (Ctrl+Z gets them back).',
       '**Diamonds are anchors, boxes quickdraws**; dashed segments are branches and detours.',
       '**Drag elsewhere**: move the plan; **mouse wheel**: zoom. **Ctrl+Z** and **Ctrl+Y**: undo and redo.',
+    ],
+  },
+  profiles: {
+    noLines: 'Trace the lines first, at the “Lines” step: the profiles are set on their stretches.',
+    fitToWindow: 'Overview',
+    finding: 'Looking for the panels…',
+    findFailed: (message) => `Looking for the panels failed: ${message}`,
+    status: (stretches, panels, alone) =>
+      `${stretches} ${stretches >= 2 ? 'stretches' : 'stretch'} on ${panels} ${panels >= 2 ? 'panels' : 'panel'}` +
+      (alone === 0 ? '' : ` (${alone} on none)`),
+    nextToSet: (stretches) =>
+      stretches === 0 ? 'All the stretches have a profile' : `${stretches} ${stretches >= 2 ? 'stretches' : 'stretch'} without a profile`,
+    nextToSetTitle: 'Show the next line with stretches without a profile',
+    editList: 'Profiles of the wall…',
+    editListTitle: 'Add, rename or delete profiles, and set their angle',
+    menu: 'Profile',
+    lineCaption: (line, stretches) => `The whole line ${line}: ${stretches} ${stretches >= 2 ? 'stretches' : 'stretch'}`,
+    alongCaption: (line) => `Line ${line}: from here, then along the line, following the mouse`,
+    panelCaption: (stretches, set) =>
+      `The whole panel: ${stretches} ${stretches >= 2 ? 'stretches' : 'stretch'}` + (set === 0 ? '' : `, ${set} already set`),
+    strokeHint: 'Follow the line with the mouse, then click (Escape: cancel)',
+    panelSelected: (stretches) =>
+      `Panel of ${stretches} ${stretches >= 2 ? 'stretches' : 'stretch'}: click one of them to choose their profile (Escape or click the panel: cancel)`,
+    newProfile: 'New profile…',
+    newProfileTitle: 'Add a profile to the list, then choose it here',
+    close: 'Close',
+    profileName: (label, angle) => `${label} (${angle}°)`,
+    list: {
+      title: 'Profiles of the wall',
+      label: 'Label',
+      angle: 'Angle',
+      angleHint:
+        '0°: vertical; below: slab; above: overhang. The colour follows the angle: blue to violet for the slabs, orange to red for the overhangs. In the legend and the menus, the profiles are sorted by angle.',
+      add: 'Add a profile',
+      newLabel: 'new profile',
+      remove: 'Delete',
+      close: 'Close',
+    },
+    help: [
+      '**Each stretch** of a line, from a point to the next, takes **the colour of its profile**; a **grey dashed trace** has no profile yet.',
+      '**Click a disc or an anchor**: choose the profile of the whole line (**1**, **2**…).',
+      '**Click a point or a stretch**: the profile chosen starts from there and follows the mouse along the line, up or down; **click** or **Enter** to finish, **Escape** to cancel.',
+      '**Click a panel**, away from the lines: its stretches are selected; **click one of them**: choose their profile, for all of them; click the panel again: let them go.',
+      '*… stretches without a profile*: shows in turn the lines that still have some.',
+      'At first, the wall has no profile: *New profile…*, in the menu, adds one and offers it at once. *Profiles of the wall…*: rename them, delete them, set their angle; **the colour follows the angle**.',
+      '**Drag**: move the plan; **wheel**: zoom. **Ctrl+Z** and **Ctrl+Y**: undo and redo.',
     ],
   },
   failures: {
