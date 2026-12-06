@@ -839,9 +839,9 @@ annulation marque les lignes « pas à jour » : la lecture finie, elle les reme
 échec, il faut quitter l'étape et y revenir. Le projet garde si ses lignes sont à jour. Les étapes « Profils » et « Voies » montrent, elles aussi, les lignes telles qu'elles
 étaient au dernier passage à l'étape « Lignes ».
 
-**Une image du tracé** (validé le 04/12/2026) : un bouton « Exporter une image » produit le plan
-avec, par-dessus, les lignes, leurs numéros et les disques, et les voies en couleur côte à côte si la
-liste des voies est chargée. Pour l'imprimer ou l'afficher dans la salle, près du tableau des voies.
+**Pas d'image du tracé** (décidé le 06/12/2026) : le bouton « Exporter une image », validé le
+04/12/2026, ne sera pas fait. Il devait produire le plan avec, par-dessus, les lignes, leurs numéros
+et les disques, et les voies en couleur côte à côte, pour l'imprimer ou l'afficher dans la salle.
 
 ## Choix techniques
 
