@@ -13,9 +13,9 @@ Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici com
 | 1. Ouverture du fichier | faite le 04/12/2026 pour les images (JPEG, PNG, WebP, AVIF, GIF, BMP) et les PDF : une vignette par page, et pour chaque page son image en pleine résolution, JPEG 2000 et JBIG2 compris (le logo, les petites images et les masques sont écartés) ou la page entière dessinée à 300 dpi. Le 06/12/2026, l'ouverture d'un projet `.quickdrawn`. Restent : le HEIC et le TIFF (un message demande de convertir l'image), l'ouverture d'un `plan.json` |
 | 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation sont enregistrés avec le projet (étape 7) |
 | 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », que l'enregistrement des projets (étape 7) rend possible |
-| 4. Lignes | fait le 05/12/2026 : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Restent des essais sur d'autres murs |
+| 4. Lignes | fait le 05/12/2026 : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Le relais d'une branche porte son nom (24b), écrit au-dessus de lui : la liste des voies le donne aux voies qui y finissent (ajouté le 06/12/2026). Restent des essais sur d'autres murs |
 | 5. Profils | fait le 06/12/2026 : un onglet « Profils » colore chaque tronçon des lignes (d'un point au suivant) selon son profil. Au départ, le mur n'a aucun profil : chaque tronçon est un trait gris en pointillés. On ajoute les profils au fur et à mesure (« Nouveau profil… » dans le menu, « Profils du mur… » en haut), chacun avec son libellé et son angle, et la couleur suit l'angle, sans saut : du bleu au violet pour les dalles, de l'orange au rouge pour les dévers. Un clic sur un disque ou un relais donne le profil choisi à toute la ligne ; un clic sur un point ou un tronçon fait partir le profil de là, en suivant la souris le long de la ligne, vers le haut ou vers le bas, jusqu'au clic ; un clic sur un pan, hors des lignes (QuickDrawn repère les pans du plan), choisit tous ses tronçons, et un clic sur l'un d'eux leur donne un profil à tous, même à ceux déjà réglés. « Il reste … tronçons sans profil » montre une par une, dans l'ordre de leurs numéros, les lignes qui en ont. Restent des essais sur des photos, où un pan n'est pas d'une teinte unie |
-| 6. Voies | à faire |
+| 6. Voies | fait le 06/12/2026 : un onglet « Voies » charge la liste des voies (le fichier JSON décrit dans `format-voies.md`) ; une liste mal écrite est refusée avec la ligne et la colonne de l'erreur, et ce que le format attend à cet endroit. Chaque voie est rattachée à sa ligne par son numéro et dessinée comme sur le site : un trait à sa couleur, avec un liseré sombre, côte à côte avec les autres tronçon par tronçon (un peu plus fin que sur le site, et séparé des autres par un léger vide), et le disque de chaque ligne entouré des couleurs de ses voies. Les relais sont des losanges, comme aux autres étapes. Une voie finit au relais de sa ligne, ou à celui que la liste nomme (« 24b ») : QuickDrawn nomme les relais lui-même et écrit le nom des relais de branche sur le plan, aux étapes des lignes et des voies. Un clic sur une voie ou un disque ouvre les voies de la ligne, avec tout ce que la liste en dit : nom, ouvreur, mois d'ouverture, consignes, et le relais où finit la voie quand ce n'est pas celui de sa ligne. La taille des disques et des traits se règle, de 50 % à 200 % de celle du site pour le même écart entre les lignes. La liste des alertes sépare les erreurs, à corriger avant l'export, des avertissements ; un clic sur une alerte montre l'endroit sur le plan, et une couleur donnée par son seul code s'y nomme. Elle s'ouvre seule après un chargement, seulement s'il y a quelque chose à signaler ; sans alerte, son bouton est grisé (demandé le 06/12/2026). Restent des essais sur d'autres murs |
 | 7. Enregistrement et export | l'enregistrement du projet est fait le 06/12/2026 : tout seul dans le navigateur, et dans un fichier `.quickdrawn` téléchargé, qui se rouvre sur un autre ordinateur (voir plus bas). Restent l'export pour le site et l'image du tracé |
 
 Le 05/12/2026, les étapes ont été réorganisées : le regroupement en lignes et les corrections
@@ -23,9 +23,9 @@ manuelles se font ensemble, à l'étape 4 ; les profils, les voies, puis l'enreg
 deviennent les étapes 5, 6 et 7.
 
 Annuler et rétablir : fait le 04/12/2026 pour le recadrage et la détection, puis le 05/12/2026
-pour les lignes, et le 06/12/2026 pour les profils, avec un historique par étape (Ctrl+Z, Ctrl+Y
-ou Ctrl+Maj+Z, et les boutons « Annuler » et « Rétablir ») ; les étapes suivantes auront chacune le
-leur.
+pour les lignes, et le 06/12/2026 pour les profils et les voies, avec un historique par étape
+(Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et les boutons « Annuler » et « Rétablir ») ; les étapes suivantes
+auront chacune le leur.
 
 À la racine :
 
@@ -40,7 +40,7 @@ leur.
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/profiles/` : les tronçons, la recherche des pans et les profils ; `engine/project/` : l'enregistrement des projets, dans le navigateur et dans un fichier `.quickdrawn` ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/profiles/` : les tronçons, la recherche des pans et les profils ; `engine/routes/` : la lecture de la liste des voies, leurs couleurs, leur rattachement aux lignes, leurs traits côte à côte et les alertes ; `engine/project/` : l'enregistrement des projets, dans le navigateur et dans un fichier `.quickdrawn` ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
 | `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn ; `invent_plan.py` dessine deux murs inventés dans le style d'un plan (le second avec un passage dans un toit), avec pour chacun son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py _essais/plans-inventes`). Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
@@ -209,11 +209,68 @@ si moins de 90 % des lignes y arrivent. Sur le plan d'essai, les tronçons des l
 posent sur 17 pans (un seul tronçon est hors pan), et 25 lignes sur 26 y arrivent : la dernière
 ne passe que sur deux pans, pour un profil en trois parties.
 
+## Les voies
+
+La **liste des voies** est le fichier JSON que l'utilisateur écrit pour chaque mur (voir
+`format-voies.md`). QuickDrawn la lit avec son propre lecteur de JSON, qui retient la ligne de
+chaque valeur : une erreur est signalée à sa ligne et à sa colonne, avec ce que le format attend à
+cet endroit (« ligne 12 : erreur dans « date » de la voie n° 5. Année et mois : "date":
+"2026-08". »). Un champ que le format n'a pas est refusé de la même façon, avec les champs
+possibles à cet endroit : une faute de frappe (« ancor ») ferait sinon perdre le relais sans rien
+dire. Une liste qui ne peut pas être lue n'est pas prise : les voies d'avant restent. Le
+projet garde le texte de la liste telle qu'elle a été chargée, et la relit à chaque ouverture.
+La liste dit tout des voies : l'écran des voies la vérifie et la montre, et rien ne s'y règle voie
+par voie.
+
+- **Les noms des relais** sont donnés d'après les lignes tracées, à chaque fois qu'on les
+  regarde : le relais où monte le premier chemin d'une ligne prend son numéro (s'il est partagé, le
+  plus petit numéro) ; un relais où ne montent que d'autres chemins prend le numéro de la première
+  de leurs lignes, par numéro, et une lettre, de b à z, dans l'ordre où ses chemins ont été tracés.
+  Une correction des lignes peut changer des noms : un chemin d'une ligne de plus petit numéro qui
+  monte au relais d'une branche lui donne son numéro, et décale les lettres des branches de l'autre
+  ligne ; une branche supprimée décale les lettres de celles tracées après elle. Le projet garde
+  donc, avec la liste des voies, les noms des relais au moment où elle a été chargée : quand un nom
+  qu'elle écrit ne désigne plus le même relais, c'est une erreur, qui dit le nom d'aujourd'hui de
+  l'ancien relais (choix du 06/12/2026, plutôt que de garder les noms une fois donnés, qui aurait
+  demandé de les tenir à jour à chaque correction des lignes). Seuls les noms à lettre sont écrits
+  sur le plan, au-dessus de leur relais : celui d'un relais de ligne est le numéro de son disque.
+- **Le rattachement** : une voie va sur la ligne qui porte son numéro, parmi celles qui ont un
+  disque (le numéro des autres ne se voit pas). Elle suit le premier chemin de la ligne ou, si la
+  liste nomme un relais, le chemin de sa ligne qui y monte (majuscules et accents mis à part ; le
+  numéro d'une ligne à disque désigne toujours le relais de son premier chemin, même partagé). Si
+  aucun chemin de la ligne n'y monte, ou plusieurs, c'est une erreur, et la voie est dessinée sur le
+  premier chemin de sa ligne. Deux lignes à disque du même numéro sont aussi une erreur : leurs
+  voies vont toutes sur l'une d'elles, en attendant que les numéros soient changés à l'étape
+  « Lignes ».
+- **L'ordre** : les voies vont de gauche à droite, par le disque de leur ligne, puis, sur une ligne,
+  dans l'ordre de la liste, quelle que soit leur cotation (décidé le 06/12/2026 ; le site les range
+  par cotation croissante). C'est l'ordre des traits côte à côte, et celui des couleurs autour du
+  disque, en partant du haut, dans le sens des aiguilles d'une montre.
+- **Côte à côte, tronçon par tronçon** : sur chaque tronçon, les traits sont centrés sur le nombre
+  de voies qui y passent, quelle que soit leur ligne. Là où ce nombre change (une branche qui part),
+  le trait se décale d'un cran au point, s'il ne peut pas tourner en un angle proche du point.
+- **Le dessin**, comme sur le site : un trait de la couleur de la voie, un peu transparent, sur un
+  liseré sombre plus large ; une voie bicolore en tirets qui alternent ses deux couleurs, et sa part
+  de l'anneau du disque coupée en deux ; les voies d'une moulinette en tirets séparés par des vides.
+  Sous les voies, les chemins des lignes en trait gris fin montrent ceux qu'une voie peut prendre ;
+  par-dessus le bout des traits, les relais sont des losanges gris, de la même taille qu'aux autres
+  étapes.
+- **La taille** : le site dessine avec un disque de rayon 19, des traits larges de 4,5 et espacés de
+  5,5, sur un plan où deux disques voisins sont à 52 pixels l'un de l'autre (l'écart habituel, la
+  médiane). QuickDrawn mesure cet écart sur le mur et en déduit les mêmes tailles de disque ; ses
+  traits sont un peu plus fins (3,5, avec le même liseré de 0,9 de chaque côté) et séparés par un
+  léger vide (2) : ils sont espacés de 7,3 (essayé le 06/12/2026). Le réglage « Taille » les
+  multiplie (de 50 % à 200 %), et le projet le garde pour l'export.
+- **Les chevauchements** : deux tronçons qui n'ont ni point ni voie en commun, plus proches que la
+  moitié de leurs largeurs, ou deux disques dont les anneaux de couleurs se touchent. Avec la liste
+  du club sur les lignes du tracé de référence, il n'y en a aucun à 100 % ; à 150 %, les disques
+  de 16 paires de lignes voisines sur 25 se touchent.
+
 ## L'enregistrement des projets
 
 Un projet, c'est une image et tout le travail fait dessus : le recadrage, les exemples, la
-sensibilité et les décisions de la détection, les lignes et leurs corrections, les profils, et
-l'étape affichée.
+sensibilité et les décisions de la détection, les lignes et leurs corrections, les profils, les
+voies, et l'étape affichée.
 
 - **Dans le navigateur** : QuickDrawn enregistre le projet ouvert une demi-seconde après chaque
   changement, et tout de suite quand on quitte l'onglet ou qu'on ouvre un autre fichier. L'écran de
@@ -233,7 +290,12 @@ l'étape affichée.
   telle qu'elle a été ouverte, écrite en base64 : le fichier pèse un tiers de plus que l'image. Si
   le format change, le numéro de version augmente et QuickDrawn convertit les anciens projets en
   les lisant. La version 2 (06/12/2026) ajoute les profils, chaque profil choisi gardé avec les
-  deux bouts de son tronçon : un projet de la version 1 se rouvre comme un mur sans profil.
+  deux bouts de son tronçon : un projet de la version 1 se rouvre comme un mur sans profil. La
+  version 3 (06/12/2026) ajoute les voies : le texte de la liste chargée et le nom de son fichier,
+  les noms donnés aux couleurs et la taille ; un projet plus ancien se rouvre
+  sans liste des voies. La version 4 (06/12/2026) garde avec la liste les noms des relais au
+  moment du chargement : un projet de la version 3 se rouvre comme si sa liste avait été chargée
+  avec les noms du moment de l'ouverture.
 - **La lecture vérifie chaque valeur**, pour un fichier comme pour un projet du navigateur : un
   fichier abîmé est refusé avec l'endroit de la valeur fausse (`wall.points[3].centre.x`), et un
   projet d'une version plus récente demande de mettre QuickDrawn à jour.

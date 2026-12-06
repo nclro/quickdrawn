@@ -74,6 +74,7 @@ export const fr = {
     detection: 'Détection',
     lines: 'Lignes',
     profiles: 'Profils',
+    routes: 'Voies',
   },
   detection: {
     kindButtons: 'Genre des points',
@@ -164,7 +165,7 @@ export const fr = {
       "*Relier à partir d'ici* : depuis une dégaine, cliquer ensuite les points un à un **en montant** jusqu'au relais ; depuis un relais, les dégaines **en descendant**. Un clic dans le vide en ajoute un ; **Retour arrière** défait le dernier lien.",
       '*Il reste … à corriger* : montre tour à tour les endroits à vérifier, **en orange**.',
       '*Retracer toutes les lignes* : refait le tracé automatique ; **les corrections faites ici sont perdues** (Ctrl+Z les retrouve).',
-      '**Les losanges sont les relais, les cadres les dégaines** ; les traits en pointillé sont les branches et les détours.',
+      "**Les losanges sont les relais, les cadres les dégaines** ; les traits en pointillé sont les branches et les détours. Le relais d'une branche porte son nom (24b) : le fichier des voies le donne aux voies qui y finissent.",
       '**Glisser ailleurs** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
     ],
   },
@@ -213,6 +214,117 @@ export const fr = {
       "**Clic sur un pan**, hors des lignes : ses tronçons sont choisis ; **clic sur l'un d'eux** : choisir leur profil à tous ; nouveau clic sur le pan : les laisser.",
       '*Il reste … tronçons sans profil* : montre tour à tour les lignes qui en ont encore.',
       "Au départ, le mur n'a aucun profil : *Nouveau profil…*, dans le menu, en ajoute un et le propose aussitôt. *Profils du mur…* : les renommer, les supprimer, régler leur angle ; **la couleur suit l'angle**.",
+      '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+    ],
+  },
+  routes: {
+    noLines: "Tracez d'abord les lignes, à l'étape « Lignes » : les voies se rattachent à leurs disques.",
+    load: 'Charger la liste des voies…',
+    loadTitle: "Choisir le fichier JSON des voies ; le choisir de nouveau après l'avoir modifié",
+    fitToWindow: "Vue d'ensemble",
+    size: 'Taille',
+    sizeTitle: "Taille des disques et des traits, par rapport au site pour le même écart entre les lignes : elle sera écrite dans l'export",
+    sizeValue: (factor: number) => `${Math.round(factor * 100)} %`,
+    noFile: 'Aucune liste de voies : chargez-la pour voir les voies sur le plan.',
+    loaded: (fileName: string, routes: number) => `${fileName} : ${routes} ${routes >= 2 ? 'voies' : 'voie'}`,
+    alerts: (errors: number, warnings: number) =>
+      errors + warnings === 0
+        ? 'Aucune alerte'
+        : [errors === 0 ? '' : `${errors} ${errors >= 2 ? 'erreurs' : 'erreur'}`, warnings === 0 ? '' : `${warnings} ${warnings >= 2 ? 'avertissements' : 'avertissement'}`]
+            .filter((part) => part !== '')
+            .join(', '),
+    alertsTitle: 'Montrer la liste des alertes',
+    ungraded: '?',
+    colourNames: (names: string[]) => names.join(' et '),
+    routeName: (colour: string, grade: string) => `${colour} ${grade}`,
+    menu: 'Voies de la ligne',
+    lineCaption: (line: number, routes: number) => (routes === 0 ? `Ligne ${line} : aucune voie` : `Ligne ${line} : ${routes} ${routes >= 2 ? 'voies' : 'voie'}`),
+    lineInstructions: (instructions: string[]) => `Consigne de la ligne : ${instructions.join(' ; ')}`,
+    setter: (name: string) => `Ouvreur : ${name}`,
+    setIn: (month: string) => `Ouverte en ${month}`,
+    endsOn: (anchor: string) => `Jusqu'au relais ${anchor}`,
+    close: 'Fermer',
+    alertList: {
+      title: 'Alertes',
+      errors: "Erreurs, à corriger avant l'export",
+      warnings: 'Avertissements',
+      showTitle: "Montrer l'endroit sur le plan",
+      sameNumber: (line: number, lines: number) =>
+        `${lines} lignes portent le numéro ${line} : leurs voies vont toutes sur l'une d'elles ; changez les numéros à l'étape « Lignes ».`,
+      noLine: (fileLine: number, route: string, line: number) => `Ligne ${fileLine} du fichier : la voie ${route} est sur la ligne ${line}, absente du plan.`,
+      unknownColour: (fileLine: number, colour: string) =>
+        `Ligne ${fileLine} du fichier : couleur « ${colour} » inconnue, ni dans la palette (colors), ni écrite en code (#d22027).`,
+      unnamedColour: (hex: string) => `La couleur ${hex} n'a pas de nom : donnez-lui-en un, il s'affichera sur le site.`,
+      colourName: 'Nom de la couleur',
+      nameIt: 'Nommer',
+      sameColour: (line: number, colour: string, fileLines: number[]) =>
+        `Ligne ${line} : ${fileLines.length} voies ${colour} (lignes ${fileLines.join(', ')} du fichier) ; une seule voie d'une couleur par ligne.`,
+      anchorChanged: (fileLine: number, route: string, anchor: string, nameNow: string | null) =>
+        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais « ${anchor} », mais ce nom ne désigne plus le même relais qu'au chargement de la liste : ` +
+        (nameNow === null ? "celui d'alors n'est plus au bout d'aucun chemin" : `celui d'alors s'appelle maintenant « ${nameNow} »`) +
+        '. Vérifiez le fichier, puis chargez-le de nouveau.',
+      noPath: (fileLine: number, route: string, line: number, anchor: string) =>
+        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais « ${anchor} », qu'aucun chemin de la ligne ${line} n'atteint ; elle est dessinée jusqu'au relais de sa ligne.`,
+      severalPaths: (fileLine: number, route: string, line: number, anchor: string) =>
+        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais ${anchor}, où vont plusieurs chemins de la ligne ${line} ; n'en gardez qu'un à l'étape « Lignes ».`,
+      lineWithoutRoute: (line: number) => `Ligne ${line} : aucune voie.`,
+      overlap: (lines: number[]) =>
+        `${lines.length >= 2 ? `Lignes ${lines.join(' et ')}` : `Ligne ${lines[0]}`} : des traits ou des disques se chevauchent ; réduisez la taille, ou déplacez un point.`,
+      close: 'Fermer',
+    },
+    file: {
+      failed: (fileName: string) => `${fileName} n'a pas été chargé :`,
+      at: (line: number) => `ligne ${line} : `,
+      atColumn: (line: number, column: number) => `ligne ${line}, colonne ${column} : `,
+      trailingComma: "virgule en trop après le dernier élément d'une liste […] ou d'un groupe {…}.",
+      unexpected: (character: string) =>
+        `« ${character} » inattendu. Les textes s'écrivent entre guillemets droits "…", et une virgule sépare deux éléments.`,
+      textNotClosed: 'un texte n\'est pas fermé : il manque le guillemet " de la fin.',
+      controlInText:
+        "un texte contient un caractère invisible, souvent une tabulation venue d'un copier-coller : remplacez-le par une espace.",
+      end: 'le fichier s\'arrête trop tôt : un crochet ] ou une accolade } n\'est pas fermé.',
+      notRoutes: 'ce fichier n\'est pas une liste de voies : il doit commencer par "format": "quickdrawn-routes".',
+      newerVersion: (version: number) =>
+        `cette liste de voies est écrite en version ${version} du format, plus récente que ce QuickDrawn : mettez QuickDrawn à jour.`,
+      missing: (what: string) => `${what} manque. `,
+      wrong: (what: string) => `erreur dans ${what}. `,
+      unknownField: (field: string, group: string | null, known: string[]) =>
+        `« ${field} » n'est pas un champ ${group === null ? 'du fichier' : `de ${group}`} : vérifiez son orthographe. Champs possibles : ${known.join(', ')}.`,
+      unreadable: (message: string) => `le navigateur n'arrive pas à lire ce fichier (${message}).`,
+      fileField: (field: string) => `« ${field} »`,
+      colour: (name: string) => `le code de la couleur « ${name} »`,
+      line: (key: string) => `la ligne « ${key} » de « lines »`,
+      route: (rank: number) => `la voie n° ${rank}`,
+      routeField: (rank: number, field: string) => `« ${field} » de la voie n° ${rank}`,
+      expected: {
+        format: 'Il doit être "quickdrawn-routes".',
+        version: 'Elle doit être le nombre 1, sans guillemets.',
+        wall: 'Un texte entre guillemets.',
+        colors: 'La palette : un groupe {…} de noms et de codes, "rouge": "#d22027".',
+        lines: 'Un groupe {…}, avec un numéro de ligne entre guillemets pour chaque ligne.',
+        routes: 'La liste […] des voies.',
+        colour: 'Un code comme "#d22027" ou "#d22", et un nom qui ne soit pas déjà dans la palette (majuscules et accents mis à part).',
+        line: 'Un numéro de ligne entre guillemets, puis {"instructions": ["…"]}.',
+        route: 'Chaque voie est un groupe {…}.',
+        routeFields: {
+          line: 'Le numéro de la ligne, un nombre entier sans guillemets : "line": 24.',
+          anchor: 'Le nom d\'un relais, tel que l\'étape « Lignes » l\'affiche : "anchor": "24b".',
+          color: 'Un nom de la palette, un code, ou deux couleurs : "color": ["noir", "blanc"].',
+          grade: 'Un texte entre guillemets : "grade": "6a+".',
+          name: 'Un texte entre guillemets.',
+          setter: 'Un texte entre guillemets.',
+          date: 'Année et mois : "date": "2026-08".',
+          instructions: 'Une liste de textes, même pour un seul : "instructions": ["Sans colo"].',
+        },
+      },
+    },
+    help: [
+      "**Charger la liste des voies** : le fichier JSON des voies du mur (son format est décrit dans la documentation). Le chargement vérifie le fichier : pour changer une voie, modifier le fichier, puis le charger de nouveau.",
+      "Chaque voie est un **trait à sa couleur**, côte à côte avec les autres, tronçon par tronçon, comme sur le site. Les voies d'une ligne sont **dans l'ordre du fichier**, de gauche à droite, et le **disque** est entouré de leurs couleurs dans le même ordre, en partant du haut.",
+      "**Clic sur une voie** ou sur un disque : les voies de la ligne, avec tout ce que la liste en dit (ouvreur, date, consignes, et le relais où finit la voie quand ce n'est pas celui de sa ligne) ; la voie choisie passe devant les autres.",
+      "**Les losanges sont les relais.** Une voie finit au relais de sa ligne, ou à celui que le fichier lui donne (\"anchor\": \"24b\") : **le relais d'une branche porte son nom sur le plan**, le numéro de sa ligne suivi d'une lettre.",
+      "*Taille* : celle des disques et des traits, d'après l'écart entre les lignes ; elle sera écrite dans l'export.",
+      "**Alertes** : les erreurs sont à corriger avant l'export (voie sur une ligne absente, couleur inconnue, deux voies d'une couleur sur une ligne…) ; un clic sur une alerte montre l'endroit sur le plan. Sans alerte, le bouton est grisé.",
       '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
     ],
   },

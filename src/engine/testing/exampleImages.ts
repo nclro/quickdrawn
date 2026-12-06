@@ -13,6 +13,7 @@ import { detectedPoints, exampleBoxes, scaledToArea, workingArea } from '../dete
 import { fromUpright, pixelCrop, rotationDegrees, type Framing } from '../framing/framing';
 import { distance, type Point, type Size } from '../geometry';
 import { panelScale, type PanelImage } from '../profiles/panels';
+import { ROUTES_FORMAT } from '../routes/routeFile';
 
 const EXAMPLES_FOLDER = new URL('../../../_exemples/', import.meta.url);
 const SETTINGS_SUFFIX = '.examples.json';
@@ -49,6 +50,15 @@ export function exampleImageNames(): string[] {
         .filter((fileName) => fileName.endsWith(SETTINGS_SUFFIX))
         .map((fileName) => fileName.slice(0, -SETTINGS_SUFFIX.length))
     : [];
+}
+
+/** The lists of routes of _exemples/: its JSON files in the format of the routes, by their names. */
+export function exampleRouteTexts(): { fileName: string; text: string }[] {
+  if (!existsSync(EXAMPLES_FOLDER)) return [];
+  return readdirSync(EXAMPLES_FOLDER)
+    .filter((fileName) => fileName.endsWith('.json'))
+    .map((fileName) => ({ fileName, text: readFileSync(new URL(fileName, EXAMPLES_FOLDER), 'utf-8') }))
+    .filter(({ text }) => text.includes(`"${ROUTES_FORMAT}"`));
 }
 
 export function exampleSettings(name: string): ExampleSettings {

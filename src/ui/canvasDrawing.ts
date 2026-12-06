@@ -10,6 +10,8 @@ const MARKED_DASH = [4, 3];
 const MARKED_LINE_WIDTH = 1.5;
 /** A place clicked is marked by a square this large, in screen pixels. */
 const MARK_SIDE = 12;
+/** A top-rope line has no quickdraw: it is drawn dashed from its disc to its anchor, like on the site. */
+export const TOP_ROPE_DASH = [3, 4];
 /** The radius of a disc, in screen pixels, at every zoom, like the width of the paths: its number is always read the same. */
 export const DISC_RADIUS = 11;
 const DISC_NUMBER_COLOUR = 'white';
@@ -24,6 +26,13 @@ const ANCHOR_DIAMOND_SHARE = 1.15;
 const ANCHOR_LINE_WIDTH = 3;
 /** The diamond of an anchor is filled with its colour, see-through: the plan shows under it. */
 const ANCHOR_FILL_OPACITY = 0.45;
+/** The name of an anchor of a branch: dark, ringed with white to show on the dark drawings of a plan, the same size at every zoom, in screen pixels. */
+const ANCHOR_NAME_SIZE = 13;
+const ANCHOR_NAME_COLOUR = '#263238';
+const ANCHOR_NAME_HALO_COLOUR = 'white';
+const ANCHOR_NAME_HALO_WIDTH = 3;
+/** Between an anchor and its name, in screen pixels. */
+const ANCHOR_NAME_GAP = 3;
 
 export function strokeBox(context: CanvasRenderingContext2D, box: Rectangle, colour: string, lineWidth: number): void {
   context.strokeStyle = colour;
@@ -89,4 +98,20 @@ export function drawAnchorDiamond(context: CanvasRenderingContext2D, { left, top
   context.strokeStyle = colour;
   context.lineWidth = ANCHOR_LINE_WIDTH;
   context.stroke();
+}
+
+/** The name of an anchor, written over where it is drawn: on its sides, it would be taken for that of a neighbour line. */
+export function drawAnchorName(context: CanvasRenderingContext2D, anchor: Rectangle, name: string): void {
+  context.setLineDash([]);
+  context.font = `bold ${ANCHOR_NAME_SIZE}px system-ui, sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'bottom';
+  const x = anchor.left + anchor.width / 2;
+  const y = anchor.top - ANCHOR_NAME_GAP;
+  context.lineJoin = 'round';
+  context.strokeStyle = ANCHOR_NAME_HALO_COLOUR;
+  context.lineWidth = ANCHOR_NAME_HALO_WIDTH;
+  context.strokeText(name, x, y);
+  context.fillStyle = ANCHOR_NAME_COLOUR;
+  context.fillText(name, x, y);
 }

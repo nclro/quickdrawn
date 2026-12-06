@@ -93,9 +93,14 @@ export function distance(first: Point, second: Point): number {
 
 /** The distance from a point to the nearest point of a segment. */
 export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  return distance(point, nearestOnSegment(point, start, end));
+}
+
+/** The point of a segment nearest to a point. */
+export function nearestOnSegment(point: Point, start: Point, end: Point): Point {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;
   const share = lengthSquared === 0 ? 0 : clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1);
-  return distance(point, { x: start.x + share * dx, y: start.y + share * dy });
+  return { x: start.x + share * dx, y: start.y + share * dy };
 }

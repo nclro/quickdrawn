@@ -10,6 +10,7 @@
   import { newProject, STEPS, type Project, type Step } from './engine/project/project';
   import { projectFile, projectFileName } from './engine/project/projectFile';
   import type { WallProfiles } from './engine/profiles/profiles';
+  import type { WallRoutes } from './engine/routes/wallRoutes';
   import { ProjectReadingError } from './engine/project/projectFormat';
   import { emphasisedParts } from './i18n/emphasis';
   import { languageName, languages, translation } from './i18n/translation.svelte';
@@ -19,11 +20,13 @@
   import FramingEditor from './ui/FramingEditor.svelte';
   import LinesEditor from './ui/LinesEditor.svelte';
   import ProfilesEditor from './ui/ProfilesEditor.svelte';
+  import RoutesEditor from './ui/RoutesEditor.svelte';
   import SavedProjects from './ui/SavedProjects.svelte';
   import { downloadFile } from './ui/download';
   import { failureText, type Failure, type StorageFailureReason } from './ui/failureText';
   import { ProjectLines } from './ui/projectLines.svelte';
   import { ProjectProfiles } from './ui/projectProfiles.svelte';
+  import { ProjectRoutes } from './ui/projectRoutes.svelte';
   import { ProjectPanels } from './ui/projectPanels';
   import { ProjectSaver, type SaveReport } from './ui/projectSaver';
   import { UndoHistory } from './ui/undoHistory.svelte';
@@ -45,12 +48,14 @@
     /** The lines traced from the points of the detection, then corrected. */
     lines: ProjectLines;
     profiles: ProjectProfiles;
+    routes: ProjectRoutes;
     /** One for each step: undoing in a step only undoes what was done in it. */
     histories: {
       framing: UndoHistory<Framing>;
       detection: UndoHistory<DetectionSettings>;
       lines: UndoHistory<Wall>;
       profiles: UndoHistory<WallProfiles>;
+      routes: UndoHistory<WallRoutes>;
     };
   };
   /** What the main area shows: the choice of a file, the pages of a PDF, or a step of the work on the wall image. */
@@ -179,7 +184,14 @@
       detection: work.detection,
       lines: new ProjectLines(work.wall),
       profiles: new ProjectProfiles(work.profiles),
-      histories: { framing: new UndoHistory(), detection: new UndoHistory(), lines: new UndoHistory(), profiles: new UndoHistory() },
+      routes: new ProjectRoutes(work.routes),
+      histories: {
+        framing: new UndoHistory(),
+        detection: new UndoHistory(),
+        lines: new UndoHistory(),
+        profiles: new UndoHistory(),
+        routes: new UndoHistory(),
+      },
     };
   }
 
@@ -193,6 +205,7 @@
         detection: $state.snapshot(project.detection),
         wall: project.lines.wall,
         profiles: project.profiles.current,
+        routes: project.routes.current,
       },
     };
   }
@@ -365,7 +378,7 @@
             lines={project.lines}
             history={project.histories.lines}
           />
-        {:else}
+        {:else if project.step === 'profiles'}
           <ProfilesEditor
             wallImage={project.wallImage}
             picture={project.tools.picture}
@@ -374,6 +387,15 @@
             panels={project.tools.panels}
             profiles={project.profiles}
             history={project.histories.profiles}
+          />
+        {:else}
+          <RoutesEditor
+            wallImage={project.wallImage}
+            picture={project.tools.picture}
+            framing={project.framing}
+            wall={project.lines.wall}
+            routes={project.routes}
+            history={project.histories.routes}
           />
         {/if}
       </div>

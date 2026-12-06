@@ -87,14 +87,15 @@ Le code est en anglais. Les mots retenus pour chaque notion (validés le 04/12/2
 **Décidé le 04/12/2026 :**
 
 - QuickDrawn trace **le chemin de chaque voie**. Par défaut, une voie suit sa ligne jusqu'au relais
-  qui porte le numéro de la ligne. Les cas particuliers se corrigent à la main dans QuickDrawn : une
-  voie qui finit sur le relais d'une branche (24b), ou qui passe par une dégaine de la ligne voisine
-  et finit sur un autre relais.
+  qui porte le numéro de la ligne. Les cas particuliers, une voie qui finit sur le relais d'une
+  branche (24b), ou qui passe par une dégaine de la ligne voisine et finit sur un autre relais, sont
+  donnés par la liste des voies, qui nomme ce relais (revu le 06/12/2026 : ils devaient d'abord se
+  corriger à la main dans QuickDrawn).
 - QuickDrawn sert **à chaque renouvellement des voies** : on rouvre le projet du mur, on charge la
-  nouvelle liste des voies, on vérifie les chemins, on exporte.
+  nouvelle liste des voies, on regarde les alertes et les voies sur le plan, on exporte.
 - La liste des voies passe du CSV à un fichier **JSON**, avec toutes les informations du CSV. Elle
-  ne donne que le **numéro de ligne** de chaque voie, sans numéro de relais : le relais se règle dans
-  QuickDrawn, pour les seuls cas particuliers.
+  donne le **numéro de ligne** de chaque voie et, pour les seuls cas particuliers, le **relais** où
+  elle finit (revu le 06/12/2026).
 - **La liste des voies est écrite par l'utilisateur**, dans notre format, décrit dans
   **`docs/format-voies.md`**. Le CSV actuel du club a été converti dans `_exemples/`, avec l'outil
   `tools/csv_to_routes.py`.
@@ -104,17 +105,32 @@ Le code est en anglais. Les mots retenus pour chaque notion (validés le 04/12/2
 - **Un seul fichier pour le site** : le plan, les voies et leurs chemins ensemble (le chemin d'une
   voie renvoie aux points du plan : séparés, ils risqueraient de se désaccorder), plus l'image.
 
+**La liste des voies dit tout, QuickDrawn vérifie** (décidé le 06/12/2026, à la place du choix d'un
+chemin à la main décidé le 04/12/2026) : une fois les lignes tracées, leurs numéros et les noms des
+relais sont connus ; l'utilisateur les écrit dans la liste des voies, et le chargement ne sert qu'à
+vérifier la liste et à montrer les voies sur le plan. Rien ne se règle voie par voie dans
+QuickDrawn : pour changer une voie, on change la liste, puis on la charge de nouveau.
+
+- **Les relais sont nommés automatiquement**, d'après les lignes tracées : celui d'une ligne porte
+  son numéro (24) ; celui d'une branche, le numéro de sa ligne et une lettre (24b, puis 24c…, dans
+  l'ordre où les branches ont été tracées). Le nom d'un relais de branche est écrit au-dessus de
+  lui, aux étapes des lignes et des voies.
+- **La liste nomme le relais, pas le chemin** : c'est ce que l'ouvreur connaît, ce que le site
+  affiche déjà (« Relais 24b ») et ce que donne la colonne Relais du CSV. Les deux ne diffèrent que
+  si deux chemins d'une même ligne vont au même relais : QuickDrawn le signale.
+
 **Trois niveaux** (décidé le 04/12/2026) :
 
 | Niveau | Contenu | Change… |
 |---|---|---|
 | 1. points fixes | les disques, les dégaines, les relais, chacun enregistré une seule fois | presque jamais |
 | 2. lignes | numéro, disque, et un ou plusieurs chemins : les dégaines du bas vers le haut, puis le relais | rarement |
-| 3. voies | chargées depuis la liste des voies, puis rattachées à leur ligne | tous les quelques mois |
+| 3. voies | chargées depuis la liste des voies, puis rattachées à leur ligne et à leur relais | tous les quelques mois |
 
 Une **déviation** est un chemin de plus sur la même ligne (décidé le 04/12/2026), plutôt qu'une nouvelle
 ligne « 5a » : le numéro et le disque restent ceux du mur, le disque montre toutes les voies qui en
-partent, et la liste des voies n'a besoin que du numéro de ligne. Le premier chemin est celui par
+partent, et la liste des voies n'a besoin que du numéro de ligne, et du relais quand ce n'est pas
+celui de la ligne. Le premier chemin est celui par
 défaut. Une branche comme la 24b est un cas de déviation (dégaines de la ligne 24 numérotées
 D1 à D8 du bas vers le haut, dégaines de la branche E1 à E3) :
 
@@ -130,12 +146,11 @@ ligne 26 — disque 26  (moulinette)
 ```
 
 **La correspondance** (niveau 3) : chaque voie de la liste est rattachée à sa ligne par son numéro,
-et prend le chemin par défaut. Pour un cas particulier, on lui choisit un autre chemin dans
-QuickDrawn.
+et prend le chemin par défaut ; quand la liste nomme un relais, elle prend le chemin de sa ligne qui
+y va (revu le 06/12/2026).
 
 - Une voie est reconnue par sa ligne et sa couleur (une seule voie d'une couleur sur une ligne, comme
-  sur le site). C'est ce qui permet de lui garder son chemin quand on recharge la liste ; une voie
-  nouvelle repart sur le chemin par défaut.
+  sur le site).
 - Le **profil** n'est pas dans la liste des voies : il se règle dans QuickDrawn, **sur la ligne**,
   tronçon par tronçon, et chaque voie en hérite le long de son chemin (décidé le 04/12/2026). Une
   voie déviée prend le profil des tronçons de la ligne voisine qu'elle emprunte.
@@ -148,7 +163,8 @@ QuickDrawn.
   l'export pour le site contient ce nom, affiché dans la liste des voies et lu à voix haute pour les
   lecteurs d'écran (validé le 04/12/2026).
 - Une voie bicolore (`["noir", "blanc"]`) est dessinée en tirets alternant les deux couleurs, à la
-  place et de la largeur d'un trait ordinaire, avec le même liseré blanc ; sa part de l'anneau du
+  place et de la largeur d'un trait ordinaire, avec le même liseré (sombre, comme celui des traits
+  du site) ; sa part de l'anneau du
   disque est coupée en deux moitiés ; dans la liste des voies, une pastille coupée en deux et le nom
   « noir et blanc » (validé le 04/12/2026).
 - La **date** s'écrit `2026-08` (année-mois) : sans ambiguïté, et facile à trier.
@@ -171,6 +187,9 @@ Le dessin :
   échelle d'après l'écart habituel entre deux lignes voisines ; toutes les tailles en découlent. On
   l'ajuste à l'œil dans l'aperçu, et elle est écrite dans le fichier exporté pour le site. Pour le
   mur du club, elle retombe sur les tailles actuelles.
+- **Des traits plus fins et séparés** (essayé le 06/12/2026) : un trait large de 3,5 au lieu de
+  4,5, avec le même liseré, et un léger vide entre deux traits voisins, là où le site fait se
+  chevaucher leurs liserés. L'extension du site devra dessiner de même.
 
 **L'extension du site sera adaptée** pour lire ce que QuickDrawn exporte (plan, voies, chemin de
 chaque voie, décalage par tronçon, échelle). L'utilisateur s'en charge, dans une session ouverte dans
@@ -382,8 +401,8 @@ l'utilisateur regarde) :
 - **Les disques** sont posés automatiquement, puis chacun se déplace seul : glisser un disque ne
   déplace que lui, sa ligne ne bouge pas. « Remettre à sa place » le rend au placement automatique.
 - **Les chemins** : une ligne peut avoir plusieurs chemins (voir « Les voies »), et **tous se
-  tracent à cette étape** ; l'étape des voies ne fait que choisir, pour chaque voie, l'un des
-  chemins de sa ligne.
+  tracent à cette étape** ; la liste des voies choisit, pour chaque voie, l'un des chemins de sa
+  ligne, en nommant son relais.
   - Un relais qui a ses propres dégaines, mais pas de disque (la 24b), est une **branche** : sinon
     ses dégaines et son relais seraient pris pour une ligne à part, ou une moulinette.
   - Un **détour** par les dégaines d'une ligne voisine jusqu'à un autre relais est un chemin de plus
@@ -583,17 +602,57 @@ moins cette saisie rapide.
 - Charger la liste des voies (le fichier JSON, voir `docs/format-voies.md`). QuickDrawn signale les
   erreurs d'écriture avec le numéro de la ligne fautive.
 - Les voir côte à côte et en couleur sur le plan, avec les disques, comme sur le site.
-- Corriger à la main le chemin des cas particuliers : choisir la voie, puis lui choisir un autre
-  chemin de sa ligne, une branche ou un détour, tracé à l'étape 4 (décidé le 05/12/2026).
+- Les cas particuliers, une branche ou un détour tracé à l'étape 4, sont donnés par la liste des
+  voies, qui nomme le relais où finit la voie : l'écran ne fait que les vérifier (décidé le
+  06/12/2026, à la place du choix d'un chemin à la main décidé le 05/12/2026).
 - Une **liste d'alertes**, après le chargement de la liste des voies et avant l'export (validé le
   04/12/2026). Un clic sur une alerte montre l'endroit concerné sur le plan.
   - **Erreurs**, qui bloquent l'export (le site afficherait un résultat faux) : une voie sur une
     ligne qui n'existe pas (ligne 27 sur un mur de 26 lignes) ; une couleur inconnue, ni dans la
     palette ni écrite en code (« vret » pour « vert ») ; deux voies de la même couleur sur une ligne ;
-    une voie dont le chemin passe par un point supprimé depuis.
+    un relais qu'aucun chemin de la ligne de la voie n'atteint, ou que plusieurs atteignent ; un
+    nom de relais qui ne désigne plus le même relais qu'au chargement de la liste, après une
+    correction des lignes ; deux lignes du même numéro (leurs voies iraient toutes sur l'une
+    d'elles).
   - **Avertissements**, qui n'empêchent pas d'exporter : une ligne sans voie (peut-être en cours
     d'ouverture) ; des traits qui se chevauchent entre deux lignes proches, à l'échelle choisie
     (réduire l'échelle ou déplacer un point).
+
+Fait le 06/12/2026 (le détail est dans `docs/projet.md`) :
+
+- une liste mal écrite est refusée, avec la ligne et la colonne de l'erreur et ce que le format
+  attend à cet endroit ; les voies d'avant restent. Un champ que le format n'a pas (une faute de
+  frappe, « ancor ») est refusé lui aussi, avec les champs possibles ;
+- une voie va sur la ligne de son numéro parmi celles qui ont un disque ; d'une ligne à l'autre,
+  les voies vont de gauche à droite et, sur une ligne, elles sont dans l'ordre du fichier : c'est
+  l'ordre des traits côte à côte et des couleurs autour du disque (en partant du haut). Décidé le
+  06/12/2026 : le site les range par cotation croissante, mais les traits d'une branche croisent
+  alors les autres là où elle part ; avec l'ordre du fichier, celui qui l'écrit les range comme sur
+  le mur ;
+- un clic sur une voie ou un disque ouvre les voies de la ligne, avec tout ce que la liste en dit :
+  nom, ouvreur, mois d'ouverture, consignes, et le relais où finit la voie quand ce n'est pas celui
+  de sa ligne ;
+- les relais sont des losanges, de la même taille qu'aux autres étapes ;
+- une voie dont le relais n'est atteint par aucun chemin de sa ligne, ou par plusieurs, est une
+  erreur, et elle est dessinée jusqu'au relais de sa ligne en attendant. Le numéro d'une ligne
+  désigne toujours son relais, même quand il est partagé avec une ligne de plus petit numéro, dont
+  il porte le nom ;
+- les voies d'une moulinette sont en tirets séparés par des vides, une voie bicolore en tirets qui
+  alternent ses deux couleurs ;
+- la taille se règle de 50 % à 200 % de celle du site pour le même écart entre les lignes (l'écart
+  habituel entre deux disques voisins) ; les disques comptent dans les chevauchements, quand leurs
+  anneaux de couleurs se touchent ;
+- la liste des alertes ne s'ouvre que s'il y a quelque chose à signaler : une alerte, ou une liste
+  des voies qui n'a pas pu être chargée ; sans alerte, son bouton est grisé (demandé le 06/12/2026) ;
+- une couleur donnée par son seul code se nomme dans la liste des alertes, où elle compte comme une
+  erreur tant qu'elle n'a pas de nom ;
+- les noms des relais sont recalculés d'après les lignes, et une correction des lignes peut en
+  changer (un détour vers le relais d'une branche, une branche supprimée). Décidé le 06/12/2026 :
+  le projet garde les noms des relais au moment où la liste est chargée, et un nom qui ne désigne
+  plus le même relais est une erreur, avec le nouveau nom de l'ancien relais (plutôt que de garder
+  les noms une fois donnés, plus lourd à tenir à jour à chaque correction des lignes) ;
+- le projet garde le texte de la liste des voies telle qu'elle a été chargée, avec les noms des
+  relais à ce moment, les noms donnés aux couleurs et la taille (format de projet en version 4).
 
 ### 7. Enregistrement et export (étape ajoutée le 04/12/2026)
 
@@ -641,6 +700,11 @@ leurs chemins, plus l'image (recadrée et allégée, les coordonnées du fichier
 d'export aux formats actuels (`plan.json`, CSV des voies) : l'utilisateur adapte l'extension du site
 pour qu'elle lise ce fichier. Son format sera décrit dans `docs/`, comme celui de la liste des voies,
 pour servir de référence à cette adaptation.
+
+**L'image de l'export est en WebP** (décidé le 06/12/2026), comme le `plan.webp` actuel du site :
+QuickDrawn la produit au moment de l'export, à partir de l'image d'origine gardée dans le projet, avec
+le recadrage et la rotation appliqués. La qualité de compression et la largeur maximale se
+choisiront en construisant l'export.
 
 **Une image du tracé** (validé le 04/12/2026) : un bouton « Exporter une image » produit le plan
 avec, par-dessus, les lignes, leurs numéros et les disques, et les voies en couleur côte à côte si la

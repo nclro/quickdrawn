@@ -1,11 +1,20 @@
 import { tracedWall } from '../lines/trace';
 import { column, FRAMED, IMAGE } from '../lines/testWalls';
 import type { Wall } from '../lines/wall';
+import { loadedRouteFile } from '../routes/wallRoutes';
 import type { Project } from './project';
 import { ProjectReadingError, type ProjectReadingFailure } from './projectFormat';
 
 /** The bytes of the image of the sample project: any bytes do, the image is not decoded. */
 export const SAMPLE_IMAGE_BYTES = new Uint8Array([0, 1, 127, 128, 254, 255]);
+
+/** A list of routes, one of them of a colour named in QuickDrawn. */
+const SAMPLE_ROUTES_TEXT = `{
+  "format": "quickdrawn-routes",
+  "version": 1,
+  "colors": {"rouge": "#d22027"},
+  "routes": [{"line": 1, "color": "rouge"}, {"line": 2, "anchor": "2", "color": "#40e0d0"}]
+}`;
 
 /** A wall traced, with something in each of its parts: a disc placed by hand, points removed or set aside, places found right. */
 function sampleWall(): Wall {
@@ -26,6 +35,7 @@ function sampleWall(): Wall {
 
 /** A project with something in each part of its work. */
 export function sampleProject(): Project {
+  const wall = sampleWall();
   return {
     wallImage: {
       blob: new Blob([SAMPLE_IMAGE_BYTES], { type: 'image/png' }),
@@ -40,7 +50,7 @@ export function sampleProject(): Project {
         decidedPoints: [{ kind: 'quickdraw', centre: { x: 400, y: 300 }, size: { width: 10, height: 26 }, decision: 'removed', isDrawn: false }],
         sensitivity: { quickdraw: 0.55, anchor: 0.7 },
       },
-      wall: sampleWall(),
+      wall,
       profiles: {
         list: [
           { id: 1, label: 'vertical', angle: 0 },
@@ -50,6 +60,11 @@ export function sampleProject(): Project {
           { below: null, top: 2, profileId: 3 },
           { below: 2, top: 4, profileId: 1 },
         ],
+      },
+      routes: {
+        file: loadedRouteFile({ name: 'voies.json', text: SAMPLE_ROUTES_TEXT }, wall),
+        colourNames: [{ hex: '#40e0d0', name: 'turquoise' }],
+        sizeFactor: 1.2,
       },
     },
   };

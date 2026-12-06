@@ -1,10 +1,13 @@
 # Le fichier des voies
 
-Ce fichier décrit les voies d'un mur : leur ligne, leur cotation, leur couleur, leur nom… C'est
-vous qui l'écrivez, à chaque renouvellement des voies, puis vous le chargez dans QuickDrawn.
-QuickDrawn rattache chaque voie à sa ligne et lui trace son chemin sur le plan.
+Ce fichier décrit les voies d'un mur : leur ligne, leur cotation, leur couleur, leur nom, le
+relais où elles finissent… C'est vous qui l'écrivez, à chaque renouvellement des voies, une fois
+les lignes tracées dans QuickDrawn, puis vous le chargez dans QuickDrawn. Le fichier dit tout des
+voies : QuickDrawn le vérifie et dessine chaque voie sur le plan. Pour changer une voie, on modifie
+le fichier, puis on le charge de nouveau.
 
-Format **version 1**, proposé le 04/12/2026.
+Format **version 1**, proposé le 04/12/2026 ; le relais d'une voie (`anchor`) y est ajouté le
+06/12/2026.
 
 ## Un exemple
 
@@ -23,7 +26,7 @@ Format **version 1**, proposé le 04/12/2026.
     "26": {"instructions": ["Laissez la moulinette"]}
   },
   "routes": [
-    {"line": 24, "grade": "5a", "color": "orange", "name": "Premier envol", "setter": "Camille", "date": "2026-08", "instructions": ["Clipper à droite avant le volume"]},
+    {"line": 24, "anchor": "24b", "grade": "5a", "color": "orange", "name": "Premier envol", "setter": "Camille", "date": "2026-08", "instructions": ["Clipper à droite avant le volume"]},
     {"line": 24, "grade": "6b", "color": "#73339c", "name": "Coin tranquille", "setter": "Dominique", "date": "2026-08"},
     {"line": 26, "grade": "5c", "color": ["noir", "blanc"], "setter": "Morgan"},
     {"line": 26, "color": "rouge"}
@@ -38,8 +41,13 @@ Format **version 1**, proposé le 04/12/2026.
   `{…}`.
 - Les nombres s'écrivent sans guillemets : `"line": 24`.
 - Le fichier est enregistré en UTF-8 (le choix habituel des éditeurs de texte).
+- Pas de tabulation à l'intérieur d'un texte (elle arrive souvent par un copier-coller) : une espace
+  à la place.
 - Un éditeur qui connaît le JSON (VS Code, par exemple) signale les erreurs pendant qu'on écrit.
   QuickDrawn les signale aussi au chargement, avec le numéro de la ligne fautive.
+- Seuls les champs décrits ci-dessous sont acceptés : un champ mal orthographié (`"ancor"` pour
+  `"anchor"`) est refusé au chargement, avec la liste des champs possibles à cet endroit, plutôt
+  que d'être oublié sans rien dire.
 
 ## Le contenu
 
@@ -75,6 +83,7 @@ Une voie par élément de la liste :
 | Champ | Obligatoire | Contenu |
 |---|---|---|
 | `line` | oui | le numéro de la ligne, celui du disque : `24` |
+| `anchor` | non | le relais où finit la voie, quand ce n'est pas celui de sa ligne : `"24b"` (voir plus bas). Sans lui, la voie finit au relais de sa ligne |
 | `color` | oui | un nom de la palette (`"orange"`), un code hexadécimal (`"#73339c"`), ou deux couleurs pour une voie bicolore (`["noir", "blanc"]`) |
 | `grade` | non | la cotation : `"6a+"`. Sans cotation, la voie est « pas encore cotée » |
 | `name` | non | le nom de la voie |
@@ -85,16 +94,42 @@ Une voie par élément de la liste :
 Règles :
 
 - **Une seule voie d'une couleur donnée sur une ligne** : c'est la ligne et la couleur qui
-  reconnaissent une voie. C'est ce qui lui garde son chemin dans QuickDrawn quand on recharge le
-  fichier.
+  reconnaissent une voie.
 - **Pas de profil** : il se règle dans QuickDrawn, sur la ligne ou sur la voie.
-- **Pas de relais** : une voie finit sur le relais de sa ligne. Les cas particuliers (relais d'une
-  branche, dégaine d'une ligne voisine) se règlent dans QuickDrawn, en lui choisissant un autre
-  chemin.
+- **L'ordre des voies d'une ligne compte** : la première écrite est dessinée à gauche, et sa couleur
+  vient en premier autour du disque, en partant du haut. Pour une ligne avec une branche, écrire
+  d'abord les voies du côté gauche : quand la branche part à droite, celles qui continuent tout
+  droit, puis celles qui y finissent ; sinon, leurs traits se croisent là où elle part.
 - Pour reconnaître une couleur, les majuscules et les accents ne comptent pas : `"Gris foncé"` et
   `"gris fonce"` désignent la même couleur.
 - Une couleur donnée par son seul code hexadécimal, absente de la palette : QuickDrawn demandera son
   nom.
+
+### Les noms des relais
+
+QuickDrawn nomme les relais lui-même, d'après les lignes tracées, et montre leurs noms à l'étape
+« Lignes » :
+
+- le relais d'une ligne porte le numéro de la ligne, celui de son disque : `24` ;
+- un relais où montent deux lignes porte le plus petit de leurs numéros, mais le numéro de l'une
+  comme de l'autre le désigne : pour un relais commun aux lignes 24 et 25, `"24"` et `"25"` sont le
+  même relais ;
+- le relais d'une **branche** (un chemin de la ligne qui finit sur un autre relais, par exemple une
+  ligne qui a un seul départ et deux relais) porte le numéro de la ligne suivi d'une lettre, dans
+  l'ordre où les branches ont été tracées : `24b`, puis `24c`… C'est ce nom qui est écrit à côté
+  du relais, sur le plan ;
+- une voie qui emprunte les dégaines d'une ligne voisine jusqu'à son relais (un détour tracé à
+  l'étape « Lignes ») donne le numéro de cette ligne : `"anchor": "25"` ;
+- une correction des lignes peut changer des noms : supprimer une branche décale les lettres des
+  branches tracées après elle, et un détour d'une ligne de plus petit numéro qui monte au relais
+  d'une branche lui donne son propre numéro (le relais `24b` devient `23b`, et `24c` devient
+  `24b`). QuickDrawn retient les noms au moment où vous chargez le fichier des voies : si un nom
+  écrit dans le fichier ne désigne plus le même relais, il le signale comme une erreur, avec le
+  nouveau nom de l'ancien relais. Corrigez alors le fichier, puis chargez-le de nouveau.
+
+Comme pour les couleurs, les majuscules ne comptent pas : `"24B"` vaut `"24b"`. Quand aucun chemin
+de la ligne de la voie ne va au relais nommé, ou quand plusieurs y vont, QuickDrawn le signale dans
+ses alertes et dessine la voie jusqu'au relais de sa ligne.
 
 ## Depuis un CSV des voies
 
@@ -110,8 +145,7 @@ python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json --wall "Gra
 - L'outil n'écrit rien s'il trouve une erreur (couleur inconnue, deux voies de la même couleur sur
   une ligne, deux consignes différentes pour une ligne). Il relit ce qu'il a écrit et le compare au
   CSV.
-- Il signale ce qui n'est pas repris : les profils, et les voies qui finissent sur un autre relais
-  que celui de leur ligne. Les deux se règlent dans QuickDrawn.
+- Il signale ce qui n'est pas repris : les profils, qui se règlent dans QuickDrawn.
 
 | Colonne du CSV | Dans le fichier des voies |
 |---|---|
@@ -124,4 +158,4 @@ python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json --wall "Gra
 | Consignes (séparées par « / ») | `instructions` (liste) |
 | Consigne de la ligne | `instructions` de la ligne, dans `lines` |
 | Profil (`vertical - dévers+`) | rien : le profil se règle dans QuickDrawn, sur la ligne ou sur la voie |
-| Relais | rien : à régler dans QuickDrawn |
+| Relais | `anchor`, quand ce n'est pas le numéro de la ligne : `"24b"` |

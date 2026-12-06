@@ -1,9 +1,10 @@
 import type { PointBox, PointKind } from '../engine/detection/detection';
 import { toUprightBox } from '../engine/framing/framing';
 import { centredBox, distance, distanceToSegment, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
+import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
 import { linesFromLeft } from '../engine/lines/discs';
 import { isProposed, isTopRope, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall } from '../engine/lines/wall';
-import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawNumberedDisc, strokeBox, strokeLine, strokeMarkedBox } from './canvasDrawing';
+import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, drawNumberedDisc, strokeBox, strokeLine, strokeMarkedBox, TOP_ROPE_DASH } from './canvasDrawing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -39,6 +40,8 @@ export interface ScenePoint {
   isDoubtful: boolean;
   /** Proposed by the tracing where an anchor is likely: drawn dashed, until validated. */
   isProposed: boolean;
+  /** The name of the anchor of a branch, written beside it: the list of the routes gives it to the routes that end there. */
+  name: string | null;
   emphasis: Emphasis;
 }
 
@@ -107,6 +110,7 @@ export function sceneOf(
     for (const id of line.paths.flat()) colourOfPoint.set(id, colours.get(line.id)!);
   }
   const highlightedPoints = new Set(highlighted?.paths.flat() ?? []);
+  const names = branchAnchorNames(wall.lines, anchorNames(wall));
   const points = wall.points.map((point) => {
     const box = rectangleToScreen(view, toUprightBox(point, framed.framing, framed.image));
     return {
@@ -116,6 +120,7 @@ export function sceneOf(
       colour: colourOfPoint.get(point.id) ?? LONE_COLOUR,
       isDoubtful: point.isDoubtful,
       isProposed: isProposed(point),
+      name: names.get(point.id) ?? null,
       emphasis: emphasisOf(highlightedPoints.has(point.id)),
     };
   });
@@ -243,8 +248,6 @@ export interface SceneMarks {
 const PATH_WIDTH = 3;
 const PATH_OPACITY = 0.85;
 const OTHER_PATH_DASH = [6, 4];
-/** A top-rope line has no quickdraw: it is drawn dashed from its disc to its anchor, like on the site. */
-const TOP_ROPE_DASH = [3, 4];
 const DISC_STRING_WIDTH = 1.5;
 const QUICKDRAW_LINE_WIDTH = 1.5;
 /** The centre of a point, the place kept for it, is a dot of its colour, ringed with white to show on the dark drawings of the plan. */
@@ -286,6 +289,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
     else strokeBox(context, point.box, colour, QUICKDRAW_LINE_WIDTH);
     context.setLineDash([]);
     drawCentre(context, centredBox(point.box).centre, colour);
+    if (point.name !== null) drawAnchorName(context, point.box, point.name);
   }
   for (const disc of scene.discs) {
     context.globalAlpha = EMPHASIS_OPACITY[disc.emphasis];

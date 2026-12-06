@@ -10,10 +10,11 @@ described in docs/format-voies.md.
 Usage:
     python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json [--wall "Grand mur"]
 
-Not carried over, and reported on the terminal:
-- the Relais column: in QuickDrawn a route ends on the anchor of its line by default, and the
-  special cases are set by hand in QuickDrawn;
-- the Profil column: profiles are set in QuickDrawn, on the line or on the route.
+The Relais column gives "anchor" when it is not the number of the line: the name of the anchor of a
+branch, such as 24b, as QuickDrawn shows it at the step of the lines.
+
+Not carried over, and reported on the terminal: the Profil column, as profiles are set in
+QuickDrawn, on the line or on the route.
 
 The script checks its own output: it reads the JSON back and compares every route with the CSV.
 """
@@ -65,6 +66,9 @@ def convert(rows, lookup):
         seen.add((line, color))
 
         route = {'line': line}
+        anchor = row['Relais'].strip()
+        if anchor and anchor != str(line):
+            route['anchor'] = anchor
         grade = row['Cotation'].strip()
         if grade not in ('', '?'):
             route['grade'] = grade
@@ -90,10 +94,6 @@ def convert(rows, lookup):
             if 'instructions' in info and info['instructions'] != [line_instruction]:
                 problems.append(f'{where}: line {line} has two line instructions')
             info.setdefault('instructions', [line_instruction])
-        anchor = row['Relais'].strip()
-        if anchor and anchor != str(line):
-            notes.append(f"line {line}, {grade or '?'} {color} « {row['Nom'].strip()} »: ends on anchor {anchor} "
-                         '(not in the file: to set by hand in QuickDrawn)')
     lines = {k: v for k, v in sorted(lines.items(), key=lambda kv: int(kv[0])) if v}
     return lines, routes, problems, notes
 
@@ -128,6 +128,7 @@ def check(path, rows, lookup):
         line = document['lines'].get(str(route['line']), {})
         expected = {
             'Ligne': row['Ligne'].strip(),
+            'Relais': '' if row['Relais'].strip() == row['Ligne'].strip() else row['Relais'].strip(),
             'Cotation': '' if row['Cotation'].strip() == '?' else row['Cotation'].strip(),
             'Couleur': lookup[plain(row['Couleur'])],
             'Nom': row['Nom'].strip(),
@@ -138,6 +139,7 @@ def check(path, rows, lookup):
         }
         found = {
             'Ligne': str(route['line']),
+            'Relais': route.get('anchor', ''),
             'Cotation': route.get('grade', ''),
             'Couleur': route['color'],
             'Nom': route.get('name', ''),
