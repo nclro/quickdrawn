@@ -24,7 +24,8 @@ export interface DetectedPoint extends PointBox {
 }
 
 /** What the user decided about a point found. */
-export type Decision = 'removed' | 'validated' | 'doubtful';
+export const DECISIONS = ['removed', 'validated', 'doubtful'] as const;
+export type Decision = (typeof DECISIONS)[number];
 
 /**
  * A point found, as it was when the user took a decision about it, or a point the user drew. The

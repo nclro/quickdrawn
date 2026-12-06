@@ -1,11 +1,15 @@
 <script lang="ts">
   import { BackgroundDetection } from './engine/detection/backgroundDetection';
-  import { initialDetectionSettings, type DetectionSettings } from './engine/detection/detection';
-  import { initialFraming, type Framing } from './engine/framing/framing';
+  import type { DetectionSettings } from './engine/detection/detection';
+  import type { Framing } from './engine/framing/framing';
   import type { Wall } from './engine/lines/wall';
   import { openFile } from './engine/open/openFile';
   import type { PdfFile } from './engine/open/pdf';
-  import { OpenFileError, type OpenFileFailure, type WallImage } from './engine/open/wallImage';
+  import { OpenFileError, type WallImage } from './engine/open/wallImage';
+  import { BrowserProjects, type BrowserProjectSummary } from './engine/project/browserProjects';
+  import { newProject, STEPS, type Project, type Step } from './engine/project/project';
+  import { projectFile, projectFileName } from './engine/project/projectFile';
+  import { ProjectReadingError } from './engine/project/projectFormat';
   import { emphasisedParts } from './i18n/emphasis';
   import { languageName, languages, translation } from './i18n/translation.svelte';
   import OpenFilePanel from './ui/OpenFilePanel.svelte';
@@ -13,34 +17,34 @@
   import DetectionEditor from './ui/DetectionEditor.svelte';
   import FramingEditor from './ui/FramingEditor.svelte';
   import LinesEditor from './ui/LinesEditor.svelte';
+  import SavedProjects from './ui/SavedProjects.svelte';
+  import { downloadFile } from './ui/download';
+  import { failureText, type Failure, type StorageFailureReason } from './ui/failureText';
   import { ProjectLines } from './ui/projectLines.svelte';
+  import { ProjectSaver, type SaveReport } from './ui/projectSaver';
   import { UndoHistory } from './ui/undoHistory.svelte';
 
-  /** The steps of the work on a wall image, in their order. */
-  const STEPS = ['framing', 'detection', 'lines'] as const;
-  type Step = (typeof STEPS)[number];
   /**
    * What the steps share, made once for the project: the wall image decoded, and the search that
    * keeps what it has compared, so that coming back to a step does not do it again.
    */
   type ProjectTools = { picture: Promise<ImageBitmap>; backgroundDetection: BackgroundDetection };
+  type ProjectScreen = {
+    name: 'project';
+    step: Step;
+    wallImage: WallImage;
+    tools: ProjectTools;
+    /** The writing of the project in the browser: null when the browser refused to keep it. */
+    saver: ProjectSaver | null;
+    framing: Framing;
+    detection: DetectionSettings;
+    /** The lines traced from the points of the detection, then corrected. */
+    lines: ProjectLines;
+    /** One for each step: undoing in a step only undoes what was done in it. */
+    histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings>; lines: UndoHistory<Wall> };
+  };
   /** What the main area shows: the choice of a file, the pages of a PDF, or a step of the work on the wall image. */
-  type Screen =
-    | { name: 'openFile' }
-    | { name: 'pdfPages'; pdf: PdfFile }
-    | {
-        name: 'project';
-        step: Step;
-        wallImage: WallImage;
-        tools: ProjectTools;
-        framing: Framing;
-        detection: DetectionSettings;
-        /** The lines traced from the points of the detection, then corrected. */
-        lines: ProjectLines;
-        /** One for each step: undoing in a step only undoes what was done in it. */
-        histories: { framing: UndoHistory<Framing>; detection: UndoHistory<DetectionSettings>; lines: UndoHistory<Wall> };
-      };
-  type Failure = OpenFileFailure | { reason: 'unexpected'; message: string };
+  type Screen = { name: 'openFile' } | { name: 'pdfPages'; pdf: PdfFile } | ProjectScreen;
   type Task = 'opening' | 'extracting';
 
   let screen: Screen = $state({ name: 'openFile' });
@@ -48,6 +52,24 @@
   let failure: Failure | null = $state(null);
   /** Whether the help of the step shown is open, under the header. */
   let isHelpShown = $state(false);
+  const browserProjects = new BrowserProjects();
+  /** The projects kept in the browser, listed on the screen where a file is chosen. */
+  let savedProjects: BrowserProjectSummary[] = $state([]);
+  /** Whether the project file is being made: a second click would download it twice. */
+  let isPreparingDownload = $state(false);
+  const saveReport: SaveReport = {
+    onWritten: () => {
+      if (failure?.reason === 'saveFailed') failure = null;
+    },
+    onFailure: (error) => showStorageFailure('saveFailed', error),
+  };
+
+  listSavedProjects();
+
+  // The project open is written in the browser soon after each change, the step shown included.
+  $effect(() => {
+    if (screen.name === 'project') screen.saver?.later(projectNow(screen));
+  });
 
   $effect(() => {
     document.documentElement.lang = translation.language;
@@ -68,45 +90,134 @@
 
   function showFailure(error: unknown) {
     console.error(error);
-    failure = error instanceof OpenFileError ? error.failure : { reason: 'unexpected', message: String(error) };
+    failure =
+      error instanceof OpenFileError || error instanceof ProjectReadingError
+        ? error.failure
+        : { reason: 'unexpected', message: String(error) };
+  }
+
+  function showStorageFailure(reason: StorageFailureReason, error: unknown) {
+    console.error(error);
+    failure = { reason, message: String(error) };
   }
 
   function openChosenFile(file: File) {
     run('opening', async () => {
       const opened = await openFile(file);
-      return opened.kind === 'image' ? projectScreen(opened.wallImage) : { name: 'pdfPages', pdf: opened.pdf };
+      switch (opened.kind) {
+        case 'image':
+          return keptProjectScreen(newProject(opened.wallImage));
+        case 'project':
+          return keptProjectScreen(opened.project);
+        case 'pdf':
+          return { name: 'pdfPages', pdf: opened.pdf };
+      }
     });
   }
 
-  /** Once the image is taken, the PDF is closed: another page of it makes another project. */
+  /**
+   * Once the project is made, the PDF is closed: another page of it makes another project. Until
+   * then, a failure leaves its pages to choose from.
+   */
   function takeFromPdf(pdf: PdfFile, takeImage: () => Promise<WallImage>) {
     run('extracting', async () => {
       const wallImage = await takeImage();
+      const next = await keptProjectScreen(newProject(wallImage));
       pdf.close();
-      return projectScreen(wallImage);
+      return next;
     });
   }
 
-  function projectScreen(wallImage: WallImage): Screen {
+  function resume(id: string) {
+    run('opening', async () => projectScreen(await browserProjects.load(id), id));
+  }
+
+  function removeSavedProject(id: string) {
+    browserProjects.remove(id).then(listSavedProjects, showFailure);
+  }
+
+  function listSavedProjects() {
+    browserProjects.list().then(
+      (list) => (savedProjects = list),
+      (error: unknown) => showStorageFailure('listFailed', error),
+    );
+  }
+
+  /**
+   * A new project, or one opened from a file, is first kept in the browser, as a project of its own.
+   * If the browser refuses, the work goes on all the same, without being kept: it can be downloaded.
+   */
+  async function keptProjectScreen(project: Project): Promise<Screen> {
+    try {
+      return projectScreen(project, await browserProjects.create(project));
+    } catch (error) {
+      showStorageFailure('keepFailed', error);
+      return projectScreen(project, null);
+    }
+  }
+
+  /** Under the id it is kept under in the browser, or null when the browser refused to keep it. */
+  function projectScreen(project: Project, id: string | null): Screen {
+    const { wallImage, work } = project;
     return {
       name: 'project',
-      step: 'framing',
+      step: work.step,
       wallImage,
       tools: projectTools(wallImage),
-      framing: initialFraming(wallImage),
-      detection: initialDetectionSettings(),
-      lines: new ProjectLines(),
+      saver: id === null ? null : new ProjectSaver(browserProjects, id, project, saveReport),
+      framing: work.framing,
+      detection: work.detection,
+      lines: new ProjectLines(work.wall),
       histories: { framing: new UndoHistory(), detection: new UndoHistory(), lines: new UndoHistory() },
     };
   }
 
-  /** The previous screen is taken off first, so that it stops using what is then closed. */
-  function startAgain() {
+  /** The project as it is now, out of the proxies of Svelte: it is written as it is. */
+  function projectNow(project: ProjectScreen): Project {
+    return {
+      wallImage: $state.snapshot(project.wallImage),
+      work: {
+        step: project.step,
+        framing: $state.snapshot(project.framing),
+        detection: $state.snapshot(project.detection),
+        wall: project.lines.wall,
+      },
+    };
+  }
+
+  async function downloadProject(project: ProjectScreen) {
+    const now = projectNow(project);
+    isPreparingDownload = true;
+    try {
+      downloadFile(await projectFile(now), projectFileName(now.wallImage.source));
+    } catch (error) {
+      showFailure(error);
+    } finally {
+      isPreparingDownload = false;
+    }
+  }
+
+  /** Written at once when the page is hidden: the tab may be closed next. */
+  function saveWhenHidden() {
+    if (document.visibilityState === 'hidden' && screen.name === 'project') screen.saver?.now();
+  }
+
+  /**
+   * The previous screen is taken off first, so that it stops using what is then closed. The list of
+   * the projects kept waits for the project closed to be written: taken up before, it would come
+   * back as it was before its last change.
+   */
+  async function startAgain() {
     const previousScreen = screen;
     failure = null;
+    savedProjects = [];
     screen = { name: 'openFile' };
     if (previousScreen.name === 'pdfPages') previousScreen.pdf.close();
-    if (previousScreen.name === 'project') closeTools(previousScreen.tools);
+    if (previousScreen.name === 'project') {
+      closeTools(previousScreen.tools);
+      await previousScreen.saver?.now();
+    }
+    listSavedProjects();
   }
 
   function projectTools(wallImage: WallImage): ProjectTools {
@@ -139,22 +250,10 @@
     };
     return texts[task];
   }
-
-  /** Only the failures that carry a detail need a case: the others are named after their text. */
-  function failureText(failure: Failure): string {
-    const texts = translation.texts.failures;
-    switch (failure.reason) {
-      case 'unsupportedFormat':
-        return texts.unsupportedFormat(failure.format);
-      case 'unexpected':
-        return texts.unexpected(failure.message);
-      default:
-        return texts[failure.reason];
-    }
-  }
 </script>
 
 <svelte:window ondragover={refuseDrop} ondrop={refuseDrop} />
+<svelte:document onvisibilitychange={saveWhenHidden} />
 
 <header>
   <h1>QuickDrawn</h1>
@@ -162,6 +261,12 @@
   {#if screen.name === 'project'}
     <button aria-expanded={isHelpShown} aria-controls="help" title={translation.texts.help.title} onclick={() => (isHelpShown = !isHelpShown)}>
       {translation.texts.help.button}
+    </button>
+  {/if}
+  {#if screen.name === 'project' && runningTask === null}
+    {@const project = screen}
+    <button title={translation.texts.project.downloadTitle} disabled={isPreparingDownload} onclick={() => downloadProject(project)}>
+      {translation.texts.project.download}
     </button>
   {/if}
   {#if screen.name !== 'openFile' && runningTask === null}
@@ -204,6 +309,7 @@
   <div class="screen" inert={runningTask !== null}>
     {#if screen.name === 'openFile'}
       <OpenFilePanel onFile={openChosenFile} />
+      <SavedProjects projects={savedProjects} onResume={resume} onRemove={removeSavedProject} />
     {:else if screen.name === 'pdfPages'}
       {@const pdf = screen.pdf}
       <PdfPagePicker

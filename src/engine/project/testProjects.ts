@@ -1,0 +1,57 @@
+import { tracedWall } from '../lines/trace';
+import { column, FRAMED, IMAGE } from '../lines/testWalls';
+import type { Wall } from '../lines/wall';
+import type { Project } from './project';
+import { ProjectReadingError, type ProjectReadingFailure } from './projectFormat';
+
+/** The bytes of the image of the sample project: any bytes do, the image is not decoded. */
+export const SAMPLE_IMAGE_BYTES = new Uint8Array([0, 1, 127, 128, 254, 255]);
+
+/** A wall traced, with something in each of its parts: a disc placed by hand, points removed or set aside, places found right. */
+function sampleWall(): Wall {
+  const traced = tracedWall([...column(100), ...column(200)], FRAMED);
+  const [firstLine, secondLine] = traced.lines;
+  const [bottom, above] = firstLine!.paths[0]!;
+  return {
+    ...traced,
+    lines: [{ ...firstLine!, discPlace: { x: 105, y: 560 } }, secondLine!],
+    removedFound: [{ kind: 'quickdraw', centre: { x: 400, y: 300 }, size: { width: 10, height: 26 } }],
+    setAside: [{ kind: 'anchor', centre: { x: 600, y: 650 }, size: { width: 20, height: 20 } }],
+    dismissedSuspects: [
+      { kind: 'gap', below: bottom!, above: above! },
+      { kind: 'shortLine', lineId: secondLine!.id },
+    ],
+  };
+}
+
+/** A project with something in each part of its work. */
+export function sampleProject(): Project {
+  return {
+    wallImage: {
+      blob: new Blob([SAMPLE_IMAGE_BYTES], { type: 'image/png' }),
+      ...IMAGE,
+      source: { fileName: 'grand-mur.pdf', pdfPageNumber: 2 },
+    },
+    work: {
+      step: 'lines',
+      framing: { quarterTurns: 1, straightening: -2.5, crop: { left: -300, top: -350, width: 600, height: 700 } },
+      detection: {
+        examples: [{ kind: 'anchor', centre: { x: 100, y: 200 }, size: { width: 20, height: 20 } }],
+        decidedPoints: [{ kind: 'quickdraw', centre: { x: 400, y: 300 }, size: { width: 10, height: 26 }, decision: 'removed', isDrawn: false }],
+        sensitivity: { quickdraw: 0.55, anchor: 0.7 },
+      },
+      wall: sampleWall(),
+    },
+  };
+}
+
+/** The failure that reading gives, whether it reads at once or later: a failure of another kind is no answer. */
+export async function readingFailure(read: () => unknown): Promise<ProjectReadingFailure> {
+  try {
+    await read();
+  } catch (error) {
+    if (error instanceof ProjectReadingError) return error.failure;
+    throw error;
+  }
+  throw new Error('Read without failure');
+}

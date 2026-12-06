@@ -7,9 +7,23 @@ export const en: Texts = {
     title: 'Open the plan or the photo of the wall',
     button: 'Choose a file',
     dropHint: 'or drop it here',
-    formats: 'An image (JPEG, PNG, WebP, AVIF, GIF, BMP) or a PDF. The file stays on this computer.',
+    formats: 'An image (JPEG, PNG, WebP, AVIF, GIF, BMP), a PDF, or a QuickDrawn project (.quickdrawn). The file stays on this computer.',
     opening: 'Opening the file…',
     anotherFile: 'Open another file',
+  },
+  savedProjects: {
+    title: 'Projects kept in this browser',
+    savedAt: (date) => `Changed on ${date}`,
+    step: (step) => `Step: ${step}`,
+    resume: 'Resume',
+    remove: 'Delete',
+    confirmRemove: 'Delete this project from the browser?',
+    cancel: 'Cancel',
+    unreadable: 'Unreadable project',
+  },
+  project: {
+    download: 'Download the project',
+    downloadTitle: 'A .quickdrawn file, with the image and all the work, to open again in QuickDrawn on any computer',
   },
   pdf: {
     choosePage: (fileName) => `${fileName}: choose the image of the wall`,
@@ -152,11 +166,19 @@ export const en: Texts = {
     ],
   },
   failures: {
-    unknownFormat: 'This file is neither an image nor a PDF.',
+    unknownFormat: 'This file is neither an image, a PDF nor a QuickDrawn project.',
     unsupportedFormat: (format) => `The ${format} format is not supported yet: save the image as JPEG or PNG.`,
     unreadableImage: 'The browser cannot read this image.',
     unreadablePdf: 'This PDF cannot be read, or is protected by a password.',
     unreadablePdfImage: 'This image of the PDF cannot be read: choose “The whole page” instead.',
+    damagedProject: (place) =>
+      place === null
+        ? 'This QuickDrawn project is damaged: it cannot be opened.'
+        : `This QuickDrawn project is damaged (wrong value: ${place}): it cannot be opened.`,
+    newerProject: 'This project comes from a newer version of QuickDrawn: update QuickDrawn to open it.',
+    keepFailed: (message) => `This project cannot be kept in the browser (${message}): download it to keep your work.`,
+    saveFailed: (message) => `Keeping the project in the browser failed: ${message}`,
+    listFailed: (message) => `The projects kept in this browser cannot be read: ${message}`,
     unexpected: (message) => `Unexpected error: ${message}`,
   },
 };

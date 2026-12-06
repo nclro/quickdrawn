@@ -6,9 +6,24 @@ export const fr = {
     title: 'Ouvrir le plan ou la photo du mur',
     button: 'Choisir un fichier',
     dropHint: 'ou le déposer ici',
-    formats: 'Une image (JPEG, PNG, WebP, AVIF, GIF, BMP) ou un PDF. Le fichier reste sur cet ordinateur.',
+    formats:
+      'Une image (JPEG, PNG, WebP, AVIF, GIF, BMP), un PDF, ou un projet QuickDrawn (.quickdrawn). Le fichier reste sur cet ordinateur.',
     opening: 'Ouverture du fichier…',
     anotherFile: 'Ouvrir un autre fichier',
+  },
+  savedProjects: {
+    title: 'Projets enregistrés dans ce navigateur',
+    savedAt: (date: string) => `Modifié le ${date}`,
+    step: (step: string) => `Étape : ${step}`,
+    resume: 'Reprendre',
+    remove: 'Supprimer',
+    confirmRemove: 'Supprimer ce projet du navigateur ?',
+    cancel: 'Annuler',
+    unreadable: 'Projet illisible',
+  },
+  project: {
+    download: 'Télécharger le projet',
+    downloadTitle: "Un fichier .quickdrawn, avec l'image et tout le travail, à rouvrir dans QuickDrawn sur n'importe quel ordinateur",
   },
   pdf: {
     choosePage: (fileName: string) => `${fileName} : choisissez l'image du mur`,
@@ -153,12 +168,21 @@ export const fr = {
     ],
   },
   failures: {
-    unknownFormat: "Ce fichier n'est ni une image ni un PDF.",
+    unknownFormat: "Ce fichier n'est ni une image, ni un PDF, ni un projet QuickDrawn.",
     unsupportedFormat: (format: string) =>
       `Le format ${format} n'est pas encore pris en charge : enregistrez l'image en JPEG ou en PNG.`,
     unreadableImage: "Le navigateur n'arrive pas à lire cette image.",
     unreadablePdf: 'Ce PDF est illisible, ou protégé par un mot de passe.',
     unreadablePdfImage: "Cette image du PDF est illisible : choisissez plutôt « La page entière ».",
+    damagedProject: (place: string | null) =>
+      place === null
+        ? "Ce projet QuickDrawn est abîmé : il ne peut pas être ouvert."
+        : `Ce projet QuickDrawn est abîmé (valeur fausse : ${place}) : il ne peut pas être ouvert.`,
+    newerProject: "Ce projet vient d'une version plus récente de QuickDrawn : mettez QuickDrawn à jour pour l'ouvrir.",
+    keepFailed: (message: string) =>
+      `Ce projet ne peut pas être enregistré dans le navigateur (${message}) : téléchargez-le pour garder votre travail.`,
+    saveFailed: (message: string) => `L'enregistrement dans le navigateur a échoué : ${message}`,
+    listFailed: (message: string) => `Les projets enregistrés dans ce navigateur ne peuvent pas être lus : ${message}`,
     unexpected: (message: string) => `Erreur inattendue : ${message}`,
   },
 };

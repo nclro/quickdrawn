@@ -27,6 +27,8 @@ export interface Framing {
   crop: Rectangle;
 }
 
+/** The quarter turns a framing can have: none, then one, two or three clockwise. */
+export const POSSIBLE_QUARTER_TURNS = [0, 1, 2, 3];
 /** The straightening goes from minus this to plus this, in degrees. */
 export const MAX_STRAIGHTENING = 10;
 /** The crop cannot be made smaller than this, in pixels of the image: it never shrinks to nothing nor turns inside out. */

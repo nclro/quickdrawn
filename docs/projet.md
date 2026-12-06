@@ -10,11 +10,12 @@ Démarré le 04/12/2026. Le travail fait pour le site du club est copié ici com
 
 | Étape de `BESOINS.md` | État |
 |---|---|
-| 1. Ouverture du fichier | faite le 04/12/2026 pour les images (JPEG, PNG, WebP, AVIF, GIF, BMP) et les PDF : une vignette par page, et pour chaque page son image en pleine résolution, JPEG 2000 et JBIG2 compris (le logo, les petites images et les masques sont écartés) ou la page entière dessinée à 300 dpi. Restent : le HEIC et le TIFF (un message demande de convertir l'image), l'ouverture d'un projet `.quickdrawn` ou d'un `plan.json` |
-| 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation seront enregistrés avec le projet (étape 7) |
-| 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », qui attend l'enregistrement des projets (étape 7) |
-| 4. Lignes | fait le 05/12/2026 : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Restent l'enregistrement de ces lignes (étape 7) et des essais sur d'autres murs |
-| 5 à 7 | à faire |
+| 1. Ouverture du fichier | faite le 04/12/2026 pour les images (JPEG, PNG, WebP, AVIF, GIF, BMP) et les PDF : une vignette par page, et pour chaque page son image en pleine résolution, JPEG 2000 et JBIG2 compris (le logo, les petites images et les masques sont écartés) ou la page entière dessinée à 300 dpi. Le 06/12/2026, l'ouverture d'un projet `.quickdrawn`. Restent : le HEIC et le TIFF (un message demande de convertir l'image), l'ouverture d'un `plan.json` |
+| 2. Recadrage | fait le 04/12/2026 : quarts de tour, redressement de ±10° au curseur, cadre réglé en glissant ses bords, ses coins ou son intérieur, et limité à ce que l'image redressée remplit, zoom à la molette ; l'image d'origine n'est pas modifiée. Le cadre et la rotation sont enregistrés avec le projet (étape 7) |
+| 3. Réglage de la détection | fait le 04/12/2026 : des onglets « Recadrage · Détection » passent d'une étape à l'autre. On choisit Relais ou Dégaine (Relais au départ), puis on entoure un relais ou une dégaine avec Maj + glisser (glisser seul déplace le plan) : un menu propose de l'ajouter seul, ou de l'ajouter et de chercher les semblables (un exemple). Un clic sur un point ou un exemple du genre choisi ouvre un menu de ce qu'on peut en faire : valider un point douteux, ou tous les points douteux de son genre d'un coup, rendre douteux un point sûr, retirer, remettre un point retiré (affiché en gris barré), retirer un exemple. La recherche tourne en arrière-plan, signalée par une barre qui glisse en haut de l'image ; elle garde ses comparaisons, si bien qu'un exemple ajouté ne demande que la sienne (environ une seconde) et qu'un exemple retiré ne demande presque rien, tant que l'échelle de travail ne change pas (voir plus bas). Le curseur de sensibilité, un par genre (il règle celui du genre choisi, à la souris ou à la molette), trie aussitôt les points trouvés. Compteurs en direct, points douteux en orange. Reste « reprendre les réglages d'un autre projet », que l'enregistrement des projets (étape 7) rend possible |
+| 4. Lignes | fait le 05/12/2026 : un onglet « Lignes » trace les lignes à partir des points de la détection (colonnes de dégaines, relais, branches, moulinettes, numéros de gauche à droite, disques), puis tout se corrige au clic, comme décrit dans `BESOINS.md` : ajouter, déplacer, changer ou supprimer un point, rattacher une dégaine à une autre ligne, couper ou fusionner des lignes, faire une moulinette, déplacer un disque, changer un numéro et renuméroter les autres, relier les points un à un (« Relier à partir d'ici » : prolonger une ligne sans relais, tracer une branche ou un détour, ou descendre depuis un relais, en cliquant les points ou en les ajoutant en chemin là où la détection n'a rien trouvé), supprimer une ligne entière. Les tracés qui passent par les mêmes points se dessinent côte à côte. La ligne de ce qu'on clique est mise en évidence : les autres pâlissent, et ses points passent avant les leurs. Les endroits suspects sont comptés et montrés un par un ; un grand écart ou une ligne courte jugés justes ne sont plus signalés. En revenant de la détection, les lignes s'adaptent aux points trouvés en plus ou retirés, sans défaire les corrections. Restent des essais sur d'autres murs |
+| 5. Profils, 6. Voies | à faire |
+| 7. Enregistrement et export | l'enregistrement du projet est fait le 06/12/2026 : tout seul dans le navigateur, et dans un fichier `.quickdrawn` téléchargé, qui se rouvre sur un autre ordinateur (voir plus bas). Restent l'export pour le site et l'image du tracé |
 
 Le 05/12/2026, les étapes ont été réorganisées : le regroupement en lignes et les corrections
 manuelles se font ensemble, à l'étape 4 ; les profils, les voies, puis l'enregistrement et l'export
@@ -37,7 +38,7 @@ pour les lignes, avec un historique par étape (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, et
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
+| `src/` | le code de QuickDrawn : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, `engine/` le moteur (`engine/open/` : l'ouverture des fichiers ; `engine/framing/` : le recadrage et la rotation ; `engine/detection/` : la détection par l'exemple ; `engine/lines/` : le tracé des lignes et leurs corrections ; `engine/project/` : l'enregistrement des projets, dans le navigateur et dans un fichier `.quickdrawn` ; `engine/testing/` : la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : ce fichier, et `format-voies.md`, le fichier des voies à écrire pour chaque mur |
 | `tools/` | les outils : `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn |
 | `_existant/` | l'outil actuel de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club ; mode d'emploi et leçons tirées dans `_existant/LISEZMOI.md` |
@@ -65,7 +66,8 @@ demande.
 Aucun texte n'est écrit directement dans l'écran. Chacun a un nom et se trouve dans
 `src/i18n/fr.ts` et `src/i18n/en.ts`. Le français sert de modèle : un texte ajouté en français et
 oublié en anglais (ou l'inverse) est signalé par `npm run check`. La langue suit celle du navigateur ;
-les boutons FR et EN, en haut à droite, permettent d'en changer, et le navigateur garde ce choix.
+les boutons FR et EN, en haut à droite, permettent d'en changer, et le navigateur garde ce choix
+(s'il interdit de garder les données du site, le choix dure jusqu'à la fermeture de la page).
 
 ## La détection
 
@@ -153,6 +155,33 @@ liens justes entre deux points voisins d'une ligne, les liens faux et les numér
 avec les mêmes exemples que la mesure de la détection, il trouve tous les liens de la référence,
 aucun faux, et toutes les lignes bien numérotées ; les endroits qu'il signale à vérifier sont des
 points douteux, et les dégaines que la détection manque.
+
+## L'enregistrement des projets
+
+Un projet, c'est une image et tout le travail fait dessus : le recadrage, les exemples, la
+sensibilité et les décisions de la détection, les lignes et leurs corrections, et l'étape affichée.
+
+- **Dans le navigateur** : QuickDrawn enregistre le projet ouvert une demi-seconde après chaque
+  changement, et tout de suite quand on quitte l'onglet ou qu'on ouvre un autre fichier. L'écran de
+  départ liste les projets enregistrés, le plus récent en haut, avec une vignette, la date de la
+  dernière modification et l'étape où on l'a laissé ; « Reprendre » le rouvre à cette étape,
+  « Supprimer » l'efface après confirmation. Un projet qui ne peut plus être lu reste listé comme
+  « Projet illisible », avec la raison, et ne peut qu'être supprimé. Si le navigateur refuse
+  d'enregistrer (stockage plein ou interdit), on travaille quand même, et un message invite à
+  télécharger le projet. Le navigateur range ces données par adresse : il ne les
+  retrouve que si QuickDrawn est ouvert à la même adresse (celle de `npm run dev` :
+  `http://localhost:5173`). Elles sont perdues si on efface les données du navigateur.
+- **Dans un fichier** : « Télécharger le projet », en haut, produit un fichier `.quickdrawn` qui
+  porte le nom de l'image. On le rouvre comme une image, depuis l'écran de départ, sur n'importe
+  quel ordinateur où QuickDrawn est installé ; il devient alors un nouveau projet du navigateur.
+- **Le format** : un texte JSON, avec des noms en anglais comme le code. Il commence par le nom du
+  format (`quickdrawn-project`) et son numéro de version, puis le travail, et finit par l'image,
+  telle qu'elle a été ouverte, écrite en base64 : le fichier pèse un tiers de plus que l'image. Si
+  le format change, le numéro de version augmente et QuickDrawn convertit les anciens projets en
+  les lisant.
+- **La lecture vérifie chaque valeur**, pour un fichier comme pour un projet du navigateur : un
+  fichier abîmé est refusé avec l'endroit de la valeur fausse (`wall.points[3].centre.x`), et un
+  projet d'une version plus récente demande de mettre QuickDrawn à jour.
 
 ## D'où il vient
 

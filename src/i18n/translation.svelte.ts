@@ -13,9 +13,18 @@ function isLanguage(value: string | null): value is Language {
   return languages.some((language) => language === value);
 }
 
+/**
+ * The language chosen on an earlier visit. The browser may forbid keeping the data of a site: the
+ * language of the browser is then followed, and a choice lasts until the page is closed.
+ */
 function chosenLanguage(): Language | null {
-  const stored = localStorage.getItem(CHOSEN_LANGUAGE_KEY);
-  return isLanguage(stored) ? stored : null;
+  try {
+    const stored = localStorage.getItem(CHOSEN_LANGUAGE_KEY);
+    return isLanguage(stored) ? stored : null;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 /**
@@ -38,10 +47,14 @@ class Translation {
     return textsByLanguage[this.#language];
   }
 
-  /** Changes the language of every screen, and keeps the choice for the next visits. */
+  /** Changes the language of every screen, and keeps the choice for the next visits, if the browser allows it. */
   choose(language: Language): void {
     this.#language = language;
-    localStorage.setItem(CHOSEN_LANGUAGE_KEY, language);
+    try {
+      localStorage.setItem(CHOSEN_LANGUAGE_KEY, language);
+    } catch (error) {
+      console.error(error);
+    }
   }
 }
 

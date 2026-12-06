@@ -15,6 +15,8 @@ function isoMediaHeader(mainBrand: string, otherBrand: string): Uint8Array {
 
 describe('recogniseFileKind', () => {
   it.each([
+    ['project', bytes('{"format":"quickdrawn-project","version":1,')],
+    ['project', bytes('{\n  "format": "quickdrawn-project",')],
     ['jpeg', bytes([0xff, 0xd8, 0xff, 0xe0])],
     ['png', bytes([0x89], 'PNG\r\n\x1a\n')],
     ['gif', bytes('GIF89a')],

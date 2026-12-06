@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PROJECT_FILE_EXTENSION } from '../engine/project/projectFile';
   import { translation } from '../i18n/translation.svelte';
 
   let { onFile }: { onFile: (file: File) => void } = $props();
@@ -35,7 +36,7 @@
   <h2>{translation.texts.openFile.title}</h2>
   <label class="button">
     {translation.texts.openFile.button}
-    <input type="file" accept="image/*,application/pdf" onchange={handleChosen} />
+    <input type="file" accept="image/*,application/pdf,{PROJECT_FILE_EXTENSION}" onchange={handleChosen} />
   </label>
   <p>{translation.texts.openFile.dropHint}</p>
   <p class="hint">{translation.texts.openFile.formats}</p>

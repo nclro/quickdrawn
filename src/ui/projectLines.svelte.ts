@@ -8,4 +8,8 @@ import type { Wall } from '../engine/lines/wall';
 export class ProjectLines {
   /** Null until the lines are first traced. */
   wall: Wall | null = $state.raw(null);
+
+  constructor(wall: Wall | null) {
+    this.wall = wall;
+  }
 }

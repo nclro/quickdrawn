@@ -526,6 +526,29 @@ moins cette saisie rapide.
 - une fois corrigé à la main, le projet d'une image d'essai devient son tracé de référence, qui sert
   à mesurer la détection sur cette image (comme le tracé de référence du plan d'essai aujourd'hui).
 
+**Décidé le 06/12/2026, en le construisant** :
+
+- l'écran de départ garde le choix d'un fichier (image, PDF ou projet `.quickdrawn`) et liste en
+  dessous les projets enregistrés dans le navigateur, le plus récent en haut : une vignette de
+  l'image, son nom, la date de la dernière modification et l'étape où on l'a laissé, avec
+  « Reprendre » et « Supprimer » (qui demande confirmation). Un projet repris s'ouvre à cette étape ;
+- l'enregistrement se fait une demi-seconde après chaque changement (recadrage, exemples,
+  sensibilité, décisions, lignes, étape affichée), et tout de suite quand on quitte l'onglet ou
+  qu'on ouvre un autre fichier. Un projet rouvert sans rien y changer garde sa date ;
+- le bouton « Télécharger le projet » est en haut, à côté de « Ouvrir un autre fichier » ; le
+  fichier prend le nom de l'image (`grand-mur.quickdrawn`, ou `plan-p3.quickdrawn` pour la page 3
+  d'un PDF) ;
+- un fichier `.quickdrawn` ouvert devient un nouveau projet du navigateur, même si ce projet y est
+  déjà : les dates les distinguent, et on supprime celui qu'on ne veut plus ;
+- un projet du navigateur qui ne peut plus être lu (abîmé, ou enregistré par une version plus
+  récente de QuickDrawn) reste dans la liste comme « Projet illisible », avec la raison et le seul
+  bouton « Supprimer » : il ne cache pas les autres ;
+- si le navigateur refuse d'enregistrer un projet (stockage plein ou interdit), on y travaille quand
+  même : un message invite à le télécharger pour garder le travail ;
+- les historiques d'annulation ne sont pas enregistrés : ils durent tant que l'image reste ouverte ;
+- le navigateur range ses données par adresse : QuickDrawn ne retrouve ses projets que s'il est
+  toujours ouvert à la même adresse (par exemple `http://localhost:5173`).
+
 **L'export pour le site** (décidé le 04/12/2026) : **un seul fichier** avec le plan, les voies et
 leurs chemins, plus l'image (recadrée et allégée, les coordonnées du fichier s'y rapportent). Pas
 d'export aux formats actuels (`plan.json`, CSV des voies) : l'utilisateur adapte l'extension du site
@@ -574,6 +597,14 @@ Décidé :
   « worker ») : pendant le calcul sur une grande image, l'écran ne se fige pas. **OpenCV.js**
   (bibliothèque de vision, environ 9 Mo, licence compatible) seulement si les photos l'exigent, et
   alors chargé seulement pour elles.
+- **L'enregistrement des projets** (décidé le 06/12/2026) : dans la base de données du navigateur
+  (IndexedDB), car l'image pèse plusieurs Mo ; l'image n'y est écrite qu'une fois, le reste après
+  chaque changement. Le fichier `.quickdrawn` est un texte JSON : le nom du format, son numéro de
+  version, le travail, puis l'image en base64 (un tiers plus lourde qu'en binaire, mais sans outil
+  en plus). À l'ouverture, chaque valeur est vérifiée : un fichier abîmé est signalé avec l'endroit
+  de la valeur fausse (`wall.points[3].centre.x`), un projet d'une version plus récente demande de
+  mettre QuickDrawn à jour. Les projets du navigateur passent par la même lecture : un changement de
+  format se traitera à un seul endroit, pour les fichiers comme pour le navigateur.
 - **Le moteur séparé de l'interface** (décidé le 04/12/2026) : la détection, le regroupement en
   lignes, les chemins, la lecture et l'écriture des fichiers sont du TypeScript qui ne sait rien de
   l'écran ; l'interface (Svelte) affiche et transmet les clics. Le moteur se teste avec **Vitest**,
@@ -601,6 +632,14 @@ murs de face, de côté, d'en haut, au grand angle, et des captures d'écran.
   personnes. Il faut attendre moins d'automatique sur une photo, et plus de retouches. Les photos
   d'origine, en pleine résolution, aideront beaucoup.
 - Sur une photo, les cordes pendues aux relais sont un bon indice de l'emplacement des lignes.
+- **Premiers essais sur deux photos** (06/12/2026), le moteur lancé directement : sur un mur vu de
+  face, les colonnes de dégaines sont trouvées et suivies, mais des bouts de corde et des bords de
+  prises passent pour des dégaines, et les dégaines d'un pan de couleur foncée sont manquées ; sur
+  un mur vu de côté, en forte perspective, presque rien n'est trouvé (dégaines penchées, de taille
+  changeante). Aucun réglage de la sensibilité ne sépare les vraies dégaines des fausses. Pistes
+  pour plus tard : comparer en couleur plutôt qu'en gris, des conseils de prise de vue (de face, de
+  loin, en pleine résolution, un pan par photo), puis la tolérance aux dégaines penchées ou la
+  correction de la perspective. Les photos attendent la fin des étapes 5 à 7 (décidé le 06/12/2026).
 - Chaque image corrigée à la main dans QuickDrawn deviendra une nouvelle référence pour mesurer la
   détection.
 
@@ -617,4 +656,5 @@ Restent à décider en construisant, avec des essais que l'utilisateur regarde :
 - le format du fichier exporté pour le site, à décrire dans `docs/` pour adapter l'extension
   (étape 7) ;
 - la façon de lancer QuickDrawn sur l'ordinateur : une commande qui ouvre le navigateur, ou un seul
-  fichier HTML qu'on ouvre d'un double clic.
+  fichier HTML qu'on ouvre d'un double clic. Elle doit garder la même adresse d'une fois sur
+  l'autre, pour que le navigateur retrouve les projets enregistrés (étape 7).
