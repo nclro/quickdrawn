@@ -14,8 +14,8 @@ Démarré le 04/12/2026 pour un club d'escalade. Les six premières étapes fonc
 une image ou un PDF et y choisir l'image du mur ; la tourner, la redresser et ne garder que le mur ;
 montrer quelques dégaines et relais, pour que QuickDrawn trouve tous les autres ; puis les voir
 regroupés en lignes numérotées, et tout corriger au clic ; donner son profil (dalle, vertical,
-dévers…) à chaque morceau de ligne, pan par pan ; enfin charger la liste des voies, pour les voir
-côte à côte et en couleur comme sur le site, avec les alertes à corriger. Le travail s'enregistre
+dévers…) à chaque morceau de ligne, pan par pan ; enfin charger la liste des voies (un modèle à
+remplir se télécharge d'après les lignes), pour les voir côte à côte et en couleur comme sur le site, avec les alertes à corriger. Le travail s'enregistre
 tout seul dans le navigateur, et se télécharge dans un fichier `.quickdrawn` qui se rouvre sur un
 autre ordinateur. Le plan et ses lignes s'exportent pour le site du club, avec l'image du mur
 et la liste des voies. Les besoins sont écrits dans `BESOINS.md`.

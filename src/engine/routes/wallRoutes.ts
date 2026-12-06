@@ -2,7 +2,7 @@ import type { Point } from '../geometry';
 import { anchorNames, anchorOfName } from '../lines/anchorNames';
 import { mainPath, type Line, type Wall } from '../lines/wall';
 import { foundColours, plainName, type RouteColour } from './colours';
-import { readRouteFile, type RouteFile, type WrittenRoute } from './routeFile';
+import { isExampleText, readRouteFile, type RouteFile, type WrittenRoute } from './routeFile';
 
 /** A name and the anchor it stands for, by the id of its point. */
 export interface AnchorName {
@@ -66,16 +66,20 @@ export interface PlacedRoute {
 /**
  * What is wrong with the routes on the wall. The errors make routes shown wrong, so they keep the
  * list from being exported: two lines with the same number, whose routes all go on one; a route on
- * a line that the wall does not have; a colour that is neither in the palette nor a code; two
+ * a line that the wall does not have; a colour still to choose, left empty, or one that is neither
+ * in the palette nor a code; two
  * routes of a colour on a line; an anchor whose name is now that of another, or of none, since the
- * list was loaded; an anchor that no path of the line goes up to, or that several do. The warnings
+ * list was loaded; an anchor that no path of the line goes up to, or that several do; a text of a
+ * route or of a line still between brackets, an example of the template to replace. The warnings
  * are worth a look, and do not keep it: a code the palette does not name; a line with no route;
  * traits, or discs, that overlap, at the size chosen.
  */
 export type RouteAlert =
   | { kind: 'sameNumber'; number: number; lineIds: number[] }
   | { kind: 'noLine'; route: WrittenRoute }
+  | { kind: 'colourToChoose'; route: WrittenRoute; lineId: number | null }
   | { kind: 'unknownColour'; route: WrittenRoute; colour: string; lineId: number | null }
+  | { kind: 'exampleText'; fileLine: number; text: string; lineId: number | null }
   | { kind: 'unnamedColour'; hex: string; lineIds: number[] }
   | { kind: 'sameColour'; lineId: number; routes: PlacedRoute[] }
   | { kind: 'anchorChanged'; route: PlacedRoute; anchor: string; nameNow: string | null }
@@ -120,8 +124,11 @@ export function placedRoutes(
   const alerts: RouteAlert[] = [];
   for (const written of file.routes) {
     const line = lineOfNumber.get(written.line);
+    const lineId = line?.id ?? null;
     const found = foundColours(written.colours, file.palette);
-    if (!found.isKnown) alerts.push({ kind: 'unknownColour', route: written, colour: found.unknown, lineId: line?.id ?? null });
+    if (!found.isKnown) {
+      alerts.push(plainName(found.unknown) === '' ? { kind: 'colourToChoose', route: written, lineId } : { kind: 'unknownColour', route: written, colour: found.unknown, lineId });
+    }
     if (line === undefined) alerts.push({ kind: 'noLine', route: written });
     if (line === undefined || !found.isKnown) continue;
     const anchor = written.anchor;
@@ -140,7 +147,7 @@ export function placedRoutes(
   placed.sort((first, second) => discs.get(first.lineId)!.x - discs.get(second.lineId)!.x || first.written.line - second.written.line);
   return {
     placed,
-    alerts: [...sameNumberAlerts(linesWithDisc), ...alerts, ...sameColourAlerts(placed), ...unnamedColourAlerts(placed), ...linesWithoutRoute(lineOfNumber, file)],
+    alerts: [...sameNumberAlerts(linesWithDisc), ...exampleAlerts(file, lineOfNumber), ...alerts, ...sameColourAlerts(placed), ...unnamedColourAlerts(placed), ...linesWithoutRoute(lineOfNumber, file)],
   };
 }
 
@@ -157,6 +164,19 @@ function sameNumberAlerts(linesWithDisc: Line[]): RouteAlert[] {
   const linesOfNumber = new Map<number, number[]>();
   for (const { id, number } of linesWithDisc) linesOfNumber.set(number, [...(linesOfNumber.get(number) ?? []), id]);
   return [...linesOfNumber].filter(([, lineIds]) => lineIds.length > 1).map(([number, lineIds]) => ({ kind: 'sameNumber', number, lineIds }));
+}
+
+/** The texts of the lines and of the routes still between brackets, examples of the list template left in place. */
+function exampleAlerts(file: RouteFile, lineOfNumber: Map<number, Line>): RouteAlert[] {
+  const groups = [
+    ...[...file.lines].map(([line, { instructions, fileLine }]) => ({ line, fileLine, texts: instructions })),
+    ...file.routes.map(({ line, fileLine, grade, name, setter, instructions }) => ({ line, fileLine, texts: [grade, name, setter, ...instructions] })),
+  ];
+  return groups.flatMap(({ line, fileLine, texts }) =>
+    texts
+      .filter((text): text is string => text !== null && isExampleText(text))
+      .map((text) => ({ kind: 'exampleText' as const, fileLine, text, lineId: lineOfNumber.get(line)?.id ?? null })),
+  );
 }
 
 /** A code the palette does not name, once, with the lines of its routes. */

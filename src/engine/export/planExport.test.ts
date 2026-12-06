@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHOR_ROW, column, discsOf, FRAMED, IMAGE, lineNumbered, QUICKDRAW_ROWS, shown } from '../lines/testWalls';
+import { ANCHOR_ROW, column, discsOf, FRAMED, IMAGE, lineNumbered, QUICKDRAW_ROWS, wallWithEveryKindOfPath, withLineOneWithoutAnchor } from '../lines/testWalls';
 import type { Rectangle } from '../geometry';
 import { tracedWall } from '../lines/trace';
 import { mainPath, type FramedImage, type Wall } from '../lines/wall';
@@ -8,26 +8,6 @@ import { endsOfPath } from '../profiles/stretches';
 import { newProject, type Project, type ProjectWork } from '../project/project';
 import { initialRoutes, loadedRouteFile, type WallRoutes } from '../routes/wallRoutes';
 import { exportBlocks, exportCheck, exportedPlan, planText, PLAN_FORMAT, routeErrorCount, type ExportedPlan } from './planExport';
-
-/**
- * Lines 1 to 3, the third with a branch up to the anchor at 400, where line 4 was, and the top-rope
- * line 5, on the anchor at 500. The framing keeps the whole image: the places exported are those
- * of the image.
- */
-function wallWithEveryKindOfPath(): Wall {
-  const traced = tracedWall([...column(100), ...column(200), ...column(300), ...column(400), shown('anchor', 500, ANCHOR_ROW)], FRAMED);
-  const [third, fourth] = [lineNumbered(traced, 3), lineNumbered(traced, 4)];
-  const branch = [...mainPath(third).slice(0, 2), ...mainPath(fourth).slice(2)];
-  const lines = traced.lines
-    .filter(({ id }) => id !== fourth.id)
-    .map((line) => (line.id === third.id ? { ...line, paths: [...line.paths, branch] } : line));
-  return { ...traced, lines };
-}
-
-/** The same wall, line 1 stopped under its anchor. */
-function withLineOneWithoutAnchor(wall: Wall): Wall {
-  return { ...wall, lines: wall.lines.map((line) => (line.number === 1 ? { ...line, paths: [mainPath(line).slice(0, -1)] } : line)) };
-}
 
 /** A list of routes, a red one on each line given. */
 function routesOn(wall: Wall, lineNumbers: number[]): WallRoutes {
@@ -47,6 +27,7 @@ function placesOfPath(plan: ExportedPlan, number: number, pathIndex = 0): [numbe
 
 describe('the plan exported', () => {
   it('gives each line its paths, from its disc up to an anchor with its name, and each point once, in the places of the image', () => {
+    // The framing of FRAMED keeps the whole image: the places exported are those of the image.
     const wall = wallWithEveryKindOfPath();
     const plan = exportedPlan(wall, initialProfiles(), FRAMED);
     expect(plan).toMatchObject({ format: PLAN_FORMAT, version: 1, image: { file: 'plan.webp', ...IMAGE }, profiles: [] });

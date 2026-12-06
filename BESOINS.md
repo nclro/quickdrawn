@@ -667,9 +667,33 @@ Fait le 06/12/2026 (le détail est dans `docs/projet.md`) :
 - le projet garde le texte de la liste des voies telle qu'elle a été chargée, avec les noms des
   relais à ce moment.
 
-À faire (demandé le 06/12/2026, après l'export) : un bouton qui produit un fichier JSON de la liste
-des voies, prérempli d'après les lignes tracées, que l'utilisateur remplit puis charge. Son
-contenu exact reste à décider.
+**Un modèle de liste des voies** (demandé le 06/12/2026, après l'export ; contenu décidé le même
+jour) : le bouton « Modèle de liste » de l'étape des voies télécharge un fichier JSON de la liste
+des voies, prérempli d'après les lignes tracées, que l'utilisateur remplit puis charge :
+
+- une voie à compléter par chemin des lignes qui ont leur disque, dans l'ordre des lignes : une par
+  ligne, et une par branche ou détour, avec le nom de son relais (`"anchor": "24b"`) ; sa couleur
+  est vide (`"color": ""`). Deux chemins d'une ligne qui finissent au même relais ne font qu'une
+  voie. Les voies d'une ligne vont de gauche à droite, là où leurs chemins se séparent, comme le
+  format le demande ;
+- la première voie a tous les champs possibles, avec des valeurs d'exemple (cotation « 5c », « Nom de
+  la voie », « Prénom », le mois en cours, « Consigne »), plutôt que des champs vides : une date ou
+  un relais vide ferait refuser le fichier au chargement. De même, sa ligne a une consigne d'exemple
+  (« Consigne de toute la ligne », dans `lines`), sauf si elle garde la sienne (ajouté à la demande
+  de l'utilisateur, le même jour). Les exemples suivent la langue de l'écran. Les textes d'exemple,
+  cotation comprise, sont entre crochets (`"[Nom de la voie]"`, `"[5c]"`) ; seule la date ne peut
+  pas l'être, le format imposant sa forme. Un texte entre crochets resté dans une liste est une
+  erreur, qui bloque l'export, pour qu'un exemple oublié ne parte pas sur le site (décidé après la
+  revue de code, le même jour) ;
+- le nom du mur, la palette et les consignes des lignes (celles des lignes qui existent encore) sont
+  repris de la liste déjà chargée, celle du renouvellement précédent. Pour un mur nouveau : le nom
+  de l'image, et une palette d'exemple de dix couleurs courantes, à corriger ;
+- le fichier porte le nom de l'image (`grand-mur.routes.json`) ; chaque couleur, consigne de ligne
+  et voie est sur une ligne de texte, pour copier une voie d'un coup ;
+- chargé tel quel, chaque couleur vide est une erreur « couleur à choisir », et chaque exemple entre
+  crochets une erreur « exemple du modèle », avec sa ligne dans le fichier : la liste de ce qui
+  reste à remplir. Un nom de couleur vide est refusé dans la palette : il s'afficherait vide sur le
+  site, et une couleur vide doit rester à choisir.
 
 ### 7. Enregistrement et export (étape ajoutée le 04/12/2026)
 

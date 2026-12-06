@@ -18,7 +18,7 @@ function route(line: number, colour: string | WrittenColours, { grade = null, an
 }
 
 function file(...routes: WrittenRoute[]): RouteFile {
-  return { wall: null, palette: PALETTE, lineInstructions: new Map(), routes };
+  return { wall: null, palette: PALETTE, lines: new Map(), routes };
 }
 
 /**

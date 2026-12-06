@@ -226,6 +226,27 @@ export const fr = {
     noLines: "Tracez d'abord les lignes, à l'étape « Lignes » : les voies se rattachent à leurs disques.",
     load: 'Charger la liste des voies…',
     loadTitle: "Choisir le fichier JSON des voies ; le choisir de nouveau après l'avoir modifié",
+    template: 'Modèle de liste',
+    templateTitle:
+      "Télécharger une liste des voies à remplir, d'après les lignes tracées : une voie par chemin, à compléter puis à charger. Le nom du mur, la palette et les consignes des lignes viennent de la liste déjà chargée.",
+    templateExamples: {
+      routeName: 'Nom de la voie',
+      setter: 'Prénom',
+      instruction: 'Consigne',
+      lineInstruction: 'Consigne de toute la ligne',
+      colourNames: {
+        red: 'rouge',
+        orange: 'orange',
+        yellow: 'jaune',
+        green: 'vert',
+        blue: 'bleu',
+        purple: 'violet',
+        pink: 'rose',
+        white: 'blanc',
+        grey: 'gris',
+        black: 'noir',
+      },
+    },
     fitToWindow: "Vue d'ensemble",
     noFile: 'Aucune liste de voies : chargez-la pour voir les voies sur le plan.',
     loaded: (fileName: string, routes: number) => `${fileName} : ${routes} ${routes >= 2 ? 'voies' : 'voie'}`,
@@ -254,8 +275,11 @@ export const fr = {
       sameNumber: (line: number, lines: number) =>
         `${lines} lignes portent le numéro ${line} : leurs voies vont toutes sur l'une d'elles ; changez les numéros à l'étape « Lignes ».`,
       noLine: (fileLine: number, route: string, line: number) => `Ligne ${fileLine} du fichier : la voie ${route} est sur la ligne ${line}, absente du plan.`,
+      colourToChoose: (fileLine: number) => `Ligne ${fileLine} du fichier : couleur à choisir, dans la palette (colors) ou écrite en code (#d22027).`,
       unknownColour: (fileLine: number, colour: string) =>
         `Ligne ${fileLine} du fichier : couleur « ${colour} » inconnue, ni dans la palette (colors), ni écrite en code (#d22027).`,
+      exampleText: (fileLine: number, text: string) =>
+        `Ligne ${fileLine} du fichier : « ${text} », entre crochets, est un exemple du modèle de liste : remplacez-le, ou retirez-le.`,
       unnamedColour: (hex: string) => `La couleur ${hex} n'a pas de nom : ajoutez-la à la palette (colors) de la liste des voies.`,
       sameColour: (line: number, colour: string, fileLines: number[]) =>
         `Ligne ${line} : ${fileLines.length} voies ${colour} (lignes ${fileLines.join(', ')} du fichier) ; une seule voie d'une couleur par ligne.`,
@@ -303,7 +327,7 @@ export const fr = {
         colors: 'La palette : un groupe {…} de noms et de codes, "rouge": "#d22027".',
         lines: 'Un groupe {…}, avec un numéro de ligne entre guillemets pour chaque ligne.',
         routes: 'La liste […] des voies.',
-        colour: 'Un code comme "#d22027" ou "#d22", et un nom qui ne soit pas déjà dans la palette (majuscules et accents mis à part).',
+        colour: 'Un code comme "#d22027" ou "#d22", et un nom, non vide, qui ne soit pas déjà dans la palette (majuscules et accents mis à part).',
         line: 'Un numéro de ligne entre guillemets, puis {"instructions": ["…"]}.',
         route: 'Chaque voie est un groupe {…}.',
         routeFields: {
@@ -320,6 +344,7 @@ export const fr = {
     },
     help: [
       "**Charger la liste des voies** : le fichier JSON des voies du mur (son format est décrit dans la documentation). Le chargement vérifie le fichier : pour changer une voie, modifier le fichier, puis le charger de nouveau.",
+      "**Modèle de liste** : une liste à remplir, d'après les lignes tracées. Chaque chemin d'une ligne qui a son disque a une voie dont la couleur reste à choisir, avec le nom de son relais quand ce n'est pas celui de sa ligne ; les voies d'une ligne vont de gauche à droite. La première voie montre tous les champs, et sa ligne une consigne, avec des exemples entre crochets à remplacer : tant qu'il en reste, ce sont des erreurs. Copier une voie pour en ajouter une sur la même ligne : chaque voie finit par une virgule, sauf la dernière de la liste. Le nom du mur, la palette et les consignes des lignes viennent de la liste déjà chargée ; pour un mur nouveau, une palette d'exemple, à corriger.",
       "Chaque voie est un **trait à sa couleur**, côte à côte avec les autres, tronçon par tronçon, comme sur le site. Les voies d'une ligne sont **dans l'ordre du fichier**, de gauche à droite, et le **disque** est entouré de leurs couleurs dans le même ordre, en partant du haut.",
       "**Clic sur une voie** ou sur un disque : les voies de la ligne, avec tout ce que la liste en dit (ouvreur, date, consignes, et le relais où finit la voie quand ce n'est pas celui de sa ligne) ; la voie choisie passe devant les autres.",
       "**Les losanges sont les relais.** Une voie finit au relais de sa ligne, ou à celui que le fichier lui donne (\"anchor\": \"24b\") : **le relais d'une branche porte son nom sur le plan**, le numéro de sa ligne suivi d'une lettre.",

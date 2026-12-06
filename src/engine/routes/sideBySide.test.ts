@@ -26,7 +26,7 @@ function routedWall(): { wall: Wall; routes: PlacedRoute[] } {
   const first = lineNumbered(traced, 1);
   const detour = [...mainPath(first).slice(0, 2), ...mainPath(lineNumbered(traced, 2)).slice(2)];
   const wall = { ...traced, lines: traced.lines.map((line) => (line.id === first.id ? { ...line, paths: [...line.paths, detour] } : line)) };
-  const file = { wall: null, palette: PALETTE, lineInstructions: new Map(), routes: [route(1, 'rouge', '5c'), route(1, 'blanc', '6a', '2'), route(2, 'noir', '6b')] };
+  const file = { wall: null, palette: PALETTE, lines: new Map(), routes: [route(1, 'rouge', '5c'), route(1, 'blanc', '6a', '2'), route(2, 'noir', '6b')] };
   const { placed } = placedRoutes(file, wall.lines, measuresWithDiscs(wall, FRAMED).discs, anchorNames(wall), []);
   return { wall, routes: placed };
 }

@@ -4,12 +4,14 @@
   import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
   import { measuresWithDiscs } from '../engine/lines/discs';
   import { EMPTY_WALL, isTopRope, mainPath, type FramedImage, type Wall } from '../engine/lines/wall';
-  import type { WallImage } from '../engine/open/wallImage';
+  import { sourceBaseName, type WallImage } from '../engine/open/wallImage';
   import { readRouteFile, RouteFileError } from '../engine/routes/routeFile';
+  import { routeTemplate } from '../engine/routes/routeTemplate';
   import { overlaps, routedStretches, routeSizes, routeTraits } from '../engine/routes/sideBySide';
   import { isError, loadedRouteFile, routesOfList, type PlacedRoute, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
+  import { downloadFile } from './download';
   import PlanMenu from './PlanMenu.svelte';
   import type { ProjectRoutes } from './projectRoutes.svelte';
   import RouteAlerts, { type ListedAlert } from './RouteAlerts.svelte';
@@ -122,6 +124,13 @@
     routes.current = next;
   }
 
+  /** A list of routes to fill in, for the lines as they are, named after the image as the list of the sample is. */
+  function downloadTemplate() {
+    const imageName = sourceBaseName(wallImage.source);
+    const text = routeTemplate(current, { upright, discs }, placedNow.file, imageName, translation.texts.routes.templateExamples, new Date());
+    downloadFile(new Blob([text], { type: 'application/json' }), `${imageName}.routes.json`);
+  }
+
   /** Routes undone or done again: the menu about those of now is closed. */
   function restore(previous: WallRoutes) {
     routes.current = previous;
@@ -189,8 +198,12 @@
         return texts.sameNumber(alert.number, alert.lineIds.length);
       case 'noLine':
         return texts.noLine(alert.route.fileLine, routeText(alert.route, null), alert.route.line);
+      case 'colourToChoose':
+        return texts.colourToChoose(alert.route.fileLine);
       case 'unknownColour':
         return texts.unknownColour(alert.route.fileLine, alert.colour);
+      case 'exampleText':
+        return texts.exampleText(alert.fileLine, alert.text);
       case 'unnamedColour':
         return texts.unnamedColour(alert.hex);
       case 'sameColour':
@@ -214,7 +227,9 @@
     switch (alert.kind) {
       case 'noLine':
         return null;
+      case 'colourToChoose':
       case 'unknownColour':
+      case 'exampleText':
         return alert.lineId === null ? null : (discs.get(alert.lineId) ?? null);
       case 'sameNumber':
       case 'unnamedColour':
@@ -277,6 +292,7 @@
     <UndoButtons {history} current={currentRoutes} onRestore={restore} />
     <button title={texts.loadTitle} onclick={() => fileInput.click()}>{texts.load}</button>
     <input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={(event) => load(event.currentTarget)} />
+    <button disabled={discs.size === 0} title={texts.templateTitle} onclick={downloadTemplate}>{texts.template}</button>
     <button onclick={() => wallView.fitToWindow()}>{texts.fitToWindow}</button>
     <!-- A list of routes that could not be loaded counts as an error, until another is. -->
     <button
@@ -296,7 +312,7 @@
       {@const line = lineById.get(target.lineId)}
       {#if line !== undefined}
         {@const lineRoutes = placedNow.placed.filter(({ lineId }) => lineId === line.id)}
-        {@const instructions = placedNow.file?.lineInstructions.get(line.number) ?? []}
+        {@const instructions = placedNow.file?.lines.get(line.number)?.instructions ?? []}
         {#key target}
           <PlanMenu label={texts.menu} about={markedSquare(toScreen(view, target.at))} {canvasSize}>
             <p class="caption">{texts.lineCaption(line.number, lineRoutes.length)}</p>

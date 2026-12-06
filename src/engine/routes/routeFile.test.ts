@@ -48,7 +48,7 @@ describe('file of the routes', () => {
       { name: 'noir', hex: '#231f20' },
       { name: 'blanc', hex: '#ffffff' },
     ]);
-    expect(file.lineInstructions).toEqual(new Map([[26, ['Laissez la moulinette']]]));
+    expect(file.lines).toEqual(new Map([[26, { instructions: ['Laissez la moulinette'], fileLine: 12 }]]));
     expect(file.routes.map(({ fileLine }) => fileLine)).toEqual([15, 16, 17, 18]);
     expect(file.routes[0]).toEqual({
       line: 24,
@@ -68,7 +68,7 @@ describe('file of the routes', () => {
 
   it('reads a file without lines nor wall', () => {
     const file = readRouteFile('{"format": "quickdrawn-routes", "version": 1, "colors": {}, "routes": []}');
-    expect(file).toEqual({ wall: null, palette: [], lineInstructions: new Map(), routes: [] });
+    expect(file).toEqual({ wall: null, palette: [], lines: new Map(), routes: [] });
   });
 
   it('tells a mistake of JSON at its line and column', () => {
@@ -100,10 +100,11 @@ describe('file of the routes', () => {
     expect(readRouteFile(withLastRoute('{"line": 26, "anchor": 25, "color": "rouge"}')).routes[3]!.anchor).toBe('25');
   });
 
-  it('tells a wrong colour of the palette, or one named twice, and a wrong group of a line', () => {
+  it('tells a wrong colour of the palette, one named twice or with an empty name, and a wrong group of a line', () => {
     const wrong = (place: object, isMissing = false) => ({ kind: 'wrongValue', place, isMissing });
     expect(failureOf(EXAMPLE.replace('"#f79132"', '"f79132"'))).toEqual({ problem: wrong({ part: 'colour', name: 'orange' }), line: 7 });
     expect(failureOf(EXAMPLE.replace('"orange": "#f79132"', '"Rouge": "#f79132"'))).toEqual({ problem: wrong({ part: 'colour', name: 'Rouge' }), line: 7 });
+    expect(failureOf(EXAMPLE.replace('"orange": "#f79132"', '" ": "#f79132"'))).toEqual({ problem: wrong({ part: 'colour', name: ' ' }), line: 7 });
     expect(failureOf(EXAMPLE.replace('"26": {', '"vingt-six": {'))).toEqual({ problem: wrong({ part: 'line', key: 'vingt-six' }), line: 12 });
     expect(failureOf(EXAMPLE.replace('["Laissez la moulinette"]', '"Laissez la moulinette"'))).toEqual({ problem: wrong({ part: 'line', key: '26' }), line: 12 });
   });

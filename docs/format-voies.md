@@ -64,9 +64,9 @@ Format **version 1**, proposé le 04/12/2026 ; le relais d'une voie (`anchor`) y
 
 ### `colors` : la palette
 
-Chaque couleur a un nom et un code hexadécimal (`"#d22027"`, ou en court `"#d22"`). L'ordre de la
-palette est celui de l'affichage. Les noms s'affichent tels qu'ils sont écrits ici : ce sont eux
-qu'une voie utilise.
+Chaque couleur a un nom, non vide, et un code hexadécimal (`"#d22027"`, ou en court `"#d22"`).
+L'ordre de la palette est celui de l'affichage. Les noms s'affichent tels qu'ils sont écrits ici :
+ce sont eux qu'une voie utilise.
 
 ### `lines` : ce qui vaut pour toute une ligne
 
@@ -83,7 +83,7 @@ Une voie par élément de la liste :
 | Champ | Obligatoire | Contenu |
 |---|---|---|
 | `line` | oui | le numéro de la ligne, celui du disque : `24` |
-| `anchor` | non | le relais où finit la voie, quand ce n'est pas celui de sa ligne : `"24b"` (voir plus bas). Sans lui, la voie finit au relais de sa ligne |
+| `anchor` | non | le relais où finit la voie, quand ce n'est pas celui de sa ligne : `"24b"` (voir plus bas). Sans lui, la voie finit au relais de sa ligne ; écrire celui de sa ligne (`"24"` pour la ligne 24) est permis, mais inutile |
 | `color` | oui | un nom de la palette (`"orange"`), un code hexadécimal (`"#73339c"`), ou deux couleurs pour une voie bicolore (`["noir", "blanc"]`) |
 | `grade` | non | la cotation : `"6a+"`. Sans cotation, la voie est « pas encore cotée » |
 | `name` | non | le nom de la voie |
@@ -104,6 +104,9 @@ Règles :
   `"gris fonce"` désignent la même couleur.
 - Une couleur donnée par son seul code hexadécimal, absente de la palette, n'a pas de nom :
   QuickDrawn le signale, pour que vous l'ajoutiez à la palette avec son nom.
+- **Un texte entre crochets** (`"[Nom de la voie]"`) est un exemple du modèle de liste (voir plus
+  bas), resté à sa place : QuickDrawn le signale comme une erreur, qui empêche l'export. Cela vaut
+  pour la cotation, le nom, l'ouvreur et les consignes, de la voie comme de la ligne.
 
 ### Les noms des relais
 
@@ -130,6 +133,36 @@ QuickDrawn nomme les relais lui-même, d'après les lignes tracées, et montre l
 Comme pour les couleurs, les majuscules ne comptent pas : `"24B"` vaut `"24b"`. Quand aucun chemin
 de la ligne de la voie ne va au relais nommé, ou quand plusieurs y vont, QuickDrawn le signale dans
 ses alertes et dessine la voie jusqu'au relais de sa ligne.
+
+## Partir d'un modèle
+
+À l'étape « Voies », le bouton « Modèle de liste » télécharge un fichier des voies à remplir,
+d'après les lignes tracées. Il porte le nom de l'image (`grand-mur.routes.json`) :
+
+- **une voie par chemin**, dans l'ordre des lignes : une pour chaque ligne, et une pour chaque
+  branche ou détour, avec le nom de son relais déjà écrit (`"anchor": "24b"`). Sa couleur reste à
+  choisir (`"color": ""`). Seules les lignes qui ont leur disque, donc leur relais, ont des voies :
+  une ligne qui ne monte pas encore à un relais est à corriger d'abord, à l'étape « Lignes » ;
+- **les voies d'une ligne vont de gauche à droite**, d'après l'endroit où leurs chemins se séparent,
+  comme le demande la règle de l'ordre (plus haut) ;
+- **la première voie montre tous les champs**, et **sa ligne une consigne** de toute la ligne (dans
+  `lines`), avec des exemples : la date du mois en cours, et des textes entre crochets (`"grade":
+  "[5c]"`, `"name": "[Nom de la voie]"`), à remplacer ou à supprimer. Son `anchor` peut être retiré
+  quand c'est le relais de sa ligne ;
+- **le nom du mur, la palette et les consignes des lignes** viennent de la liste déjà chargée, celle
+  du renouvellement précédent (les consignes des lignes qui n'existent plus sont laissées de côté).
+  Une consigne suit le numéro de sa ligne : si les lignes ont été renumérotées depuis, vérifiez
+  qu'elle est toujours sur la bonne. Pour un mur nouveau, le nom du mur est celui de l'image, et la
+  palette est un exemple de couleurs courantes, à corriger et à compléter.
+
+Pour ajouter une voie sur la même ligne, copier sa ligne de texte. Chaque voie finit par une
+virgule, sauf la dernière de la liste : en copiant la dernière, ajouter une virgule entre elle et sa
+copie.
+
+Le modèle se charge tel quel : chaque couleur encore à choisir (« couleur à choisir ») et chaque
+exemple entre crochets resté à sa place est une erreur dans les alertes, avec la ligne du fichier où
+il se trouve. C'est la liste de ce qui reste à remplir. Seule la date d'exemple, une date possible,
+n'est pas signalée : à vérifier.
 
 ## Depuis un CSV des voies
 

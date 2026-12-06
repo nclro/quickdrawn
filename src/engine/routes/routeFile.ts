@@ -23,8 +23,8 @@ import { JsonSyntaxError, parseJsonWithLines, type JsonSyntaxProblem, type JsonW
 
 /** The name of the format, written first: it tells a list of routes apart from any other file. */
 export const ROUTES_FORMAT = 'quickdrawn-routes';
-/** The version of the format this QuickDrawn reads. */
-const ROUTES_FORMAT_VERSION = 1;
+/** The version of the format this QuickDrawn reads and writes. */
+export const ROUTES_FORMAT_VERSION = 1;
 
 /** A colour of the palette: its name, as written, and its code, as `#rrggbb` in small letters. */
 export interface PaletteColour {
@@ -52,13 +52,35 @@ export interface WrittenRoute {
   fileLine: number;
 }
 
+/** A line as the file gives it, in `lines`: what holds for the whole line. */
+export interface WrittenLine {
+  instructions: string[];
+  /** The line of the file where its group starts, from 1. */
+  fileLine: number;
+}
+
 export interface RouteFile {
   /** The name of the wall, if the file gives it. */
   wall: string | null;
   palette: PaletteColour[];
-  /** The instructions of whole lines, by the number of the line. */
-  lineInstructions: Map<number, string[]>;
+  /** By the number of the line. */
+  lines: Map<number, WrittenLine>;
   routes: WrittenRoute[];
+}
+
+/** An example of the list template is a text between brackets, so that one left in place is told: "[Name of the route]". */
+const EXAMPLE_OPENING = '[';
+const EXAMPLE_CLOSING = ']';
+
+/** A text written as an example, by the list template. */
+export function exampleText(text: string): string {
+  return `${EXAMPLE_OPENING}${text}${EXAMPLE_CLOSING}`;
+}
+
+/** Whether a text of a list is an example of the template left in place: one between brackets. */
+export function isExampleText(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.startsWith(EXAMPLE_OPENING) && trimmed.endsWith(EXAMPLE_CLOSING);
 }
 
 /** The fields of the whole file, and those of a route, as written in it. */
@@ -124,13 +146,17 @@ const readColours: Reader<WrittenColours> = (value, place) => {
   return [colours[0]!, colours[1]!];
 };
 
-/** The palette, each name once, whatever its capitals and accents: a route names one colour. */
+/**
+ * The palette, each name once, whatever its capitals and accents: a route names one colour. None is
+ * empty: a route whose colour is still to choose leaves it empty.
+ */
 const readPalette: Reader<PaletteColour[]> = (value, place) => {
   const palette = readRecord(readColourCode)(value, place).map(([name, hex]) => ({ name, hex }));
   const seen = new Set<string>();
   for (const { name } of palette) {
-    if (seen.has(plainName(name))) throw new WrongValueError(fieldPlace(place, name));
-    seen.add(plainName(name));
+    const plain = plainName(name);
+    if (plain === '' || seen.has(plain)) throw new WrongValueError(fieldPlace(place, name));
+    seen.add(plain);
   }
   return palette;
 };
@@ -177,7 +203,9 @@ export function readRouteFile(text: string): RouteFile {
     return {
       wall,
       palette: colors,
-      lineInstructions: lineGroups ?? new Map(),
+      lines: new Map(
+        [...(lineGroups ?? [])].map(([number, instructions]) => [number, { instructions, fileLine: lineOfPlace(lines, fieldPlace('lines', String(number)))! }]),
+      ),
       routes: routes.map(({ color, ...route }, index) => ({ ...route, colours: color, fileLine: lineOfPlace(lines, itemPlace('routes', index))! })),
     };
   } catch (error) {

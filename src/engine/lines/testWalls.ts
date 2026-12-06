@@ -4,7 +4,8 @@ import { initialFraming } from '../framing/framing';
 import type { Point } from '../geometry';
 import { measuresWithDiscs } from './discs';
 import { suspectsOf, type Suspect } from './suspects';
-import type { FramedImage, Line, Wall } from './wall';
+import { tracedWall } from './trace';
+import { mainPath, type FramedImage, type Line, type Wall } from './wall';
 
 export const IMAGE = { width: 1000, height: 800 };
 export const FRAMED: FramedImage = { image: IMAGE, framing: initialFraming(IMAGE) };
@@ -37,6 +38,29 @@ export function lineNumbered(wall: Wall, number: number): Line {
   const line = wall.lines.find((other) => other.number === number);
   if (line === undefined) throw new Error(`No line ${number}`);
   return line;
+}
+
+/** Lines 1 to 4, and the top-rope line 5, on the anchor at 500. */
+export function columnsAndTopRope(): Wall {
+  return tracedWall([...column(100), ...column(200), ...column(300), ...column(400), shown('anchor', 500, ANCHOR_ROW)], FRAMED);
+}
+
+/** The wall, the line of the second number gone, and its column a branch of the line of the first, from its second quickdraw. */
+export function withBranch(wall: Wall, number: number, branchTo: number): Wall {
+  const [line, gone] = [lineNumbered(wall, number), lineNumbered(wall, branchTo)];
+  const branch = [...mainPath(line).slice(0, 2), ...mainPath(gone).slice(2)];
+  const lines = wall.lines.filter(({ id }) => id !== gone.id).map((other) => (other.id === line.id ? { ...other, paths: [...other.paths, branch] } : other));
+  return { ...wall, lines };
+}
+
+/** Lines 1 to 3, the third with a branch to the right, up to the anchor at 400, where line 4 was, and the top-rope line 5, on the anchor at 500. */
+export function wallWithEveryKindOfPath(): Wall {
+  return withBranch(columnsAndTopRope(), 3, 4);
+}
+
+/** The same wall, line 1 stopped under its anchor: it has no disc. */
+export function withLineOneWithoutAnchor(wall: Wall): Wall {
+  return { ...wall, lines: wall.lines.map((line) => (line.number === 1 ? { ...line, paths: [mainPath(line).slice(0, -1)] } : line)) };
 }
 
 /** The paths of a line as places, "x,y", from the bottom up. */
