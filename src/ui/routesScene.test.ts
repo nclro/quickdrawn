@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RouteSizes } from '../engine/routes/sideBySide';
+import { discSizesAround, type RouteSizes } from '../engine/routes/sideBySide';
 import type { PlacedRoute } from '../engine/routes/wallRoutes';
+import { DISC_RADIUS } from './canvasDrawing';
 import { clickedAt, routesSceneOf } from './routesScene';
 import { INITIAL_VIEW } from './viewTransform';
 
@@ -27,5 +28,32 @@ describe('the scene of the routes', () => {
       ['1 left', true],
       ['1 right', false],
     ]);
+  });
+
+  it('draw a disc at the scale of the view, but never larger than at the other steps, and scale the traits', () => {
+    const drawing = { traits: [], paths: [], discs: [], anchors: [], topRopeLines: new Set<number>(), sizes: SIZES };
+    const close = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 4 }, null, null);
+    const far = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 0.25 }, null, null);
+    expect(close.discSizes).toEqual(discSizesAround(DISC_RADIUS));
+    expect(far.discSizes.centreRadius).toBe(SIZES.centreRadius / 4);
+    expect([close.traitWidths.traitWidth, far.traitWidths.traitWidth]).toEqual([4 * SIZES.traitWidth, SIZES.traitWidth / 4]);
+  });
+
+  it('draw the starts of the traits in under their disc when they grow wider than it', () => {
+    const traits = [-7.3, 0, 7.3].map((offset, index) => ({
+      route: route(`1 ${index}`, 1),
+      places: [{ x: 100 + offset, y: 560 }, { x: 100 + offset, y: 200 }],
+    }));
+    const discs = [{ lineId: 1, number: 1, centre: { x: 100, y: 560 }, routes: [['#d22027'], ['#d22027'], ['#d22027']] }];
+    const drawing = { traits, paths: [], discs, anchors: [], topRopeLines: new Set<number>(), sizes: SIZES };
+    const whole = routesSceneOf(drawing, INITIAL_VIEW, null, null);
+    expect(whole.traits.map(({ places }) => places[0])).toEqual(traits.map(({ places }) => places[0]));
+    const close = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 4 }, null, null);
+    const reach = close.discSizes.discRadius - close.traitWidths.edgeWidth / 2;
+    const starts = close.traits.map(({ places }) => places[0]!.x - 400);
+    expect(starts[0]).toBeCloseTo(-reach);
+    expect(starts[1]).toBeCloseTo(0);
+    expect(starts[2]).toBeCloseTo(reach);
+    expect(close.traits.map(({ places }) => places[1]!.x - 400)).toEqual([-29.2, 0, 29.2].map((offset) => expect.closeTo(offset)));
   });
 });

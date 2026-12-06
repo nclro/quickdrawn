@@ -234,15 +234,22 @@ passe que sur deux pans, pour un profil en trois parties.
 - **Le dessin** : un trait de la couleur de la voie, un peu transparent, sur un liseré sombre plus
   large. Sous les voies, les chemins des lignes en trait gris fin montrent ceux qu'une voie peut
   prendre ; par-dessus le bout des traits, les relais sont des losanges gris.
-- **La taille** : le site dessine avec un disque de rayon 19, des traits larges de 4,5 et espacés de
-  5,5, sur un plan où deux disques voisins sont à 52 pixels l'un de l'autre (l'écart habituel, la
-  médiane). QuickDrawn mesure cet écart sur le mur et en déduit les mêmes tailles de disque ; ses
-  traits sont un peu plus fins (3,5, avec le même liseré de 0,9 de chaque côté) et séparés par un
-  léger vide (2) : ils sont espacés de 7,3.
+- **La taille des traits** : le site dessine avec des traits larges de 4,5 et espacés de 5,5, sur un
+  plan où deux disques voisins sont à 52 pixels l'un de l'autre (l'écart habituel, la médiane).
+  QuickDrawn mesure cet écart sur le mur et en déduit l'échelle des traits ; ils sont un peu plus
+  fins que sur le site (3,5, avec le même liseré de 0,9 de chaque côté) et séparés par un léger vide
+  (2) : ils sont espacés de 7,3 à l'échelle du site.
+- **La taille des disques** suit les proportions du site (un disque de rayon 19 pour un centre de
+  12,5 et un numéro de 16), à l'échelle du mur, mais leur centre blanc n'a jamais plus à l'écran
+  que le rayon des disques des autres étapes, 11 pixels : l'anneau des couleurs a alors un rayon
+  d'environ 16,7 pixels, et le numéro environ 14 pixels de haut. Quand les traits d'une ligne
+  s'écartent de plus que le rayon de son disque, moins la moitié de leur liseré, leurs départs se
+  resserrent vers son centre, tous dans la même proportion, sur le premier tronçon.
 - **Les chevauchements** : deux tronçons qui n'ont ni point ni voie en commun, plus proches que la
-  moitié de leurs largeurs, ou deux disques dont les anneaux de couleurs se touchent. Avec la liste
-  du club sur les lignes du tracé de référence, il n'y en a aucun à la taille du site ; à 150 %, les
-  disques de 16 paires de lignes voisines sur 25 se toucheraient.
+  moitié de leurs largeurs, ou deux disques dont les anneaux de couleurs se touchent à l'échelle du
+  mur, aux proportions du site (un rayon de 19 pour un écart de 52 entre les disques). Avec la liste
+  du club sur les lignes du tracé de référence, il n'y en a aucun ; à 150 %, les disques de 16
+  paires de lignes voisines sur 25 se toucheraient.
 - **Le modèle de fichier** range les chemins d'une ligne de gauche à droite d'après la direction
   qu'ils prennent là où ils se séparent. Deux chemins d'une ligne qui finissent au même relais ne
   font qu'une voie. Chaque couleur, consigne de ligne et voie y est sur une ligne de texte, pour

@@ -149,10 +149,17 @@ une voie, on change la liste, puis on la charge de nouveau.
 - un trait à la couleur de la voie, avec un liseré sombre ; une voie bicolore en tirets qui
   alternent ses deux couleurs, et sa part de l'anneau du disque coupée en deux ; les voies d'une
   moulinette en tirets séparés par des vides ;
-- **une taille calculée d'après l'écart entre deux disques voisins**, qui retombe sur celle du site
-  pour le mur du club : des tailles fixes ne conviendraient pas à l'image d'un autre mur, plus
-  grande ou aux lignes plus serrées. Elle n'est pas exportée : le site mesure lui-même cet écart.
-  Les chevauchements se vérifient à cette taille, la seule qui compte ;
+- **des traits à l'échelle du mur**, calculée d'après l'écart entre deux disques voisins, qui
+  retombe sur celle du site pour le mur du club : des traits de taille fixe ne tiendraient pas côte
+  à côte entre deux lignes sur l'image d'un autre mur, plus grande ou aux lignes plus serrées. Cette
+  échelle n'est pas exportée : le site mesure lui-même cet écart ;
+- **des disques à l'échelle du mur, mais jamais plus grands à l'écran qu'aux autres étapes** : à
+  l'échelle du mur, un disque fait les trois quarts de l'écart entre deux lignes, ce qui passe sur
+  le plan d'un mur entier, mais cache le pied du mur sur une photo prise de près ; à une taille
+  fixe à l'écran, les disques voisins se recouvriraient quand on voit tout le mur. Quand les traits
+  d'une ligne sont plus larges que son disque (en zoomant), leurs départs se resserrent vers son
+  centre, pour partir de sous le disque. L'extension du site devra faire de même. Les
+  chevauchements des disques se vérifient à l'échelle du mur, aux proportions du site ;
 - **des traits un peu plus fins que sur le site, séparés par un léger vide**, là où le site fait se
   chevaucher leurs liserés : l'extension du site devra dessiner de même.
 

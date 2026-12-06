@@ -9,8 +9,8 @@ import type { UprightPoint } from '../lines/wall';
 import { endsOfPath, placeBelow, stretchKey, type StretchEnds } from '../profiles/stretches';
 import type { PlacedRoute } from './wallRoutes';
 
-/** The sizes the routes are drawn at, in pixels of the upright image. */
-export interface RouteSizes {
+/** The sizes of a disc, ringed with the colours of its routes. */
+export interface DiscSizes {
   /** The outer edge of the ring of the colours. */
   discRadius: number;
   /** The white centre of the disc, where its number is. */
@@ -18,6 +18,10 @@ export interface RouteSizes {
   /** The white edge around the ring. */
   discEdge: number;
   numberSize: number;
+}
+
+/** The sizes the routes are drawn at, in pixels of the upright image. */
+export interface RouteSizes extends DiscSizes {
   /** From the middle of a trait to that of the next one. */
   traitSpacing: number;
   traitWidth: number;
@@ -49,15 +53,16 @@ const MITER_LIMIT = 2;
 const PARALLEL_SINE = 1e-6;
 
 /**
- * The sizes for a wall: those of the site, scaled by the spacing between its lines, as the site
- * scales them. The spacing between lines is that of the discs next to each other; on a wall with
- * less than two discs, the spacing between its quickdraws stands for it.
+ * The sizes for a wall: those of the site, scaled by the spacing between its lines. The spacing
+ * between lines is that of the discs next to each other; on a wall with less than two discs, the
+ * spacing between its quickdraws stands for it. The traits are drawn at these sizes, and the discs
+ * too, but never larger on the screen than those of the other steps.
  */
 export function routeSizes(discs: Map<number, Point>, wallSpacing: number | null): RouteSizes {
   return scaledSizes(SITE_SIZES, (lineSpacing(discs) ?? wallSpacing ?? SITE_LINE_SPACING) / SITE_LINE_SPACING);
 }
 
-/** All the sizes times a factor: those of the site for a wall, or those of the image on the canvas. */
+/** All the sizes times a factor: those of the site, for a wall. */
 export function scaledSizes(sizes: RouteSizes, factor: number): RouteSizes {
   return {
     discRadius: sizes.discRadius * factor,
@@ -67,6 +72,17 @@ export function scaledSizes(sizes: RouteSizes, factor: number): RouteSizes {
     traitSpacing: sizes.traitSpacing * factor,
     traitWidth: sizes.traitWidth * factor,
     edgeWidth: sizes.edgeWidth * factor,
+  };
+}
+
+/** The sizes of a disc in the proportions of the site, its white centre of the radius given. */
+export function discSizesAround(centreRadius: number): DiscSizes {
+  const factor = centreRadius / SITE_SIZES.centreRadius;
+  return {
+    discRadius: SITE_SIZES.discRadius * factor,
+    centreRadius,
+    discEdge: SITE_SIZES.discEdge * factor,
+    numberSize: SITE_SIZES.numberSize * factor,
   };
 }
 

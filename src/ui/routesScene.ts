@@ -1,6 +1,6 @@
 import { best, distance, distanceToSegment, type Point, type Rectangle } from '../engine/geometry';
-import { scaledSizes, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
-import { anchorDiamondSquare, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
+import { discSizesAround, type DiscSizes, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
+import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -73,10 +73,17 @@ export interface RoutesScene {
   traits: SceneTrait[];
   discs: SceneDisc[];
   anchors: SceneAnchor[];
-  /** In screen pixels. */
-  sizes: RouteSizes;
+  traitWidths: TraitWidths;
+  discSizes: DiscSizes;
   /** The place an alert is about, if one is shown. */
   alertPlace: Point | null;
+}
+
+/** The widths of the traits, in screen pixels: at the scale of the view. */
+export interface TraitWidths {
+  traitWidth: number;
+  /** The dark edge of a trait, wider than it. */
+  edgeWidth: number;
 }
 
 /** An anchor, by its box in the upright image. */
@@ -106,6 +113,9 @@ export interface RoutesDrawing {
 }
 
 export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey: string | null, alertPlace: Point | null): RoutesScene {
+  const traitWidths = { traitWidth: drawing.sizes.traitWidth * view.scale, edgeWidth: drawing.sizes.edgeWidth * view.scale };
+  const discSizes = discSizesOnScreen(drawing.sizes, view.scale);
+  const discs = drawing.discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre) }));
   const traits = drawing.traits.map(({ route, places }) => ({
     routeKey: route.key,
     lineId: route.lineId,
@@ -116,12 +126,46 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
   }));
   return {
     paths: drawing.paths.map(({ places, isTopRope }) => ({ places: places.map((place) => toScreen(view, place)), isTopRope })),
-    traits: traits.sort((first, second) => Number(second.isFaded) - Number(first.isFaded)),
-    discs: drawing.discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre) })),
+    traits: startingUnderDiscs(traits, discs, discSizes.discRadius - traitWidths.edgeWidth / 2).sort(
+      (first, second) => Number(second.isFaded) - Number(first.isFaded),
+    ),
+    discs,
     anchors: drawing.anchors.map(({ box, name }) => ({ square: anchorDiamondSquare(rectangleToScreen(view, box)), name })),
-    sizes: scaledSizes(drawing.sizes, view.scale),
+    traitWidths,
+    discSizes,
     alertPlace: alertPlace === null ? null : toScreen(view, alertPlace),
   };
+}
+
+/**
+ * A disc is drawn at the scale of the view, as on the site, but never larger on the screen than
+ * those of the other steps, whose radius is that of its white centre: on a photo taken close, a
+ * disc at the scale of the wall would hide its foot; seen from afar, it does not cover its neighbours.
+ */
+function discSizesOnScreen(wallSizes: RouteSizes, scale: number): DiscSizes {
+  return discSizesAround(Math.min(DISC_RADIUS, wallSizes.centreRadius * scale));
+}
+
+/**
+ * The traits of a line start side by side from its disc. Zoomed in, they grow wider than the disc,
+ * which keeps its size: their starts then draw in towards its centre, all in the same proportion,
+ * so as to stay under it, the farthest within this reach.
+ */
+function startingUnderDiscs(traits: SceneTrait[], discs: SceneDisc[], reach: number): SceneTrait[] {
+  const widest = new Map<number, number>();
+  const centres = new Map(discs.map(({ lineId, centre }) => [lineId, centre]));
+  for (const { lineId, places } of traits) {
+    const centre = centres.get(lineId);
+    if (centre !== undefined) widest.set(lineId, Math.max(widest.get(lineId) ?? 0, distance(centre, places[0]!)));
+  }
+  return traits.map((trait) => {
+    const centre = centres.get(trait.lineId);
+    const farthest = widest.get(trait.lineId) ?? 0;
+    if (centre === undefined || farthest <= reach) return trait;
+    const share = Math.max(0, reach) / farthest;
+    const [start, ...rest] = trait.places;
+    return { ...trait, places: [{ x: centre.x + (start!.x - centre.x) * share, y: centre.y + (start!.y - centre.y) * share }, ...rest] };
+  });
 }
 
 export function drawRoutesScene(context: CanvasRenderingContext2D, scene: RoutesScene): void {
@@ -132,8 +176,8 @@ export function drawRoutesScene(context: CanvasRenderingContext2D, scene: Routes
   }
   context.setLineDash([]);
   // The edges first, under all the colours, as on the site.
-  for (const trait of scene.traits) drawTraitEdge(context, trait, scene.sizes);
-  for (const trait of scene.traits) drawTraitColours(context, trait, scene.sizes);
+  for (const trait of scene.traits) drawTraitEdge(context, trait, scene.traitWidths);
+  for (const trait of scene.traits) drawTraitColours(context, trait, scene.traitWidths);
   context.setLineDash([]);
   context.lineDashOffset = 0;
   for (const { square, name } of scene.anchors) {
@@ -141,28 +185,28 @@ export function drawRoutesScene(context: CanvasRenderingContext2D, scene: Routes
     if (name !== null) drawAnchorName(context, square, name);
   }
   context.globalAlpha = 1;
-  for (const disc of scene.discs) drawRingedDisc(context, disc, scene.sizes);
-  if (scene.alertPlace !== null) drawAlertRing(context, scene.alertPlace, scene.sizes);
+  for (const disc of scene.discs) drawRingedDisc(context, disc, scene.discSizes);
+  if (scene.alertPlace !== null) drawAlertRing(context, scene.alertPlace, scene.discSizes);
 }
 
 /** The length of a dash, and of the gap between two dashes of a route of a top-rope line. */
-function dashLength(sizes: RouteSizes): number {
-  return DASH_WIDTHS * sizes.traitWidth;
+function dashLength(widths: TraitWidths): number {
+  return DASH_WIDTHS * widths.traitWidth;
 }
 
-function drawTraitEdge(context: CanvasRenderingContext2D, trait: SceneTrait, sizes: RouteSizes) {
-  const dash = dashLength(sizes);
+function drawTraitEdge(context: CanvasRenderingContext2D, trait: SceneTrait, widths: TraitWidths) {
+  const dash = dashLength(widths);
   context.setLineDash(trait.isTopRope ? [dash, dash] : []);
   context.lineDashOffset = 0;
-  strokeLine(context, trait.places, EDGE_COLOUR, sizes.edgeWidth, trait.isFaded ? FADED_OPACITY : 1);
+  strokeLine(context, trait.places, EDGE_COLOUR, widths.edgeWidth, trait.isFaded ? FADED_OPACITY : 1);
 }
 
 /**
  * The colours of a trait: one, whole; or two, in dashes that take turns. A trait of a top-rope line
  * leaves a gap after each dash.
  */
-function drawTraitColours(context: CanvasRenderingContext2D, trait: SceneTrait, sizes: RouteSizes) {
-  const dash = dashLength(sizes);
+function drawTraitColours(context: CanvasRenderingContext2D, trait: SceneTrait, widths: TraitWidths) {
+  const dash = dashLength(widths);
   const step = trait.isTopRope ? 2 * dash : dash;
   const period = step * trait.colours.length;
   const opacity = (trait.isFaded ? FADED_OPACITY : 1) * TRAIT_OPACITY;
@@ -170,12 +214,12 @@ function drawTraitColours(context: CanvasRenderingContext2D, trait: SceneTrait, 
     const isWhole = trait.colours.length === 1 && !trait.isTopRope;
     context.setLineDash(isWhole ? [] : [dash, period - dash]);
     context.lineDashOffset = -index * step;
-    strokeLine(context, trait.places, colour, sizes.traitWidth, opacity);
+    strokeLine(context, trait.places, colour, widths.traitWidth, opacity);
   });
 }
 
 /** A disc as on the site: white, ringed with a part for each route, its number in its centre. */
-function drawRingedDisc(context: CanvasRenderingContext2D, disc: SceneDisc, sizes: RouteSizes) {
+function drawRingedDisc(context: CanvasRenderingContext2D, disc: SceneDisc, sizes: DiscSizes) {
   const { x, y } = disc.centre;
   context.save();
   context.shadowColor = DISC_SHADOW;
@@ -211,7 +255,7 @@ function fillCircle(context: CanvasRenderingContext2D, { x, y }: Point, radius: 
   context.fill();
 }
 
-function drawAlertRing(context: CanvasRenderingContext2D, { x, y }: Point, sizes: RouteSizes) {
+function drawAlertRing(context: CanvasRenderingContext2D, { x, y }: Point, sizes: DiscSizes) {
   context.beginPath();
   context.arc(x, y, Math.max(ALERT_RING_MIN_RADIUS, ALERT_RING_DISC_SHARE * (sizes.discRadius + sizes.discEdge)), 0, TURN);
   context.strokeStyle = DOUBTFUL_COLOUR;
@@ -223,10 +267,10 @@ function drawAlertRing(context: CanvasRenderingContext2D, { x, y }: Point, sizes
 export type ClickedRoute = { kind: 'disc'; lineId: number } | { kind: 'route'; routeKey: string; lineId: number };
 
 export function clickedAt(scene: RoutesScene, place: Point): ClickedRoute | null {
-  const discReach = Math.max(HIT_DISTANCE, scene.sizes.discRadius + scene.sizes.discEdge);
+  const discReach = Math.max(HIT_DISTANCE, scene.discSizes.discRadius + scene.discSizes.discEdge);
   const disc = scene.discs.find(({ centre }) => distance(centre, place) <= discReach);
   if (disc !== undefined) return { kind: 'disc', lineId: disc.lineId };
-  const reach = Math.max(HIT_DISTANCE, scene.sizes.traitWidth / 2);
+  const reach = Math.max(HIT_DISTANCE, scene.traitWidths.traitWidth / 2);
   const nearest = best([...scene.traits].reverse(), (trait) => {
     const away = distanceToPolyline(place, trait.places);
     return away <= reach ? away : null;

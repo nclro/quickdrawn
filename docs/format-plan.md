@@ -25,8 +25,9 @@ voies `input/plan.routes.json`.
 Le plan contient ce qui change rarement : les lignes, leurs chemins et les profils de leurs
 tronçons. **Les voies n'y sont pas** : elles changent à chaque renouvellement, et elles sont dans
 `routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des lignes.
-Il n'y a pas non plus de tailles (disques, traits) : le site les déduit de l'écart entre les
-disques, qu'il mesure.
+Il n'y a pas non plus de tailles : le site les déduit de l'écart entre les disques, qu'il mesure,
+et, comme QuickDrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
+`projet.md`, « Les voies »).
 
 L'export est refusé pour une erreur des lignes : aucune ligne tracée, une ligne sans relais, une
 ligne qui finit sur un relais proposé par le tracé et pas encore validé, deux lignes du même
