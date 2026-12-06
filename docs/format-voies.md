@@ -104,7 +104,7 @@ Règles :
   `"gris fonce"` désignent la même couleur.
 - Une couleur donnée par son seul code hexadécimal, absente de la palette, n'a pas de nom :
   QuickDrawn le signale, pour que vous l'ajoutiez à la palette avec son nom.
-- **Un texte entre crochets** (`"[Nom de la voie]"`) est un exemple du modèle de liste (voir plus
+- **Un texte entre crochets** (`"[Nom de la voie]"`) est un exemple du modèle de fichier (voir plus
   bas), resté à sa place : QuickDrawn le signale comme une erreur, qui empêche l'export. Cela vaut
   pour la cotation, le nom, l'ouvreur et les consignes, de la voie comme de la ligne.
 
@@ -136,7 +136,7 @@ ses alertes et dessine la voie jusqu'au relais de sa ligne.
 
 ## Partir d'un modèle
 
-À l'étape « Voies », le bouton « Modèle de liste » télécharge un fichier des voies à remplir,
+À l'étape « Voies », le bouton « Modèle de fichier » télécharge un fichier des voies à remplir,
 d'après les lignes tracées. Il porte le nom de l'image (`grand-mur.routes.json`) :
 
 - **une voie par chemin**, dans l'ordre des lignes : une pour chaque ligne, et une pour chaque

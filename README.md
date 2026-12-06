@@ -33,8 +33,8 @@ npm run dev      # starts QuickDrawn: open the address shown (http://localhost:5
 
 ## Documentation (in French)
 
-- `BESOINS.md`: what QuickDrawn must do, its steps and its technical choices;
-- `docs/projet.md`: the project in detail (folders, origin, requirements);
+- `BESOINS.md`: what QuickDrawn must do, and why: its steps and its technical choices;
+- `docs/projet.md`: the project in detail (progress, folders, commands, how it works);
 - `docs/format-voies.md`: the routes file to write for each wall;
 - `docs/format-plan.md`: the plan exported for the club's site.
 
