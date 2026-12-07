@@ -1,15 +1,26 @@
 import { best, distance, distanceToSegment, type Point, type Rectangle } from '../engine/geometry';
-import { discSizesAround, type DiscSizes, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
-import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, fillCircle, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
+import { discSizesAround, type DiscSizes, type PitchLabel, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
+import {
+  anchorDiamondSquare,
+  DISC_RADIUS,
+  DOUBTFUL_COLOUR,
+  drawAnchorDiamond,
+  drawAnchorName,
+  drawPitchName,
+  fillCircle,
+  strokeLine,
+  TOP_ROPE_DASH,
+} from './canvasDrawing';
 import { drawCommentMarks, markOnDiamond, markOnRound, type CommentMark } from './commentMarks';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
  * The step of the routes as drawn on the canvas, in its pixels, as the site of the club draws them:
- * a trait for each route, side by side, with a dark edge, and a disc under each line, ringed with
- * the colours of its routes. Under them, the paths of the lines, thin, show those a route can take;
- * over their ends, the anchors are diamonds, as at the step of the lines, those of the branches
- * with their names, which the list of the routes gives.
+ * a trait for each route, pitch by pitch, side by side, with a dark edge, and a disc under each
+ * line, ringed with the colours of its routes from the foot. Under them, the paths of the lines,
+ * thin, show those a route can take; the anchors are diamonds, as at the step of the lines, with
+ * their names. Beside the traits, the names of the pitches the plan does not show otherwise, which
+ * the list of the routes gives.
  * It is what is drawn and what answers the clicks.
  */
 
@@ -50,8 +61,10 @@ export interface SceneTrait {
   places: Point[];
   /** One colour code, or two for a two-coloured route. */
   colours: string[];
-  /** Its path has no quickdraw, climbed top-rope: the trait is dashed. */
+  /** Its pitch has no quickdraw, climbed top-rope: the trait is dashed. */
   isTopRope: boolean;
+  /** Its pitch starts at the foot of its line: the trait starts from the disc. */
+  isFromDisc: boolean;
   isFaded: boolean;
 }
 
@@ -78,6 +91,7 @@ export interface RoutesScene {
   traits: SceneTrait[];
   discs: SceneDisc[];
   anchors: SceneAnchor[];
+  pitchLabels: PitchLabel[];
   traitWidths: TraitWidths;
   discSizes: DiscSizes;
   /** The place an alert is about, if one is shown. */
@@ -96,22 +110,23 @@ export interface TraitWidths {
 /** An anchor, by its box in the upright image. */
 export interface RouteAnchor {
   box: Rectangle;
-  /** The name of the anchor of a branch, written over it; none for the anchor of a line, whose number is on its disc. */
-  name: string | null;
+  /** Its name, written over it. */
+  name: string;
   comment: string | null;
 }
 
 /** An anchor on the canvas, by the square of its diamond. */
 export interface SceneAnchor {
   square: Rectangle;
-  name: string | null;
+  name: string;
   comment: string | null;
 }
 
 /** What the routes are drawn from, in the upright image. */
 export interface RoutesDrawing {
-  /** The traits of the routes, dashed for those whose path has no quickdraw, climbed top-rope. */
+  /** The traits of the routes, dashed for those whose pitch has no quickdraw, climbed top-rope. */
   traits: (RouteTrait & { isTopRope: boolean })[];
+  pitchLabels: PitchLabel[];
   /** The paths of the lines, from the disc of each line that has one up to its anchor. */
   paths: ScenePath[];
   discs: SceneDisc[];
@@ -133,6 +148,7 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
     places: places.map((place) => toScreen(view, place)),
     colours: route.colours.map(({ hex }) => hex),
     isTopRope,
+    isFromDisc: route.isFromDisc,
     isFaded: chosenRouteKey !== null && route.key !== chosenRouteKey,
   }));
   return {
@@ -142,6 +158,7 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
     ),
     discs,
     anchors,
+    pitchLabels: drawing.pitchLabels.map(({ at, text }) => ({ at: toScreen(view, at), text })),
     traitWidths,
     discSizes,
     alertPlace: alertPlace === null ? null : toScreen(view, alertPlace),
@@ -164,18 +181,19 @@ function discSizesOnScreen(wallSizes: RouteSizes, scale: number): DiscSizes {
 }
 
 /**
- * The traits of a line start side by side from its disc. Zoomed in, they grow wider than the disc,
- * which keeps its size: their starts then draw in towards its centre, all in the same proportion,
- * so as to stay under it, the farthest within this reach.
+ * The traits of the pitches of a line from its foot start side by side from its disc. Zoomed in,
+ * they grow wider than the disc, which keeps its size: their starts then draw in towards its centre,
+ * all in the same proportion, so as to stay under it, the farthest within this reach.
  */
 function startingUnderDiscs(traits: SceneTrait[], discs: SceneDisc[], reach: number): SceneTrait[] {
   const widest = new Map<number, number>();
   const centres = new Map(discs.map(({ lineId, centre }) => [lineId, centre]));
-  for (const { lineId, places } of traits) {
+  for (const { lineId, places, isFromDisc } of traits) {
     const centre = centres.get(lineId);
-    if (centre !== undefined) widest.set(lineId, Math.max(widest.get(lineId) ?? 0, distance(centre, places[0]!)));
+    if (centre !== undefined && isFromDisc) widest.set(lineId, Math.max(widest.get(lineId) ?? 0, distance(centre, places[0]!)));
   }
   return traits.map((trait) => {
+    if (!trait.isFromDisc) return trait;
     const centre = centres.get(trait.lineId);
     const farthest = widest.get(trait.lineId) ?? 0;
     if (centre === undefined || farthest <= reach) return trait;
@@ -199,9 +217,10 @@ export function drawRoutesScene(context: CanvasRenderingContext2D, scene: Routes
   context.lineDashOffset = 0;
   for (const { square, name } of scene.anchors) {
     drawAnchorDiamond(context, square, ANCHOR_COLOUR, ANCHOR_OPACITY);
-    if (name !== null) drawAnchorName(context, square, name);
+    drawAnchorName(context, square, name);
   }
   context.globalAlpha = 1;
+  for (const { at, text } of scene.pitchLabels) drawPitchName(context, at, text);
   for (const disc of scene.discs) drawRingedDisc(context, disc, scene.discSizes);
   drawCommentMarks(context, scene.comments);
   if (scene.alertPlace !== null) drawAlertRing(context, scene.alertPlace, scene.discSizes);

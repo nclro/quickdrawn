@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { anchorNames } from '../lines/anchorNames';
 import { measuresWithDiscs } from '../lines/discs';
-import { columnsAndTopRope, discsOf, FRAMED, wallWithEveryKindOfPath, withBranch, withLineOneWithoutAnchor } from '../lines/testWalls';
+import { wallPitches } from '../lines/pitches';
+import { columnsAndTopRope, discsOf, FRAMED, multiPitchWall, wallWithEveryKindOfPath, withBranch, withLineOneWithoutAnchor } from '../lines/testWalls';
 import type { Wall } from '../lines/wall';
 import { readRouteFile, type RouteFile } from './routeFile';
 import { routeTemplate, type TemplateExamples } from './routeTemplate';
@@ -31,17 +31,17 @@ function template(wall: Wall, previous: RouteFile | null = null): string {
   return routeTemplate(wall, measuresWithDiscs(wall, FRAMED), previous, 'grand-mur', EXAMPLES, TODAY);
 }
 
-function lineAndAnchorOfRoutes(text: string): { line: number; anchor: string | null }[] {
-  return readRouteFile(text).routes.map(({ line, anchor }) => ({ line, anchor }));
+function pitchesOfRoutes(text: string): string[] {
+  return readRouteFile(text).routes.map(({ pitch }) => pitch);
 }
 
-function instructionsOfLines(file: RouteFile): [number, string[]][] {
-  return [...file.lines].map(([number, { instructions }]) => [number, instructions]);
+function groupsOfLines(file: RouteFile): [number, string | null, string[]][] {
+  return [...file.lines].map(([number, { grade, instructions }]) => [number, grade, instructions]);
 }
 
 /** The alerts of a list of routes loaded on a wall, by their kind. */
 function alertKinds(wall: Wall, text: string): string[] {
-  return placedRoutes(readRouteFile(text), wall.lines, discsOf(wall), anchorNames(wall), []).alerts.map(({ kind }) => kind);
+  return placedRoutes(readRouteFile(text), wallPitches(wall), discsOf(wall), []).alerts.map(({ kind }) => kind);
 }
 
 /** The template filled in: a colour of the palette for each route, each its own, and the texts of its examples out of their brackets. */
@@ -53,39 +53,26 @@ function filledIn(text: string): string {
 }
 
 describe('the template of a list of routes', () => {
-  it('has a route to fill in for each path, the first with an example of every field, and its line an example of instruction', () => {
+  it('has a route to fill in for each pitch, the first with an example of every field, and its line an example of instruction', () => {
     const file = readRouteFile(template(wallWithEveryKindOfPath()));
     expect(file.wall).toBe('grand-mur');
     expect(file.palette.map(({ name }) => name)).toEqual(Object.values(EXAMPLES.colourNames));
-    expect(instructionsOfLines(file)).toEqual([[1, ['[Consigne de toute la ligne]']]]);
-    expect(file.routes.map(({ line, anchor, colours }) => ({ line, anchor, colours }))).toEqual([
-      { line: 1, anchor: '1', colours: [''] },
-      { line: 2, anchor: null, colours: [''] },
-      { line: 3, anchor: null, colours: [''] },
-      { line: 3, anchor: '3b', colours: [''] },
-      { line: 5, anchor: null, colours: [''] },
-    ]);
+    expect(groupsOfLines(file)).toEqual([[1, null, ['[Consigne de toute la ligne]']]]);
+    expect(file.routes.map(({ pitch, colours }) => ({ pitch, colours }))).toEqual(['1', '2', '3', '3b', '5'].map((pitch) => ({ pitch, colours: [''] })));
     expect(file.routes[0]).toMatchObject({ grade: '[5c]', name: '[Nom de la voie]', setter: '[Prénom]', date: '2026-12', instructions: ['[Consigne]'] });
   });
 
   it('writes the routes of a line from the left, where their paths part', () => {
-    expect(lineAndAnchorOfRoutes(template(withBranch(columnsAndTopRope(), 3, 2)))).toEqual([
-      { line: 1, anchor: '1' },
-      { line: 3, anchor: '3b' },
-      { line: 3, anchor: null },
-      { line: 4, anchor: null },
-      { line: 5, anchor: null },
-    ]);
+    expect(pitchesOfRoutes(template(withBranch(columnsAndTopRope(), 3, 2)))).toEqual(['1', '3b', '3', '4', '5']);
+  });
+
+  it('writes the pitches of a multi-pitch line from the bottom up, path after path, each once', () => {
+    expect(pitchesOfRoutes(template(multiPitchWall()))).toEqual(['1.1', '1.2', '2.1', '2.2', '3.1', '3.2', '3b.2']);
   });
 
   it('leaves out a line without a disc, which does not go up to an anchor yet, and puts the examples on the first line with one', () => {
     const text = template(withLineOneWithoutAnchor(columnsAndTopRope()));
-    expect(lineAndAnchorOfRoutes(text)).toEqual([
-      { line: 2, anchor: '2' },
-      { line: 3, anchor: null },
-      { line: 4, anchor: null },
-      { line: 5, anchor: null },
-    ]);
+    expect(pitchesOfRoutes(text)).toEqual(['2', '3', '4', '5']);
     expect([...readRouteFile(text).lines.keys()]).toEqual([2]);
   });
 
@@ -94,16 +81,15 @@ describe('the template of a list of routes', () => {
     expect(alertKinds(wall, template(wall))).toEqual([...Array(5).fill('exampleText'), ...Array(5).fill('colourToChoose')]);
   });
 
-  it('loads filled in with no alert: each route finds its path', () => {
-    const wall = wallWithEveryKindOfPath();
-    expect(alertKinds(wall, filledIn(template(wall)))).toEqual([]);
+  it('loads filled in with no alert: each route finds its pitch', () => {
+    for (const wall of [wallWithEveryKindOfPath(), multiPitchWall()]) expect(alertKinds(wall, filledIn(template(wall)))).toEqual([]);
   });
 
   it('writes each route on a line of its own', () => {
-    expect(template(wallWithEveryKindOfPath())).toContain('\n    {"line": 3, "anchor": "3b", "color": ""},\n');
+    expect(template(wallWithEveryKindOfPath())).toContain('\n    {"pitch": "3b", "color": ""},\n');
   });
 
-  it('takes from the list loaded before its name, its palette, and the instructions of the lines still there, in place of the example', () => {
+  it('takes from the list loaded before its name, its palette, and the grades and instructions of the lines still there, in place of the example', () => {
     const previous = readRouteFile(
       JSON.stringify({
         format: 'quickdrawn-routes',
@@ -112,18 +98,18 @@ describe('the template of a list of routes', () => {
         colors: { 'gris foncé': '#333333' },
         lines: {
           '1': { instructions: ['Départ assis'] },
-          '5': { instructions: ['Laissez la moulinette'] },
+          '5': { grade: '6a', instructions: ['Laissez la moulinette'] },
           '9': { instructions: ['Ligne démontée'] },
         },
-        routes: [{ line: 1, color: 'gris foncé' }],
+        pitches: [{ pitch: 1, color: 'gris foncé' }],
       }),
     );
     const file = readRouteFile(template(wallWithEveryKindOfPath(), previous));
     expect(file.wall).toBe('Grand mur');
     expect(file.palette).toEqual([{ name: 'gris foncé', hex: '#333333' }]);
-    expect(instructionsOfLines(file)).toEqual([
-      [1, ['Départ assis']],
-      [5, ['Laissez la moulinette']],
+    expect(groupsOfLines(file)).toEqual([
+      [1, null, ['Départ assis']],
+      [5, '6a', ['Laissez la moulinette']],
     ]);
     expect(file.routes).toHaveLength(5);
   });

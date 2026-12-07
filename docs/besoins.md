@@ -33,11 +33,13 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 | ligne | line | une colonne de dégaines, jusqu'au relais, repérée par son disque ; elle porte une ou plusieurs voies |
 | voie | route | un itinéraire d'escalade sur une ligne (cotation, couleur, ouvreur…) |
 | dégaine | quickdraw | un point d'assurage le long de la ligne |
-| relais | anchor | le point en haut, où finit la voie |
+| relais | anchor | le point où finit une longueur : en haut de la ligne, ou entre deux longueurs d'une grande voie (un relais intermédiaire) |
 | jalon | waypoint | un point par où passe le trait des voies, là où il n'y a pas de dégaine |
 | disque | disc | le repère numéroté de la ligne, posé sous elle ou ailleurs ; il n'est sur aucun de ses chemins |
 | branche | branch | le chemin d'une ligne vers un deuxième relais |
-| chemin | path | la suite de points que suit une voie, de son premier point (dégaine, jalon, ou le relais seul d'une moulinette) à son relais |
+| chemin | path | la suite de points que suit une voie, de son premier point (dégaine, jalon, ou le relais seul d'une moulinette) à son relais du haut |
+| longueur | pitch | la part d'un chemin entre deux arrêts : du pied au premier relais, puis d'un relais au suivant ; en salle, tout le chemin |
+| grande voie | multi-pitch line | une ligne de plusieurs longueurs, avec des relais intermédiaires |
 | cotation | grade | la difficulté d'une voie (« 6a+ ») |
 | couleur | color | la couleur des prises d'une voie |
 | ouvreur | setter | celui qui a ouvert la voie |
@@ -72,6 +74,13 @@ Le code est en anglais. Les mots retenus pour chaque notion :
     cas réel dans la salle du club). Le détour est un chemin de la ligne d'où part la voie, plutôt
     qu'une nouvelle ligne « 5a » : le numéro et le disque restent ceux du mur, et le disque montre
     toutes les voies qui en partent.
+- Une **grande voie** est une ligne dont les chemins passent par des **relais intermédiaires** :
+  elle se grimpe en plusieurs **longueurs**, du pied au premier relais, puis de relais en relais.
+  C'est toujours une seule ligne, avec un disque à son pied. Une branche qui part d'un relais
+  intermédiaire est une **variante** de la longueur suivante (la ligne 6 de l'exemple publié finit
+  au relais 6, ou au relais 6b). Deux grandes voies peuvent partager une **section** : la ligne 5
+  rejoint le premier relais de la ligne 4, monte avec elle jusqu'à son relais, puis continue. Cette
+  section est une longueur de chacune (4.2 et 5.2), avec les mêmes points et les mêmes profils.
 - Les lignes sont **numérotées de gauche à droite à partir de 1**, comme dans la salle du club. Le
   sens et le premier numéro (27 pour un deuxième mur qui suit) se règlent sur les disques.
 - Le **profil** (dalle, vertical, dévers…) appartient au mur, pas à la voie : chaque ligne est
@@ -91,8 +100,8 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 | Niveau | Contenu | Change… |
 |---|---|---|
 | 1. points fixes | les disques, les dégaines, les jalons, les relais, chacun enregistré une seule fois | presque jamais |
-| 2. lignes | numéro, disque, et un ou plusieurs chemins : les dégaines et les jalons du bas vers le haut, puis le relais | rarement |
-| 3. voies | chargées depuis la liste des voies, puis rattachées à leur ligne et à leur relais | tous les quelques mois |
+| 2. lignes | numéro, disque, et un ou plusieurs chemins : les dégaines, les jalons et les relais intermédiaires du bas vers le haut, puis le relais du haut | rarement |
+| 3. voies | chargées depuis la liste des voies, puis rattachées à leur longueur | tous les quelques mois |
 
 Par exemple (les dégaines de la ligne 24 sont D1 à D8, du bas vers le haut, celles de sa branche E1
 à E3) :
@@ -106,6 +115,8 @@ ligne 24 — disque 24
   branche          : D1 D2 D3 D4 D5 E1 E2 E3 → R24b
 ligne 26 — disque 26  (moulinette)
   chemin principal : (aucune dégaine) → R26
+ligne 30 — disque 30  (grande voie de deux longueurs, R30-1 entre les deux)
+  chemin principal : F1 F2 F3 F4 R30-1 F5 F6 F7 → R30
 ```
 
 Chaque point est enregistré une seule fois, avec son genre, sa place et son origine (trouvé par la
@@ -119,31 +130,40 @@ ne le défasse pas.
 
 **La liste des voies dit tout, QuickDrawn vérifie.** L'utilisateur écrit la liste des voies de
 chaque mur, un fichier JSON au format de `format-voies.md`, avec tout ce que donne le CSV
-actuel du site (que `tools/csv_to_routes.py` convertit). Une fois les lignes tracées, leurs numéros
-et les noms des relais sont connus : la liste les reprend, et la charger ne sert qu'à la vérifier
-et à montrer les voies sur le plan. Rien ne se règle voie par voie dans QuickDrawn : pour changer
+actuel du site (que `tools/csv_to_routes.py` convertit). Une fois les lignes tracées, les noms de
+leurs longueurs sont connus : la liste les reprend, et la charger ne sert qu'à la vérifier et à
+montrer les voies sur le plan. Rien ne se règle voie par voie dans QuickDrawn : pour changer
 une voie, on change la liste, puis on la charge de nouveau.
 
-- Chaque voie donne le **numéro de sa ligne** et, seulement quand ce n'est pas celui de sa ligne, le
-  **relais** où elle finit (« 24b »). La liste nomme le relais, pas le chemin : c'est ce que
-  l'ouvreur connaît, et ce que le site affiche déjà (« Relais 24b »). Une voie suit le chemin
-  principal de sa ligne, ou le chemin de sa ligne qui monte au relais nommé.
-- **Les relais sont nommés automatiquement**, d'après les lignes : celui d'une ligne porte son
-  numéro (24), celui d'une branche le numéro de sa ligne et une lettre (24b, 24c…). Le nom d'un
-  relais de branche est écrit au-dessus de lui sur le plan. Une correction des lignes peut changer
-  des noms : le projet retient ceux du moment où la liste est chargée, et un nom qui ne désigne
-  plus le même relais est une erreur, qui donne son nouveau nom. C'est plus simple que de figer les
-  noms une fois donnés, qu'il faudrait tenir à jour à chaque correction des lignes. Les règles
-  exactes sont dans `format-voies.md`.
-- **Une voie est reconnue par sa ligne et sa couleur** : une seule voie d'une couleur sur une
-  ligne, comme sur le site.
+- **La liste donne les voies longueur par longueur** : chaque voie donne le nom de sa longueur
+  (« 24 », « 24b », « 21.2 »). Une voie d'une salle n'a qu'une longueur, que le nom de sa ligne,
+  ou de sa branche (« 24b », le nom du relais où elle finit, que le site affiche déjà : « Relais
+  24b »), désigne. Une grande voie est dans la liste une fois par longueur, de la même couleur, avec
+  la cotation de chacune ; sa cotation d'ensemble est celle de sa ligne, dans la partie `lines`.
+  Une voie peut s'arrêter à un relais intermédiaire. Une section commune à deux grandes voies est
+  une longueur de chacune : chaque voie y est décrite sur la longueur de sa ligne (« 4.2 » et
+  « 5.2 »). Le plan exporté décrit les lignes par les mêmes longueurs : le site rapproche les deux
+  fichiers par les noms, comme une fusion.
+- **Les longueurs et les relais sont nommés automatiquement**, d'après les lignes : une ligne
+  d'une longueur porte son numéro (24), une branche le nom de son relais (24b), les longueurs d'une
+  grande voie leur rang (21.1, 21.2), celles d'une variante le nom de la variante (6b.2) ; le relais
+  d'une ligne porte son numéro, celui d'une branche une lettre, un relais intermédiaire son rang
+  (21-1), un relais au pied le rang 0 (21-0). Aux étapes « Lignes » et « Voies », le nom de chaque
+  relais est écrit au-dessus de lui, et celui d'une longueur à droite de ses traits, à mi-hauteur,
+  quand le plan ne le montre pas déjà (demandé le 07/12/2026 pour l'étape « Lignes »). Une
+  correction des lignes peut changer des noms : le projet retient ceux du moment où la liste est
+  chargée, et un nom qui ne désigne plus la même longueur est une erreur,
+  qui donne son nouveau nom. C'est plus simple que de figer les noms une fois donnés, qu'il faudrait
+  tenir à jour à chaque correction des lignes. Les règles exactes sont dans `format-voies.md`.
+- **Une voie est reconnue par sa longueur et sa couleur** : une seule voie d'une couleur sur une
+  longueur, comme sur le site.
 - **La couleur** est un nom de la palette du mur (« rouge »), un code (« #d22027 »), ou deux couleurs
   pour une voie bicolore (`["noir", "blanc"]`, affichée « noir et blanc »). Chaque salle a sa
   palette (nom → code), écrite dans la liste. Une couleur donnée par son seul code, absente de la
   palette, est signalée pour qu'on l'y ajoute avec son nom, que le site affichera.
 - **La date** s'écrit `2026-08` (année et mois) : sans ambiguïté, et facile à trier.
-- **Les consignes** d'une voie vont avec la voie ; celles de toute une ligne (« Laissez la
-  moulinette ») vont avec la ligne, dans la partie `lines` de la liste.
+- **Les consignes** d'une voie vont avec la voie, sur sa longueur ; celles de toute une ligne
+  (« Laissez la moulinette ») vont avec la ligne, dans la partie `lines` de la liste.
 - **Pas de profil dans la liste** : il vient des tronçons de la ligne.
 - Les noms des champs sont en anglais, comme le code ; QuickDrawn affiche des libellés en français.
 
@@ -155,7 +175,8 @@ une voie, on change la liste, puis on la charge de nouveau.
   la ligne : sur une branche, les voies restent décentrées ;
 - **dans l'ordre de la liste** sur une ligne, de gauche à droite, quelle que soit leur cotation : le
   site les range par cotation, mais les traits d'une branche croisent alors les autres là où elle
-  part. C'est aussi l'ordre des couleurs autour du disque, en partant du haut ;
+  part. C'est aussi l'ordre des couleurs autour du disque, en partant du haut, pour les voies qui
+  partent du pied. Celles d'une longueur qui part d'un relais intermédiaire partent du relais ;
 - un trait à la couleur de la voie, avec un liseré sombre ; une voie bicolore en tirets qui
   alternent ses deux couleurs, et sa part de l'anneau du disque coupée en deux ; les voies d'une
   moulinette en tirets séparés par des vides ;
@@ -188,12 +209,13 @@ actions, tant que l'image reste ouverte : l'historique n'est pas enregistré ave
 
 **Les mêmes gestes d'une étape à l'autre** : la molette zoome autour du pointeur, glisser déplace le
 plan, un clic ouvre un menu de ce qu'on peut faire à cet endroit. Pas de clic droit : un menu au
-clic se découvre tout seul, et le clic droit est malcommode sur un pavé tactile. Les étapes se
-suivent dans des onglets.
+clic se découvre tout seul, et le clic droit est malcommode sur un pavé tactile. Le menu s'ouvre à
+droite de ce qu'on a cliqué (à gauche contre le bord de l'image) : la ligne cliquée, qui monte et
+descend, reste visible. Les étapes se suivent dans des onglets.
 
-**L'aide de chaque étape** s'ouvre avec le bouton « Aide », en haut : une ligne par geste,
+**L'aide de chaque étape** s'ouvre avec le bouton « Aide », en haut : une ligne courte par geste,
 par-dessus le haut de l'étape, sans prendre de place sous l'image. Elle ne redit pas ce que les
-menus montrent.
+menus montrent, et renvoie à la documentation pour le détail (raccourcie le 07/12/2026).
 
 ### 1. Ouverture du fichier
 
@@ -264,15 +286,17 @@ main pour le site :
 - sur le vide : ajouter une dégaine (en premier : D ou Entrée), un jalon (J) ou un relais (R) ;
 - sur une dégaine, un relais ou un jalon : le glisser pour le déplacer (sa ligne suit), le changer
   de genre, le rattacher à une autre ligne, le supprimer (sa ligne relie ses voisins), relier à
-  partir de lui (plus bas). Une dégaine ou un jalon ne devient un relais qu'en haut d'une ligne qui
-  ne monte à aucun relais : plus bas, il couperait sa ligne. Seul un point d'une ligne devient un
-  jalon : un jalon sans ligne est supprimé. Un relais sans ligne peut devenir une moulinette ;
+  partir de lui (plus bas). Une dégaine ou un jalon changé en relais au milieu d'une ligne en fait
+  un relais intermédiaire : la ligne continue au-dessus, une longueur de plus ; changé de nouveau
+  en dégaine, il rejoint les deux longueurs. Seul un point d'une ligne devient un jalon : un jalon
+  sans ligne est supprimé. Un relais sans ligne peut devenir une moulinette ;
 - sur un point mis de côté par le tracé (en gris pointillé) : le garder ;
 - sur un trait : ajouter une dégaine (une dégaine manquée est souvent sur le trait, qui passe tout
-  droit) ou un jalon (pour faire tourner le trait), couper la ligne, supprimer un chemin en plus ;
-- sur un disque : changer le numéro, fusionner avec une autre ligne (pour recoller une colonne
-  coupée en deux), supprimer la ligne, remettre le disque à sa place. Un disque glissé propose
-  d'aligner les autres sur lui ;
+  droit), un jalon (pour faire tourner le trait) ou un relais (entre deux longueurs d'une grande
+  voie), couper la ligne, supprimer un chemin en plus ;
+- sur un disque : changer le numéro, supprimer la ligne, remettre le disque à sa place. Un disque
+  glissé propose d'aligner les autres sur lui. Une colonne coupée en deux se recolle en reliant
+  (plus bas) le haut de sa partie du bas aux points de celle du haut ;
 - sur une dégaine, un relais, un jalon ou un disque : écrire un commentaire (« Maillon usé »), en
   bas du menu, au-dessus de « Fermer ». Celui d'un disque vaut pour sa ligne ; une ligne sans
   disque le montre dans le menu de ses traits.
@@ -284,9 +308,16 @@ points se prennent avant les leurs, là où les lignes se serrent.
 point suivant, dans l'ordre, et chacun est relié au précédent. Là où la détection n'a rien trouvé,
 un clic dans le vide ajoute le point et le relie : créer et relier se mélangent dans un même geste.
 Depuis le haut d'une ligne sans relais, la ligne continue ; depuis le milieu d'une ligne, un
-nouveau chemin part : une branche ou un détour ; depuis un relais, on descend de dégaine en dégaine.
-Une moulinette qui ne monte pas droit se trace ainsi : depuis son relais, on ajoute des jalons en
-descendant.
+nouveau chemin part : une branche ou un détour. Un clic sur un relais finit toujours le chemin.
+Depuis un relais, le premier point cliqué décide du sens :
+
+- **au-dessus**, on monte : la ligne qui finit au relais continue jusqu'au relais suivant, une
+  longueur de plus ; depuis un relais intermédiaire, un nouveau chemin part, une variante ;
+- **en dessous**, on descend de dégaine en dégaine. Une moulinette qui ne monte pas droit se trace
+  ainsi : depuis son relais, on ajoute des jalons en descendant. Un point d'une autre ligne y
+  raccroche le tracé, et termine : une dégaine, un jalon, ou un relais où finit une ligne ou entre
+  deux longueurs (une variante tracée depuis son propre relais rejoint ainsi la grande voie).
+
 Une ligne que le chemin reprend entière cesse d'être une ligne (une branche prise pour une ligne).
 Retour arrière défait le dernier lien, Échap arrête. On ne devine jamais la ligne d'un point d'après
 un clic fait avant le geste : un clic pour regarder une dégaine, puis un ajout ailleurs, les
@@ -296,6 +327,11 @@ Ce qui a été décidé :
 
 - **Une correction ne change que les lignes qu'elle touche.** Le tracé automatique ne défait jamais
   une correction, sauf si on demande « Retracer toutes les lignes ».
+- **Pas de fusion de lignes** (décidé le 07/12/2026) : « Relier à partir d'ici » fait la même chose,
+  point par point ; une colonne coupée en deux se recolle ainsi.
+- **Le tracé automatique ne fait pas de grande voie** (décidé le 07/12/2026) : il arrête une colonne
+  à son relais, et ne relie pas la colonne qui repart au-dessus. Les relais intermédiaires se
+  mettent à la main. À revoir sur la photo d'une vraie grande voie.
 - **Une dégaine ajoutée hors d'un trait reste seule**, même à côté d'une ligne : là où les lignes se
   serrent, la plus proche serait une devinette, souvent fausse. On la relie ensuite. Un point que
   la détection trouve en plus, en revanche, rejoint la ligne la plus proche. Il en va de même pour
@@ -319,8 +355,8 @@ Ce qui a été décidé :
   pas écrit sur le plan. Le survol le montre (ses trois premières lignes), à chacune de ces étapes ;
   le menu de l'étape « Lignes », en entier. Le commentaire suit son point quand il change de genre,
   de ligne ou de place, et disparaît avec lui. Celui d'une ligne suit son disque : une ligne coupée
-  le donne à la partie du haut ; deux lignes fusionnées gardent les deux (une seule fois s'ils sont
-  pareils), comme une ligne reprise entière par un chemin et celle qui la reprend. Il est gardé
+  le donne à la partie du haut ; une ligne reprise entière par un chemin et celle qui la reprend
+  gardent les deux (une seule fois s'ils sont pareils). Il est gardé
   avec le projet, et exporté pour le site, avec sa ligne ou son point (un point qu'aucune ligne
   n'utilise ne l'est pas, ni son commentaire). « Retracer toutes les lignes » le perd, comme toute
   correction.
@@ -342,7 +378,9 @@ Ce qui a été décidé :
   ligne. Une dégaine est un cadre fin, un relais un losange, qu'on reconnaît même quand tout le mur
   est affiché ; pas de rond pour les relais, ce sont les disques. Un jalon est un petit rond plein,
   de la même taille à l'écran à tous les zooms : rien sur le mur ne lui donne de taille. Les tracés
-  qui passent entre les deux mêmes points se dessinent côte à côte, jamais l'un sur l'autre. Un
+  qui passent entre les deux mêmes points se dessinent côte à côte, jamais l'un sur l'autre : le
+  premier sur les points, les autres du côté où est leur ligne (la ligne 5 de l'exemple, qui monte
+  avec la ligne 4 sur sa deuxième longueur, à sa droite). Un
   disque garde la même taille à l'écran à tous les zooms, pour que son numéro se lise toujours.
 - **Limites connues**, relevées sur le mur inventé de l'exemple publié (`input/`) : le tracé fait
   partir la branche de la ligne 6 une dégaine trop bas, donne le relais commun aux lignes 19 et 20
@@ -387,25 +425,25 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
 
 - **Charger la liste des voies** : une liste mal écrite est refusée avec la ligne et la colonne de
   l'erreur, et ce que le format attend à cet endroit ; les voies d'avant restent. Un champ inconnu
-  (une faute de frappe, « ancor ») est refusé lui aussi : il ferait perdre le relais sans rien dire.
+  (une faute de frappe, « colour ») est refusé lui aussi : il ferait perdre la couleur sans rien
+  dire.
 - **Voir les voies** côte à côte et en couleur sur le plan, avec les disques, comme sur le site. Un
   clic sur une voie ou un disque montre tout ce que la liste dit des voies de la ligne.
 - **Les alertes**, à corriger dans la liste ; un clic sur une alerte montre l'endroit sur le plan.
   Elles ne s'ouvrent seules que s'il y a quelque chose à signaler.
   - **Erreurs**, qui bloquent l'export, car le site afficherait un résultat faux : une voie sur une
-    ligne qui n'existe pas ; une couleur inconnue (« vret ») ou encore à choisir ; deux voies de la
-    même couleur sur une ligne ; un relais qu'aucun chemin de la ligne n'atteint, ou que plusieurs
-    atteignent (la voie est dessinée jusqu'au relais de sa ligne, en attendant) ; un nom de relais
-    qui ne désigne plus le même relais qu'au chargement ; deux lignes du même numéro ; un texte
-    d'exemple du modèle resté dans la liste.
-  - **Avertissements** : une couleur donnée par son seul code, absente de la palette ; une ligne
+    longueur qui n'existe pas ; une couleur inconnue (« vret ») ou encore à choisir ; deux voies de
+    la même couleur sur une longueur ; un nom de longueur qui ne désigne plus la même longueur
+    qu'au chargement ; deux lignes du même numéro ; un texte d'exemple du modèle resté dans la
+    liste.
+  - **Avertissements** : une couleur donnée par son seul code, absente de la palette ; une longueur
     sans voie (peut-être en cours d'ouverture) ; des traits ou des disques qui se chevauchent.
-- **Un modèle de fichier** à remplir, d'après les lignes tracées : une voie par chemin des lignes qui
-  ont leur disque, de gauche à droite sur chaque ligne, avec le nom de son relais quand c'est une
-  branche ou un détour, et sa couleur à choisir. La première voie montre tous les champs, avec des
+- **Un modèle de fichier** à remplir, d'après les lignes tracées : une voie par longueur des lignes
+  qui ont leur disque, du bas vers le haut et de gauche à droite sur chaque ligne, avec le nom de sa
+  longueur, et sa couleur à choisir. La première voie montre tous les champs, avec des
   exemples entre crochets (« [Nom de la voie] »), et sa ligne une consigne d'exemple : un exemple
-  oublié est une erreur, pour qu'il ne parte pas sur le site. Le nom du mur, la palette et les
-  consignes des lignes viennent de la liste déjà chargée, celle du renouvellement précédent ; pour
+  oublié est une erreur, pour qu'il ne parte pas sur le site. Le nom du mur, la palette, et les
+  cotations et les consignes des lignes viennent de la liste déjà chargée, celle du renouvellement précédent ; pour
   un mur nouveau, le nom de l'image et une palette d'exemple. Les exemples suivent la langue de
   l'écran. Le détail est dans `format-voies.md`.
 
@@ -414,7 +452,7 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
 **Le projet** garde tout le travail sur une image, pour le reprendre plus tard : l'image d'origine en
 pleine résolution, le cadre, les exemples et les sensibilités, chaque point avec son origine, les
 lignes et leurs chemins, les commentaires, les profils, la liste des voies chargée (avec les noms
-des relais à ce moment) et l'étape affichée.
+des longueurs à ce moment) et l'étape affichée.
 
 - **Il s'enregistre tout seul dans le navigateur**, peu après chaque changement : on ferme l'onglet,
   on retrouve le travail le lendemain. L'écran de départ liste les projets enregistrés, le plus
@@ -435,9 +473,9 @@ des relais à ce moment) et l'étape affichée.
 `format-plan.md` :
 
 - `plan.json`, le plan : chaque disque, dégaine, jalon et relais une fois, numéroté ; chaque ligne,
-  avec ses chemins, la suite des numéros de leurs points ; le profil de chaque tronçon, s'il en a
-  un. Deux chemins qui passent par le même tronçon ont les deux mêmes numéros : le site trouve les
-  tronçons communs sans calcul. Le nom d'un relais est écrit une fois, sur son point, comme le
+  avec ses longueurs ; chaque longueur, sous son nom, avec la suite des numéros de ses points et le
+  profil de chacun de ses tronçons, s'il en a un. Deux longueurs qui passent par le même tronçon ont
+  les deux mêmes numéros : le site trouve les tronçons communs sans calcul. Le nom d'un relais est écrit une fois, sur son point, comme le
   commentaire d'un point ; celui d'un disque, sur sa ligne. Pas de tailles : le site les déduit de
   l'écart entre les disques ;
 - `plan.webp`, l'image du mur recadrée et redressée, en pleine largeur, pour rester nette quand on

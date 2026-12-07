@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import type { BackgroundDetection } from '../engine/detection/backgroundDetection';
   import { isSameBox, keptByCrop, shownPoints, type DetectedPoint, type DetectionSettings, type PointBox, type ShownPoint } from '../engine/detection/detection';
-  import { fromUpright, type Framing } from '../engine/framing/framing';
+  import { fromUpright, toUpright, type Framing } from '../engine/framing/framing';
   import { centredBox, distance, type Point, type Rectangle, type Size } from '../engine/geometry';
   import {
     adaptedToDetection,
@@ -16,7 +16,6 @@
     withLineDeleted,
     withLineComment,
     withLinePointAdded,
-    withLinesMerged,
     withLinkedBelow,
     withNumber,
     withOthersRenumbered,
@@ -24,6 +23,7 @@
     withPathDeleted,
     withPointComment,
     withPointDeleted,
+    withPointInserted,
     withPointMoved,
     withPointMovedToLine,
     withPointValidated,
@@ -55,7 +55,7 @@
   import { linesBasis } from '../engine/project/project';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
-  import { discBox, drawScene, HIT_DISTANCE, isInSuspectMark, LONE_COLOUR, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
+  import { discBox, drawScene, HIT_DISTANCE, isInSuspectMark, LONE_COLOUR, pathNamesOf, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
   import CommentTip from './CommentTip.svelte';
   import PlanMenu from './PlanMenu.svelte';
   import UndoButtons from './UndoButtons.svelte';
@@ -106,18 +106,19 @@
     | { name: 'editing' }
     | Linking
     | LinkingDown
-    | { name: 'choosingLine'; purpose: 'move'; pointId: number; kind: LinePointKind }
-    | { name: 'choosingLine'; purpose: 'merge'; lineId: number };
+    | { name: 'choosingLine'; pointId: number; kind: LinePointKind };
   /**
    * Points linked one after the other, up to an anchor: the line, the last point linked, and the
    * path it is the top of. From the middle of a path, there is none at first: the first link starts
-   * a new one, a branch or a detour. The linking as it was before its last link is kept, to undo it.
+   * a new one, a branch or a detour. The linking as it was before its last link is kept, to undo it:
+   * before the first link up from an anchor, the linking from it, which goes either way.
    */
-  type Linking = { name: 'linking'; lineId: number; from: number; pathIndex: number | null; previous: Linking | null };
+  type Linking = { name: 'linking'; lineId: number; from: number; pathIndex: number | null; previous: Linking | LinkingDown | null };
   /**
-   * Points linked one after the other down from an anchor: the line they make, none before the first
-   * link, unless the anchor is a top-rope line, which goes on down. The linking as it was before its
-   * last link is kept, to undo it.
+   * Points linked from an anchor: the first one, above it, links up from it instead. Below, points
+   * linked one after the other down from the anchor: the line they make, none before the first link,
+   * unless the anchor is a top-rope line, which goes on down. The linking as it was before its last
+   * link is kept, to undo it.
    */
   type LinkingDown = { name: 'linkingDown'; anchorId: number; lineId: number | null; previous: LinkingDown | null };
   /** A point or a disc moved by the pointer, held where it was grabbed. */
@@ -153,7 +154,8 @@
   const isWaitingForTracing = $derived(isReading && isUntraced(current));
   /** Linking down, no anchor is added: it would end a line at its bottom. */
   const addableKinds = $derived<WallPointKind[]>(mode.name === 'linkingDown' ? LINE_POINT_KINDS : WALL_POINT_KINDS);
-  const scene = $derived(sceneOf(current, upright, discs, view, framed, highlightedLineId));
+  const pathNames = $derived(pathNamesOf(current, upright, discs));
+  const scene = $derived(sceneOf(current, upright, discs, view, framed, highlightedLineId, pathNames));
   /** The lines with a disc from the left to the right of their discs, then those without, by their ids. */
   const numbering = $derived.by(() => {
     const { row, withoutDisc } = numberingOrder(current.lines, discs, upright);
@@ -181,8 +183,8 @@
   const bannerText = $derived.by(() => {
     const texts = translation.texts.lines;
     if (mode.name === 'linking') return texts.linking(numberOfLine(mode.lineId));
-    if (mode.name === 'linkingDown') return texts.linkingDown;
-    if (mode.name === 'choosingLine') return mode.purpose === 'move' ? texts.choosingLineFor[mode.kind] : texts.choosingLineFor.merge(numberOfLine(mode.lineId));
+    if (mode.name === 'linkingDown') return mode.previous === null ? texts.linkingFromAnchor : texts.linkingDown;
+    if (mode.name === 'choosingLine') return texts.choosingLineFor[mode.kind];
     return null;
   });
   /** Choosing: a cross. Over a point or a disc: it can be moved. Over a segment: it has a menu. Elsewhere, the plan moves. */
@@ -409,8 +411,11 @@
     startMode(linkingFrom(pointId, linesOfPointHighlightedFirst(pointId)) ?? mode);
   }
 
-  /** Starts linking down from an anchor: its top-rope line goes on down, or else the first link starts a line from it. */
-  function startLinkingDown(anchorId: number) {
+  /**
+   * Starts linking from an anchor: the first point linked, above it or below it, tells the way. Down,
+   * its top-rope line goes on down, or else the first link starts a line from it.
+   */
+  function startLinkingFromAnchor(anchorId: number) {
     startMode({ name: 'linkingDown', anchorId, lineId: topRopeLineOf(current, anchorId, framed)?.id ?? null, previous: null });
   }
 
@@ -449,12 +454,24 @@
   /**
    * Links a point to the last one linked: the path goes on to it, then from it; an anchor ends it.
    * Before the first link from the middle of a path, a point further up this path is no link: the
-   * linking starts again from there.
+   * linking starts again from there. From an anchor, a first point above it links up: the path the
+   * anchor is the top of goes on, or else a new path leaves its line there, a variant; with no line
+   * through the anchor, it is linked down.
    */
   function link(point: PathPoint, kind: WallPointKind) {
-    if (mode.name === 'linkingDown') return linkBelow(mode, point, kind);
-    if (mode.name !== 'linking') return;
-    const linking = mode;
+    if (mode.name === 'linking') return linkUp(mode, point, kind);
+    if (mode.name !== 'linkingDown') return;
+    const up = isFirstLinkUp(mode, point) ? linkingFrom(mode.anchorId, linesOfPointHighlightedFirst(mode.anchorId)) : null;
+    if (up === null) linkBelow(mode, point, kind);
+    else linkUp(up, point, kind, mode);
+  }
+
+  /**
+   * Links a point above the last one linked up. The linking goes on only once a point is linked, and
+   * undoing that link gives back the linking before it: this one, or the linking from an anchor it
+   * was started from.
+   */
+  function linkUp(linking: Linking, point: PathPoint, kind: WallPointKind, before: Linking | LinkingDown = linking) {
     const source = sourcePath(linking);
     if (linking.pathIndex === null && point.what === 'point' && source.indexOf(point.id) > source.indexOf(linking.from)) {
       // The path goes up to this anchor already: there is nothing left to link.
@@ -469,19 +486,37 @@
     // A point already on the path is not linked again.
     if (linked === null) return;
     change(linked.wall);
-    mode = kind === 'anchor' ? { name: 'editing' } : { ...linking, from: linked.path.at(-1)!, pathIndex: linked.pathIndex, previous: linking };
+    mode = kind === 'anchor' ? { name: 'editing' } : { ...linking, from: linked.path.at(-1)!, pathIndex: linked.pathIndex, previous: before };
+  }
+
+  /** Whether a point is the first one linked from an anchor, and above it. */
+  function isFirstLinkUp({ anchorId, previous }: LinkingDown, point: PathPoint): boolean {
+    const anchor = upright.get(anchorId);
+    return previous === null && anchor !== undefined && uprightPlace(point).y < anchor.at.y;
+  }
+
+  /** Where a point to link is, on the wall upright. */
+  function uprightPlace(point: PathPoint): Point {
+    switch (point.what) {
+      case 'point':
+        return upright.get(point.id)!.at;
+      case 'setAside':
+        return toUpright(point.box.centre, framed.framing, framed.image);
+      case 'added':
+        return toUpright(point.centre, framed.framing, framed.image);
+    }
   }
 
   /**
-   * Links a point under the last one linked down from an anchor. A quickdraw or a waypoint of a line,
-   * but one alone, ends the linking: the points linked go on from it up to the anchor, a path of its
-   * line.
+   * Links a point under the last one linked down from an anchor. A point of another line, a
+   * quickdraw, a waypoint or an anchor between two pitches or at the top of a path, ends the linking:
+   * the points linked go on from it up to the anchor, a path of its line. Any other anchor is no link:
+   * it would end the line made at its bottom.
    */
   function linkBelow(linking: LinkingDown, point: PathPoint, kind: WallPointKind) {
-    if (kind === 'anchor') return;
     const linkedDown = linkedDownPath(linking);
     if (point.what === 'point' && linkedDown.includes(point.id)) return;
-    const reached = point.what === 'point' ? reachedLines(point.id, linking.lineId) : [];
+    const reached = point.what === 'point' ? reachedLines(point.id, linking) : [];
     if (point.what === 'point' && reached.length > 0) {
       const following = linkedDown.map((id): PathPoint => ({ what: 'point', id }));
       const joined = withPathContinued(current, linkingFrom(point.id, reached)!, following, framed);
@@ -489,6 +524,7 @@
       mode = { name: 'editing' };
       return;
     }
+    if (kind === 'anchor') return;
     const linked = withLinkedBelow(current, linking.lineId, linking.anchorId, point, framed);
     if (linked === null) return;
     change(linked.wall);
@@ -500,9 +536,15 @@
     return lineById(current, lineId)?.paths[0] ?? [anchorId];
   }
 
-  /** The lines that a point reached linking down joins, the one highlighted first: not its own line, nor a point alone. */
-  function reachedLines(pointId: number, ownLineId: number | null): Line[] {
-    return linesOfPointHighlightedFirst(pointId).filter((line) => line.id !== ownLineId && line.paths.flat().some((id) => id !== pointId));
+  /**
+   * The lines that a point reached linking down joins, the one highlighted first: not its own line,
+   * nor a point alone, nor a line through the anchor linked from, whose points are being linked again.
+   */
+  function reachedLines(pointId: number, { anchorId, lineId }: LinkingDown): Line[] {
+    return linesOfPointHighlightedFirst(pointId).filter((line) => {
+      const ids = line.paths.flat();
+      return line.id !== lineId && !ids.includes(anchorId) && ids.some((id) => id !== pointId);
+    });
   }
 
   /** Undoes the last link, and goes on from the point before it. */
@@ -519,14 +561,13 @@
     return (pathIndex === null ? paths.find((path) => path.includes(from)) : paths[pathIndex]) ?? [];
   }
 
-  /** The line clicked, by a point, a disc or a segment, is the one chosen. */
+  /** The line clicked, by a point, a disc or a segment, is the one the point chosen moves to. */
   function chooseLine(target: SceneTarget | null) {
     const lineId = target === null ? undefined : lineOfTarget(target);
     if (mode.name !== 'choosingLine' || lineId === undefined) return;
-    const chosen = mode;
+    const { pointId } = mode;
     mode = { name: 'editing' };
-    if (chosen.purpose === 'move') change(withPointMovedToLine(current, chosen.pointId, lineId, framed));
-    else change(withLinesMerged(current, chosen.lineId, lineId, framed));
+    change(withPointMovedToLine(current, pointId, lineId, framed));
   }
 
   /** The line of what was clicked; for a point on several lines, the one highlighted already, if it is one of them. */
@@ -632,9 +673,7 @@
     if (isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
     const keys = translation.texts.lines.keys;
     const key = event.key.toLowerCase();
-    const keyedKind = addableKinds.find((kind) => keys[kind] === key);
-    // Between two points of a path, no anchor is added: it would end the line there.
-    const keyedOnSegment = LINE_POINT_KINDS.find((kind) => keys[kind] === key);
+    const keyedKind = WALL_POINT_KINDS.find((kind) => keys[kind] === key);
     if (event.key === 'Escape') {
       if (shownMenu !== null) closeMenu();
       else if (mode.name !== 'editing') mode = { name: 'editing' };
@@ -647,16 +686,18 @@
     } else if (event.key === 'Delete' && shownMenu?.about === 'point') {
       const { id } = shownMenu;
       choose(() => withPointDeleted(current, id, framed));
-    } else if (shownMenu?.about === 'empty' && keyedKind !== undefined) {
+    } else if (shownMenu?.about === 'empty' && keyedKind !== undefined && addableKinds.includes(keyedKind)) {
       add(keyedKind, shownMenu.at);
-    } else if (shownMenu?.about === 'segment' && keyedOnSegment !== undefined) {
-      addOnSegment(shownMenu, keyedOnSegment);
+    } else if (shownMenu?.about === 'segment' && keyedKind !== undefined) {
+      addOnSegment(shownMenu, keyedKind);
     } else return;
     event.preventDefault();
   }
 
-  function addOnSegment({ below, above, at }: { below: number; above: number; at: Point }, kind: LinePointKind) {
-    choose(() => withLinePointAdded(current, kind, fromUpright(at, framed.framing, framed.image), framed, { below, above }));
+  /** A point added on a segment goes between its two points; an anchor there ends a pitch. */
+  function addOnSegment({ below, above, at }: { below: number; above: number; at: Point }, kind: WallPointKind) {
+    const centre = fromUpright(at, framed.framing, framed.image);
+    choose(() => withPointInserted(current, kind, centre, framed, { below, above }));
   }
 
   /** The field of the number, or of the comment, takes the keyboard as soon as it is shown. */
@@ -805,7 +846,7 @@
               <button onclick={() => choose(() => withPointValidated(current, point.id))}>{texts.validate}</button>
             {/if}
             {#if point.kind === 'anchor'}
-              <button onclick={() => startLinkingDown(point.id)}>{texts.link}</button>
+              <button onclick={() => startLinkingFromAnchor(point.id)}>{texts.link}</button>
             {:else if isOnLine}
               <button onclick={() => startLinking(point.id)}>{texts.link}</button>
             {/if}
@@ -814,7 +855,7 @@
             {/each}
             {#if point.kind !== 'anchor'}
               {@const kind = point.kind}
-              <button onclick={() => startMode({ name: 'choosingLine', purpose: 'move', pointId: point.id, kind })}>{texts.moveToLine}</button>
+              <button onclick={() => startMode({ name: 'choosingLine', pointId: point.id, kind })}>{texts.moveToLine}</button>
             {:else if !isOnLine}
               <button onclick={() => choose(() => withTopRopeLine(current, point.id))}>{texts.topRope}</button>
             {/if}
@@ -831,11 +872,10 @@
                 <button onclick={() => choose(() => withDiscPlace(current, line.id, null))}>{texts.resetDisc}</button>
                 <button onclick={() => choose(() => withDiscsAligned(current, line.id, discs, framed))}>{texts.alignDiscs}</button>
               {/if}
-              <button onclick={() => startMode({ name: 'choosingLine', purpose: 'merge', lineId: line.id })}>{texts.mergeWith}</button>
               <button title={texts.removeLineTitle} onclick={() => choose(() => withLineDeleted(current, line.id))}>{texts.removeLine}</button>
             {/if}
           {:else}
-            {#each LINE_POINT_KINDS as kind (kind)}
+            {#each WALL_POINT_KINDS as kind (kind)}
               <button onclick={() => addOnSegment(target, kind)}>{texts.addHere[kind]} ({texts.keys[kind].toUpperCase()})</button>
             {/each}
             {#if target.pathIndex === 0}
@@ -845,7 +885,6 @@
             {/if}
             <!-- A line without disc, up to no anchor yet, has no menu of its disc: its trait offers what it would. -->
             {#if !discs.has(target.lineId)}
-              <button onclick={() => startMode({ name: 'choosingLine', purpose: 'merge', lineId: target.lineId })}>{texts.mergeWith}</button>
               <button title={texts.removeLineTitle} onclick={() => choose(() => withLineDeleted(current, target.lineId))}>{texts.removeLine}</button>
             {/if}
           {/if}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withLinePointAdded, withNumber, withPointDeleted, withSuspectsDismissed } from './corrections';
+import { withNumber, withPointDeleted, withPointInserted, withSuspectsDismissed } from './corrections';
 import { otherDismissals } from './suspects';
 import {
   ANCHOR_ROW,
@@ -36,7 +36,7 @@ describe('suspectsOf', () => {
     const wall = tracedWall([...column(100), ...column(200)], FRAMED);
     const gap = withPointDeleted(wall, idAt(wall, 200, 380), FRAMED);
     const onSegment = { below: idAt(gap, 200, 440), above: idAt(gap, 200, 320) };
-    expect(suspects(withLinePointAdded(gap, 'waypoint', { x: 210, y: 380 }, FRAMED, onSegment))).toEqual(['2 gap']);
+    expect(suspects(withPointInserted(gap, 'waypoint', { x: 210, y: 380 }, FRAMED, onSegment))).toEqual(['2 gap']);
   });
 
   it('tells no gap between the waypoints of a top-rope line', () => {
@@ -87,7 +87,7 @@ describe('suspectsOf', () => {
     const wall = tracedWall([...column(100), ...column(200)], FRAMED);
     const withGap = withPointDeleted(wall, idAt(wall, 200, 380), FRAMED);
     const onSegment = { below: idAt(withGap, 200, 440), above: idAt(withGap, 200, 320) };
-    const aside = withLinePointAdded(withGap, 'waypoint', { x: 260, y: 380 }, FRAMED, onSegment);
+    const aside = withPointInserted(withGap, 'waypoint', { x: 260, y: 380 }, FRAMED, onSegment);
     const [gap] = suspectsFound(aside).filter(({ kind }) => kind === 'gap');
     expect(gap!.at).toEqual(uprightPoints(aside.points, FRAMED).get(idAt(aside, 260, 380))!.at);
   });
@@ -97,7 +97,7 @@ describe('suspectsOf', () => {
     const twoGaps = withPointDeleted(withPointDeleted(wall, idAt(wall, 200, 380), FRAMED), idAt(wall, 300, 380), FRAMED);
     const [, gapOf3] = suspectsFound(twoGaps);
     const onSegment = { below: idAt(twoGaps, 200, 440), above: idAt(twoGaps, 200, 320) };
-    const filled = withLinePointAdded(twoGaps, 'quickdraw', { x: 200, y: 380 }, FRAMED, onSegment);
+    const filled = withPointInserted(twoGaps, 'quickdraw', { x: 200, y: 380 }, FRAMED, onSegment);
     expect(suspectsFound(filled).map(({ key }) => key)).toEqual([gapOf3!.key]);
   });
 

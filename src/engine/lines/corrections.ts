@@ -2,7 +2,6 @@ import { boxOf, isSameBox, type PointBox, type ShownPoint } from '../detection/d
 import { fromUpright } from '../framing/framing';
 import { distance, distanceToSegment, type Point, type Size } from '../geometry';
 import { attachAnchors, columnPath, columnsOfQuickdraws, directionFrom, DIRECTION_LINKS, linkCost, offset, type Column, type Placed } from './columns';
-import { hasDisc } from './discs';
 import {
   endsAtAnchor,
   foundPoint,
@@ -45,12 +44,12 @@ const SAME_POINT_SHARE = 0.5;
 const JOIN_SPACINGS = 0.5;
 /** A point added to a wall with no point yet is this large, as a share of the smaller side of the image. */
 const FIRST_POINT_SHARE_OF_IMAGE = 1 / 60;
-/** Between the comments of two lines merged, both kept. */
+/** Between the comments of two lines made one, both kept. */
 const MERGED_COMMENTS_SEPARATOR = ' / ';
 
 /**
- * Where a quickdraw or a waypoint goes on the paths: between two points next to each other, under
- * the bottom of a path (below: null), or over its top when it has no anchor (above: null). It goes
+ * Where a point goes on the paths: between two points next to each other, under the bottom of a
+ * path (below: null), or over its top when it has no anchor (above: null). It goes
  * into every path that has these points next to each other, whatever its line.
  */
 export interface Insertion {
@@ -65,14 +64,22 @@ interface InsertionPlace extends Insertion {
 }
 
 /**
- * Adds a quickdraw or a waypoint at a place of the image as opened. Put on a segment of a path, it
- * goes between its two points; elsewhere, it starts a line of its own, even next to a line: where
- * lines are close, the nearest one would be a guess. It is then linked by hand to the point under it.
+ * Adds a quickdraw or a waypoint at a place of the image as opened, away from the paths: it starts a
+ * line of its own, even next to a line, where the nearest one would be a guess. It is then linked by
+ * hand to the point under it.
  */
-export function withLinePointAdded(wall: Wall, kind: LinePointKind, centre: Point, framed: FramedImage, onSegment?: Insertion): Wall {
+export function withLinePointAdded(wall: Wall, kind: LinePointKind, centre: Point, framed: FramedImage): Wall {
   const point = newPoint(wall, kind, centre, framed);
-  const added = { ...wall, points: [...wall.points, point], nextId: wall.nextId + 1 };
-  return onSegment === undefined ? withNewLine(added, [point.id]) : withInserted(added, point.id, onSegment);
+  return withNewLine(withPointPut(wall, point), [point.id]);
+}
+
+/**
+ * Adds a point at a place of the image as opened, on the paths, at an insertion: they go on through
+ * it. An anchor there ends a pitch, and the next one starts from it.
+ */
+export function withPointInserted(wall: Wall, kind: WallPointKind, centre: Point, framed: FramedImage, insertion: Insertion): Wall {
+  const point = newPoint(wall, kind, centre, framed);
+  return withInserted(withPointPut(wall, point), point.id, insertion);
 }
 
 /**
@@ -80,8 +87,12 @@ export function withLinePointAdded(wall: Wall, kind: LinePointKind, centre: Poin
  * it is above its top; otherwise it is on no line, until made a top-rope line or the end of a path.
  */
 export function withAnchorAdded(wall: Wall, centre: Point, framed: FramedImage): Wall {
-  const point = newPoint(wall, 'anchor', centre, framed);
-  return settled({ ...wall, points: [...wall.points, point], nextId: wall.nextId + 1 }, framed);
+  return settled(withPointPut(wall, newPoint(wall, 'anchor', centre, framed)), framed);
+}
+
+/** A new point on the wall, on no path yet. */
+function withPointPut(wall: Wall, point: WallPoint): Wall {
+  return { ...wall, points: [...wall.points, point], nextId: wall.nextId + 1 };
 }
 
 /** A new point of a kind, placed by hand, as large as the other points of its kind. */
@@ -207,8 +218,9 @@ function withoutPoint(wall: Wall, id: number, framed: FramedImage): Wall {
 }
 
 /**
- * A point becomes of another kind: a quickdraw, an anchor or a waypoint. An anchor ends its paths:
- * the points above it on a path leave it, and make a line of their own if they are on no other.
+ * A point becomes of another kind: a quickdraw, an anchor or a waypoint. Its paths go on through it:
+ * an anchor in the middle of a path ends a pitch, and the next one starts from it; a quickdraw made
+ * of such an anchor joins its two pitches back into one.
  */
 export function withKindChanged(wall: Wall, id: number, kind: WallPointKind, framed: FramedImage): Wall {
   const point = pointById(wall, id);
@@ -221,29 +233,15 @@ export function withKindChanged(wall: Wall, id: number, kind: WallPointKind, fra
     isDoubtful: false,
     found: isWaypoint ? null : other.found,
   }));
-  const endedAtAnchor = (path: number[]) => (kind === 'anchor' && path.includes(id) ? path.slice(0, path.indexOf(id) + 1) : path);
-  const lines = changed.lines.map((line) => ({ ...line, paths: line.paths.map(endedAtAnchor) }));
-  return settled(tidied({ ...changed, lines }), framed);
+  return settled(changed, framed);
 }
 
-/**
- * The kinds a point can be made: an anchor only at the top of a path, or on no line (lower, it would
- * cut its line in two); a waypoint only on a line, since a waypoint on no line is deleted.
- */
+/** The kinds a point can be made: a waypoint only on a line, since a waypoint on no line is deleted. */
 export function kindsToChangeTo(wall: Wall, id: number): WallPointKind[] {
   const point = pointById(wall, id);
-  const lines = linesOfPoint(wall, id);
-  const isPossible = (kind: WallPointKind): boolean => {
-    switch (kind) {
-      case 'quickdraw':
-        return true;
-      case 'waypoint':
-        return lines.length > 0;
-      case 'anchor':
-        return lines.length === 0 || lines.some((line) => line.paths.some((path) => path.at(-1) === id));
-    }
-  };
-  return point === undefined ? [] : WALL_POINT_KINDS.filter((kind) => kind !== point.kind && isPossible(kind));
+  if (point === undefined) return [];
+  const isOnLine = linesOfPoint(wall, id).length > 0;
+  return WALL_POINT_KINDS.filter((kind) => kind !== point.kind && (kind !== 'waypoint' || isOnLine));
 }
 
 /** A doubtful point, looked at: it is no longer doubtful. */
@@ -385,7 +383,7 @@ function withPathPoints(wall: Wall, following: PathPoint[], framed: FramedImage)
         ? keptPoint(made, point.box)
         : newPoint(made, point.kind, point.centre, framed);
     const setAside = point.what === 'setAside' ? made.setAside.filter((box) => !isSameBox(box, point.box)) : made.setAside;
-    made = { ...made, points: [...made.points, madePoint], setAside, nextId: made.nextId + 1 };
+    made = { ...withPointPut(made, madePoint), setAside };
     return madePoint.id;
   });
   return { wall: made, ids };
@@ -435,39 +433,6 @@ export function withLineCut(wall: Wall, lineId: number, { below, above }: { belo
   };
   const cut = withLineChanged(wall, lineId, () => lower);
   return { ...cut, lines: [...cut.lines, upper], nextId: wall.nextId + 1 };
-}
-
-/**
- * Merges two lines into one, which keeps the number and the disc of the first, unless only the
- * second has a disc: the number seen on the wall stays, the one of a line without disc is unseen.
- * It keeps the comments of both, the one of the line whose disc it keeps first.
- * The merged line has the quickdraws and waypoints of the lower one, then those of the upper one,
- * up to the anchor of the upper one, or else of the lower one. The other paths of the upper line
- * now start from the bottom of the lower one.
- */
-export function withLinesMerged(wall: Wall, firstId: number, secondId: number, framed: FramedImage): Wall {
-  const first = lineById(wall, firstId);
-  const second = lineById(wall, secondId);
-  if (first === undefined || second === undefined || firstId === secondId) return wall;
-  const upright = uprightPoints(wall.points, framed);
-  const [kept, other] = hasDisc(first, upright) || !hasDisc(second, upright) ? [first, second] : [second, first];
-  const bottomY = (line: Line) => upright.get(mainPath(line)[0]!)!.at.y;
-  const [lower, upper] = bottomY(kept) >= bottomY(other) ? [kept, other] : [other, kept];
-  const isAnchor = (id: number) => upright.get(id)?.kind === 'anchor';
-  const lowerUnderAnchor = mainPath(lower).filter((id) => !isAnchor(id));
-  // Lines that share points, a path linked through the other line, take each of them once.
-  const onLower = new Set(lowerUnderAnchor);
-  const upperPaths = upper.paths.map((path) => path.filter((id) => !onLower.has(id)));
-  const upperMain = upperPaths[0] ?? [];
-  const lowerAnchor = mainPath(lower).filter(isAnchor);
-  const main = [...lowerUnderAnchor, ...upperMain, ...(upperMain.some(isAnchor) ? [] : lowerAnchor)];
-  const merged: Line = {
-    ...kept,
-    paths: [main, ...lower.paths.slice(1), ...upperPaths.slice(1).map((path) => [...lowerUnderAnchor, ...path])],
-    comment: mergedComment(kept.comment, other.comment),
-  };
-  const withoutOther = { ...wall, lines: wall.lines.filter((line) => line.id !== other.id) };
-  return settled(tidied(withLineChanged(withoutOther, kept.id, () => merged)), framed);
 }
 
 /** Writes the comment of a point; an empty one takes it away. */
@@ -624,7 +589,7 @@ function keptPoint(wall: Wall, box: PointBox): WallPoint {
 }
 
 function withFoundPointAdded(wall: Wall, point: WallPoint, framed: FramedImage): Wall {
-  const added = { ...wall, points: [...wall.points, point], nextId: wall.nextId + 1 };
+  const added = withPointPut(wall, point);
   if (point.kind === 'anchor') return settled(added, framed);
   const { upright, spacing } = measuresOf(added.points, framed);
   const insertion = spacing === null ? null : nearestInsertion(wall.lines, upright.get(point.id)!.at, upright, spacing);

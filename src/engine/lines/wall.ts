@@ -195,6 +195,11 @@ export function idsOnLines(lines: Line[]): Set<number> {
   return new Set(lines.flatMap((line) => line.paths.flat()));
 }
 
+/** The ids of the anchors of a wall, on a line or not. */
+export function anchorIds(wall: Wall): Set<number> {
+  return new Set(wall.points.filter(({ kind }) => kind === 'anchor').map(({ id }) => id));
+}
+
 /** The number a new line gets: one more than the highest, so that it is never taken already. */
 export function nextNumber(lines: Line[]): number {
   return Math.max(0, ...lines.map((line) => line.number)) + 1;

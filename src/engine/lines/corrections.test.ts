@@ -10,7 +10,6 @@ import {
   withLineCut,
   withLineDeleted,
   withLineComment,
-  withLinesMerged,
   withOthersRenumbered,
   withPathContinued,
   withPathDeleted,
@@ -19,6 +18,7 @@ import {
   withLinePointAdded,
   withPointComment,
   withPointDeleted,
+  withPointInserted,
   withPointMovedToLine,
   type PathPoint,
 } from './corrections';
@@ -38,6 +38,7 @@ import {
   threeLines,
   topRopeThrough,
   twoLinesAndTopRope,
+  withMiddleAnchors,
   withDetourUp200,
 } from './testWalls';
 import { tracedWall } from './trace';
@@ -59,7 +60,7 @@ describe('adding a quickdraw', () => {
     const branch = [shown('quickdraw', 330, 320), shown('quickdraw', 330, 260), shown('anchor', 330, ANCHOR_ROW)];
     const wall = tracedWall([...column(100), ...column(200), ...column(300), ...branch], FRAMED);
     const onSegment = { below: idAt(wall, 300, 500), above: idAt(wall, 300, 440) };
-    const added = withLinePointAdded(wall, 'quickdraw', { x: 302, y: 470 }, FRAMED, onSegment);
+    const added = withPointInserted(wall, 'quickdraw', { x: 302, y: 470 }, FRAMED, onSegment);
     for (const path of pathPlaces(added, lineNumbered(added, 3))) expect(path.slice(0, 3)).toEqual(['300,500', '302,470', '300,440']);
   });
 
@@ -81,6 +82,13 @@ describe('adding an anchor', () => {
     const added = withAnchorAdded(threeLines(), { x: 700, y: ANCHOR_ROW }, FRAMED);
     expect(added.lines.flatMap((line) => line.paths.flat())).not.toContain(idAt(added, 700, ANCHOR_ROW));
   });
+
+  it('put on a segment, goes between its two points: the paths go on through it', () => {
+    const wall = threeLines();
+    const added = withPointInserted(wall, 'anchor', { x: 202, y: 350 }, FRAMED, { below: idAt(wall, 200, 380), above: idAt(wall, 200, 320) });
+    expect(mainPlaces(added, 2)).toEqual(['200,500', '200,440', '200,380', '202,350', '200,320', '200,260', `200,${ANCHOR_ROW}`]);
+    expect(pointById(added, idAt(added, 202, 350))!.kind).toBe('anchor');
+  });
 });
 
 describe('deleting a point', () => {
@@ -98,21 +106,20 @@ describe('deleting a point', () => {
 });
 
 describe('changing the kind of a point', () => {
-  it('ends the paths at a quickdraw made an anchor: the points above make a line of their own', () => {
+  it('keeps the paths going on through a quickdraw made an anchor, and joins them back once it is a quickdraw again', () => {
     const wall = threeLines();
-    const changed = withKindChanged(wall, idAt(wall, 200, 380), 'anchor', FRAMED);
-    expect(mainPlaces(changed, 2)).toEqual(['200,500', '200,440', '200,380']);
-    expect(mainPlaces(changed, 4)).toEqual(['200,320', '200,260', `200,${ANCHOR_ROW}`]);
+    const id = idAt(wall, 200, 380);
+    const changed = withKindChanged(wall, id, 'anchor', FRAMED);
+    expect(pointById(changed, id)!.kind).toBe('anchor');
+    expect(changed.lines).toEqual(wall.lines);
+    expect(withKindChanged(changed, id, 'quickdraw', FRAMED)).toEqual(wall);
   });
 
-  it('offers an anchor only at the top of a path or on no line, and a waypoint only on a line', () => {
+  it('offers an anchor anywhere, and a waypoint only on a line', () => {
     const wall = withAnchorAdded(threeLines(), { x: 700, y: ANCHOR_ROW }, FRAMED);
-    expect(kindsToChangeTo(wall, idAt(wall, 200, 380))).toEqual(['waypoint']);
+    expect(kindsToChangeTo(wall, idAt(wall, 200, 380))).toEqual(['waypoint', 'anchor']);
     expect(kindsToChangeTo(wall, idAt(wall, 200, ANCHOR_ROW))).toEqual(['quickdraw', 'waypoint']);
     expect(kindsToChangeTo(wall, idAt(wall, 700, ANCHOR_ROW))).toEqual(['quickdraw']);
-    // No anchor on the wall: no row of anchors, and no anchor proposed.
-    const open = tracedWall(column(100, { withAnchor: false }), FRAMED);
-    expect(kindsToChangeTo(open, idAt(open, 100, 260))).toEqual(['waypoint', 'anchor']);
   });
 });
 
@@ -129,7 +136,7 @@ describe('the waypoints', () => {
   it('go between the two points of the segment they are put on, as quickdraws do', () => {
     const wall = threeLines();
     const onSegment = { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) };
-    const added = withLinePointAdded(wall, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
+    const added = withPointInserted(wall, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
     expect(mainPlaces(added, 2)).toEqual(['200,500', '200,440', '215,410', '200,380', '200,320', '200,260', `200,${ANCHOR_ROW}`]);
     expect(pointById(added, idAt(added, 215, 410))!.kind).toBe('waypoint');
   });
@@ -165,7 +172,7 @@ describe('the waypoints', () => {
     const branch = [shown('quickdraw', 330, 320), shown('quickdraw', 330, 260), shown('anchor', 330, ANCHOR_ROW)];
     const wall = tracedWall([...column(100), ...column(200), ...column(300), ...branch], FRAMED);
     const onSegment = { below: idAt(wall, 330, 320), above: idAt(wall, 330, 260) };
-    const added = withLinePointAdded(wall, 'waypoint', { x: 335, y: 290 }, FRAMED, onSegment);
+    const added = withPointInserted(wall, 'waypoint', { x: 335, y: 290 }, FRAMED, onSegment);
     const deleted = withPathDeleted(added, lineNumbered(added, 3).id, 1, FRAMED);
     expect(mainPlaces(deleted, 4)).toEqual(['330,320', '330,260', `330,${ANCHOR_ROW}`]);
     expect(deleted.points.some(({ kind }) => kind === 'waypoint')).toBe(false);
@@ -241,9 +248,16 @@ describe('the waypoints', () => {
 
   it('put the disc under the quickdraw above them when its frame reaches lower: the gap under the frame stays', () => {
     const wall = threeLines();
-    const under = withLinePointAdded(wall, 'waypoint', { x: 100, y: 505 }, FRAMED, { below: null, above: idAt(wall, 100, 500) });
+    const under = withPointInserted(wall, 'waypoint', { x: 100, y: 505 }, FRAMED, { below: null, above: idAt(wall, 100, 500) });
     expect(mainPlaces(under, 1)[0]).toBe('100,505');
     const [disc, discBeside] = [1, 2].map((number) => discsOf(under).get(lineNumbered(under, number).id)!);
+    expect(disc!.y).toBeCloseTo(discBeside!.y);
+  });
+
+  it('put the disc of a line under the anchor at its foot, where its first pitch starts, as under a quickdraw', () => {
+    const wall = withMiddleAnchors(threeLines(), [100, 500]);
+    const [disc, discBeside] = [1, 2].map((number) => discsOf(wall).get(lineNumbered(wall, number).id)!);
+    expect(disc!.x).toBe(uprightPoints(wall.points, FRAMED).get(idAt(wall, 100, 500))!.at.x);
     expect(disc!.y).toBeCloseTo(discBeside!.y);
   });
 });
@@ -371,21 +385,14 @@ describe('cutting and merging lines', () => {
     expect(deleted.removedFound.map(({ centre }) => `${centre.x},${centre.y}`).sort()).toEqual(['200,500', '200,440', '200,380'].sort());
   });
 
-  it('merges a line cut in two back into one', () => {
+  it('joins a line cut in two back by linking the part below up the part above, which brings its comment back', () => {
     const wall = threeLines();
-    const cut = withLineCut(wall, lineNumbered(wall, 2).id, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
-    const merged = withLinesMerged(cut, lineNumbered(cut, 4).id, lineNumbered(cut, 2).id, FRAMED);
-    expect(mainPlaces(merged, 4)).toEqual(columnPlaces(200));
-    expect(merged.lines).toHaveLength(3);
-  });
-
-  it('keeps the number seen when a line without disc is merged with a line that has one', () => {
-    const wall = threeLines();
-    const cut = withLineCut(wall, lineNumbered(wall, 2).id, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
-    // Below the cut, line 2 goes up to no anchor: it has no disc, and its number is unseen.
-    const merged = withLinesMerged(cut, lineNumbered(cut, 2).id, lineNumbered(cut, 4).id, FRAMED);
-    expect(mainPlaces(merged, 4)).toEqual(columnPlaces(200));
-    expect(merged.lines.map(({ number }) => number).sort()).toEqual([1, 3, 4]);
+    const lineId = lineNumbered(wall, 2).id;
+    const cut = withLineCut(withLineComment(wall, lineId, 'Voie école'), lineId, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
+    const joined = extended(cut, lineId, clicked(...mainPath(lineNumbered(cut, 4))));
+    expect(mainPlaces(joined, 2)).toEqual(columnPlaces(200));
+    expect(joined.lines).toHaveLength(3);
+    expect(lineById(joined, lineId)!.comment).toBe('Voie école');
   });
 });
 
@@ -426,16 +433,6 @@ describe('the comments', () => {
     expect(lineNumbered(cut, 4).comment).toBe('Voie école');
     expect([...discsOf(cut).keys()]).toContain(lineNumbered(cut, 4).id);
     expect([...discsOf(cut).keys()]).not.toContain(lineId);
-  });
-
-  it('of two lines merged are both kept, the one of the line whose disc stays first, and once when they are the same', () => {
-    const wall = threeLines();
-    const lineId = lineNumbered(wall, 2).id;
-    const cut = withLineCut(withLineComment(wall, lineId, 'Voie école'), lineId, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
-    const lower = withLineComment(cut, lineId, 'Pied abîmé');
-    expect(lineNumbered(withLinesMerged(lower, lineId, lineNumbered(lower, 4).id, FRAMED), 4).comment).toBe('Voie école / Pied abîmé');
-    const same = withLineComment(cut, lineId, 'Voie école');
-    expect(lineNumbered(withLinesMerged(same, lineId, lineNumbered(same, 4).id, FRAMED), 4).comment).toBe('Voie école');
   });
 
   it('of a line taken whole by a path linked go to the line linked to, after its own', () => {
@@ -481,19 +478,6 @@ describe('the discs', () => {
     const natural = uprightPoints(wall.points, FRAMED).get(idAt(wall, 130, 500))!.at.x;
     expect(pushed).toBeGreaterThan(natural);
     expect(discsOf(moved).get(right.id)!.x).toBe(natural);
-  });
-});
-
-describe('merging lines that share points', () => {
-  it('takes each point once on the merged path', () => {
-    // No anchor on the wall: no row of anchors, and no anchor proposed.
-    const wall = tracedWall([...column(100, { withAnchor: false }), ...column(300, { withAnchor: false, rows: QUICKDRAW_ROWS.slice(1, 3) })], FRAMED);
-    const upper = wall.lines.find((line) => line.paths[0]![0] === idAt(wall, 300, 380))!;
-    const lower = wall.lines.find((line) => line.paths[0]![0] === idAt(wall, 100, 500))!;
-    const through = extended(wall, upper.id, clicked(idAt(wall, 100, 260)));
-    const merged = withLinesMerged(through, lower.id, upper.id, FRAMED);
-    const main = mainPath(lineById(merged, lower.id)!);
-    expect(new Set(main).size).toBe(main.length);
   });
 });
 

@@ -53,12 +53,11 @@ export const fr = {
     fitToWindow: "Voir toute l'image",
     cropSize: (width: number, height: number) => `Cadre : ${width} × ${height} px`,
     help: [
-      '**Glisser un bord ou un coin du cadre** : ne garder que le mur.',
-      "**Glisser l'intérieur du cadre** : le déplacer.",
-      "*↺* et *↻* : tourner l'image d'un quart de tour. *Redresser* : corriger une image un peu penchée ; *Ne pas redresser* annule ce réglage.",
+      "**Glisser un bord ou un coin** : ne garder que le mur ; **glisser l'intérieur** : déplacer le cadre.",
+      "*↺* *↻* : tourner d'un quart de tour ; *Redresser* : corriger une image penchée.",
       "*Tout garder* : le cadre reprend toute l'image.",
-      '**Molette** : zoomer. **Glisser hors du cadre**, avec le **bouton du milieu** ou en tenant **Espace** : déplacer la vue.',
-      '**Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+      '**Molette** : zoomer ; **glisser hors du cadre**, ou avec **Espace** : déplacer la vue.',
+      '**Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.',
     ],
   },
   undo: {
@@ -107,12 +106,11 @@ export const fr = {
     removeExample: "Retirer l'exemple",
     close: 'Fermer',
     help: [
-      'Choisir *Relais* ou *Dégaine*, puis **Maj + glisser** : entourer un point de ce genre.',
+      'Choisir *Dégaine* ou *Relais*, puis **Maj + glisser** : entourer un point.',
       "**Clic sur un cadre** : ce qu'on peut en faire.",
-      '*Sensibilité* : garder plus ou moins de points trouvés, pour le genre choisi.',
-      '**En orange** : les points gardés de justesse, à vérifier.',
-      '**Glisser** : déplacer le plan ; **molette** : zoomer.',
-      '**Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+      '*Sensibilité* : garder plus ou moins de points.',
+      '**En orange** : les points douteux, à vérifier.',
+      '**Glisser** : déplacer le plan ; **molette** : zoomer ; **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.',
     ],
   },
   lines: {
@@ -135,13 +133,15 @@ export const fr = {
     menu: 'Que faire ici ?',
     keys: { quickdraw: 'd', anchor: 'r', waypoint: 'j' },
     add: { quickdraw: 'Ajouter une dégaine', anchor: 'Ajouter un relais', waypoint: 'Ajouter un jalon' },
-    addHere: { quickdraw: 'Ajouter une dégaine ici', waypoint: 'Ajouter un jalon ici' },
+    addHere: { quickdraw: 'Ajouter une dégaine ici', anchor: 'Ajouter un relais ici', waypoint: 'Ajouter un jalon ici' },
     validate: 'Valider',
     changeTo: { quickdraw: 'Changer en dégaine', anchor: 'Changer en relais', waypoint: 'Changer en jalon' },
     moveToLine: 'Rattacher à une autre ligne',
     link: "Relier à partir d'ici",
+    linkingFromAnchor:
+      "Depuis ce relais : cliquez le point suivant, au-dessus pour continuer la ligne en montant jusqu'au relais suivant, ou en dessous pour tracer en descendant ; un clic dans le vide en ajoute un. Échap arrête.",
     linkingDown:
-      "Depuis ce relais : cliquez les dégaines ou les jalons en descendant, ou dans le vide pour en ajouter un ; chacun est relié sous le précédent. Une dégaine ou un jalon d'une autre ligne y raccroche le tracé et termine. Retour arrière défait le dernier lien, Échap arrête.",
+      "En descendant depuis ce relais : cliquez les dégaines ou les jalons un à un, ou dans le vide pour en ajouter un ; chacun est relié sous le précédent. Un point d'une autre ligne, dégaine, jalon ou relais, y raccroche le tracé et termine. Retour arrière défait le dernier lien, Échap arrête.",
     remove: 'Supprimer',
     topRope: 'Faire une moulinette',
     keep: 'Garder',
@@ -151,7 +151,6 @@ export const fr = {
     renumberOthers: 'Valider et renuméroter les autres',
     resetDisc: 'Remettre à sa place',
     alignDiscs: 'Aligner les autres disques sur celui-ci',
-    mergeWith: 'Fusionner avec une autre ligne',
     removeLine: 'Supprimer la ligne',
     removeLineTitle: 'Supprimer la ligne et ses points, sauf ceux qui servent aussi à une autre ligne',
     cutHere: 'Couper la ligne ici',
@@ -182,18 +181,18 @@ export const fr = {
     choosingLineFor: {
       quickdraw: 'Cliquez la ligne où rattacher cette dégaine. Échap abandonne.',
       waypoint: 'Cliquez la ligne où rattacher ce jalon. Échap abandonne.',
-      merge: (line: number) => `Cliquez la ligne à fusionner avec la ligne ${line}. Échap abandonne.`,
     },
     help: [
-      "**Clic sur un point, un disque, un trait ou dans le vide** : ce qu'on peut y faire. Sa ligne passe devant les autres, qui pâlissent ; **Échap** ou un clic dans le vide les remet comme avant.",
-      '**Glisser un point ou un disque** : le déplacer. **Suppr** : supprimer le point choisi.',
-      "*Relier à partir d'ici* : depuis une dégaine ou un jalon, cliquer ensuite les points un à un **en montant** jusqu'au relais ; depuis un relais, les dégaines et les jalons **en descendant**. Un clic dans le vide en ajoute un ; **Retour arrière** défait le dernier lien.",
-      "*Il reste … à corriger* : montre tour à tour les endroits à vérifier, **en orange**. Un grand écart ou une ligne très courte jugés justes : *Ne plus signaler*, qui propose d'écarter aussi les autres du même genre.",
-      '*Retracer toutes les lignes* : refait le tracé automatique ; **les corrections faites ici sont perdues** (Ctrl+Z les retrouve).',
-      "**Les losanges sont les relais, les cadres les dégaines, les ronds pleins les jalons** : un jalon fait passer le trait des voies là où il n'y a pas de dégaine (une ligne qui tourne, une moulinette qui ne monte pas droit).",
-      "Les traits en pointillé sont les branches, les détours et les moulinettes. Le relais d'une branche porte son nom (24b) : le fichier des voies le donne aux voies qui y finissent.",
-      "**Une bulle** en haut à droite d'un point ou d'un disque : il a un commentaire, que montre le survol. *Ajouter un commentaire*, dans son menu, en écrit un.",
-      '**Glisser ailleurs** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+      '**Clic sur un point, un disque, un trait ou dans le vide** : son menu ; sa ligne passe devant.',
+      '**Glisser un point ou un disque** : le déplacer ; **Suppr** : supprimer le point choisi.',
+      "*Relier à partir d'ici* : cliquer les points suivants jusqu'à un relais ; **Retour arrière** défait le dernier lien.",
+      'Depuis un relais, le premier point cliqué **au-dessus** continue la ligne ; **en dessous**, on trace en descendant.',
+      '**Grande voie** : *Changer en relais* sur une dégaine, ou **R** sur un trait.',
+      '**Losanges** : relais ; **cadres** : dégaines ; **ronds** : jalons ; **pointillés** : branches, détours, moulinettes.',
+      "**Noms** : 24, 24b, 21-1 sur les relais ; *21.2* à côté d'une longueur.",
+      '*Il reste … à corriger* : montre un à un les endroits à vérifier, **en orange**.',
+      '**Bulle** sur un point ou un disque : un commentaire, montré au survol. *Ajouter un commentaire*, dans le menu, en écrit un.',
+      '**Glisser** : déplacer le plan ; **molette** : zoomer ; **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.',
     ],
   },
   profiles: {
@@ -235,14 +234,13 @@ export const fr = {
       close: 'Fermer',
     },
     help: [
-      "**Chaque tronçon** d'une ligne, d'un point au suivant (dégaine, relais ou jalon), prend **la couleur de son profil** ; un **trait gris en pointillés** n'a pas encore de profil. Le **fil fin** qui part du disque n'est pas un tronçon : le disque ne fait que montrer le numéro de la ligne.",
-      "**Clic sur un disque ou un relais** : choisir le profil de toute la ligne (**1**, **2**…).",
-      "**Clic sur un point ou un tronçon** : le profil choisi part de là et suit la souris le long de la ligne, vers le haut ou vers le bas ; **clic** ou **Entrée** pour finir, **Échap** pour annuler.",
-      "**Clic sur un pan**, hors des lignes : ses tronçons sont choisis ; **clic sur l'un d'eux** : choisir leur profil à tous ; nouveau clic sur le pan : les laisser.",
-      '*Il reste … tronçons sans profil* : montre tour à tour les lignes qui en ont encore.',
-      "**Une bulle** en haut à droite d'un point ou d'un disque : il a un commentaire, que montre le survol. Il s'écrit à l'étape « Lignes ».",
-      "Au départ, le mur n'a aucun profil, et **les profils sont facultatifs** : sans eux, les voies s'affichent et l'export se fait. *Nouveau profil…*, dans le menu, en ajoute un et le propose aussitôt. *Profils du mur…* : les renommer, les supprimer, régler leur angle ; **la couleur suit l'angle**.",
-      '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+      '**Chaque tronçon** prend la couleur de son profil ; **gris en pointillés** : pas encore de profil.',
+      '**Clic sur un disque ou un relais** : le profil de toute la ligne (**1**, **2**…).',
+      '**Clic sur un point ou un tronçon** : le profil suit la souris le long de la ligne ; **clic** pour finir, **Échap** pour annuler.',
+      '**Clic sur un pan**, puis sur un de ses tronçons : le même profil pour tout le pan.',
+      'Les profils sont **facultatifs**. *Profils du mur…* : les ajouter, les renommer, régler leur angle.',
+      '**Bulle** sur un point ou un disque : un commentaire, montré au survol.',
+      '**Glisser** : déplacer le plan ; **molette** : zoomer ; **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.',
     ],
   },
   routes: {
@@ -251,7 +249,7 @@ export const fr = {
     loadTitle: "Choisir le fichier JSON des voies ; le choisir de nouveau après l'avoir modifié",
     template: 'Modèle de fichier',
     templateTitle:
-      "Télécharger un fichier des voies à remplir, d'après les lignes tracées : une voie par chemin, à compléter puis à charger. Le nom du mur, la palette et les consignes des lignes viennent de la liste déjà chargée.",
+      "Télécharger un fichier des voies à remplir, d'après les lignes tracées : une voie par longueur, à compléter puis à charger. Le nom du mur, la palette, les cotations et les consignes des lignes viennent de la liste déjà chargée.",
     templateExamples: {
       routeName: 'Nom de la voie',
       setter: 'Prénom',
@@ -285,10 +283,11 @@ export const fr = {
     routeName: (colour: string, grade: string) => `${colour} ${grade}`,
     menu: 'Voies de la ligne',
     lineCaption: (line: number, routes: number) => (routes === 0 ? `Ligne ${line} : aucune voie` : `Ligne ${line} : ${routes} ${routes >= 2 ? 'voies' : 'voie'}`),
+    lineGrade: (grade: string) => `Cotation de la ligne : ${grade}`,
     lineInstructions: (instructions: string[]) => `Consigne de la ligne : ${instructions.join(' ; ')}`,
+    pitchCaption: (pitch: string) => `Longueur ${pitch}`,
     setter: (name: string) => `Ouvreur : ${name}`,
     setIn: (month: string) => `Ouverte en ${month}`,
-    endsOn: (anchor: string) => `Jusqu'au relais ${anchor}`,
     close: 'Fermer',
     alertList: {
       title: 'Alertes',
@@ -297,24 +296,22 @@ export const fr = {
       showTitle: "Montrer l'endroit sur le plan",
       sameNumber: (line: number, lines: number) =>
         `${lines} lignes portent le numéro ${line} : leurs voies vont toutes sur l'une d'elles ; changez les numéros à l'étape « Lignes ».`,
-      noLine: (fileLine: number, route: string, line: number) => `Ligne ${fileLine} du fichier : la voie ${route} est sur la ligne ${line}, absente du plan.`,
+      noPitch: (fileLine: number, route: string, pitch: string) =>
+        `Ligne ${fileLine} du fichier : la voie ${route} est sur la longueur « ${pitch} », absente du plan.`,
       colourToChoose: (fileLine: number) => `Ligne ${fileLine} du fichier : couleur à choisir, dans la palette (colors) ou écrite en code (#d22027).`,
       unknownColour: (fileLine: number, colour: string) =>
         `Ligne ${fileLine} du fichier : couleur « ${colour} » inconnue, ni dans la palette (colors), ni écrite en code (#d22027).`,
       exampleText: (fileLine: number, text: string) =>
         `Ligne ${fileLine} du fichier : « ${text} », entre crochets, est un exemple du modèle de fichier : remplacez-le, ou retirez-le.`,
       unnamedColour: (hex: string) => `La couleur ${hex} n'a pas de nom : ajoutez-la à la palette (colors) de la liste des voies.`,
-      sameColour: (line: number, colour: string, fileLines: number[]) =>
-        `Ligne ${line} : ${fileLines.length} voies ${colour} (lignes ${fileLines.join(', ')} du fichier) ; une seule voie d'une couleur par ligne.`,
-      anchorChanged: (fileLine: number, route: string, anchor: string, nameNow: string | null) =>
-        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais « ${anchor} », mais ce nom ne désigne plus le même relais qu'au chargement de la liste : ` +
-        (nameNow === null ? "celui d'alors n'est plus au bout d'aucun chemin" : `celui d'alors s'appelle maintenant « ${nameNow} »`) +
+      sameColour: (pitch: string, colour: string, fileLines: number[]) =>
+        `Longueur ${pitch} : ${fileLines.length} voies ${colour} (lignes ${fileLines.join(', ')} du fichier) ; une seule voie d'une couleur par longueur.`,
+      pitchChanged: (fileLine: number, route: string, pitch: string, nameNow: string | null) =>
+        `Ligne ${fileLine} du fichier : la voie ${route} est sur la longueur « ${pitch} », mais ce nom ne désigne plus la même longueur qu'au chargement de la liste : ` +
+        (nameNow === null ? "celle d'alors n'existe plus" : `celle d'alors s'appelle maintenant « ${nameNow} »`) +
         '. Vérifiez le fichier, puis chargez-le de nouveau.',
-      noPath: (fileLine: number, route: string, line: number, anchor: string) =>
-        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais « ${anchor} », qu'aucun chemin de la ligne ${line} n'atteint ; elle est dessinée jusqu'au relais de sa ligne.`,
-      severalPaths: (fileLine: number, route: string, line: number, anchor: string) =>
-        `Ligne ${fileLine} du fichier : la voie ${route} finit au relais ${anchor}, où vont plusieurs chemins de la ligne ${line} ; n'en gardez qu'un à l'étape « Lignes ».`,
       lineWithoutRoute: (line: number) => `Ligne ${line} : aucune voie.`,
+      pitchWithoutRoute: (pitch: string) => `Longueur ${pitch} : aucune voie.`,
       overlap: (lines: number[]) =>
         `${lines.length >= 2 ? `Lignes ${lines.join(' et ')}` : `Ligne ${lines[0]}`} : des traits ou des disques se chevauchent ; déplacez un point ou un disque à l'étape « Lignes ».`,
       close: 'Fermer',
@@ -349,13 +346,12 @@ export const fr = {
         wall: 'Un texte entre guillemets.',
         colors: 'La palette : un groupe {…} de noms et de codes, "rouge": "#d22027".',
         lines: 'Un groupe {…}, avec un numéro de ligne entre guillemets pour chaque ligne.',
-        routes: 'La liste […] des voies.',
+        pitches: 'La liste […] des voies, longueur par longueur.',
         colour: 'Un code comme "#d22027" ou "#d22", et un nom, non vide, qui ne soit pas déjà dans la palette (majuscules et accents mis à part).',
-        line: 'Un numéro de ligne entre guillemets, puis {"instructions": ["…"]}.',
+        line: 'Un numéro de ligne entre guillemets, puis {"grade": "6b", "instructions": ["…"]}, l\'un et l\'autre facultatifs.',
         route: 'Chaque voie est un groupe {…}.',
         routeFields: {
-          line: 'Le numéro de la ligne, un nombre entier sans guillemets : "line": 24.',
-          anchor: 'Le nom d\'un relais, tel que l\'étape « Lignes » l\'affiche : "anchor": "24b".',
+          pitch: 'Le nom d\'une longueur, tel que l\'étape « Voies » l\'affiche : "pitch": "21.2", ou le numéro d\'une ligne d\'une seule longueur : "pitch": "24".',
           color: 'Un nom de la palette, un code, ou deux couleurs : "color": ["noir", "blanc"].',
           grade: 'Un texte entre guillemets : "grade": "6a+".',
           name: 'Un texte entre guillemets.',
@@ -366,14 +362,14 @@ export const fr = {
       },
     },
     help: [
-      "**Charger la liste des voies** : le fichier JSON des voies du mur (son format est décrit dans la documentation). Le chargement vérifie le fichier : pour changer une voie, modifier le fichier, puis le charger de nouveau.",
-      "**Modèle de fichier** : un fichier des voies à remplir, d'après les lignes tracées. Chaque chemin d'une ligne qui a son disque a une voie dont la couleur reste à choisir, avec le nom de son relais quand ce n'est pas celui de sa ligne ; les voies d'une ligne vont de gauche à droite. La première voie montre tous les champs, et sa ligne une consigne, avec des exemples entre crochets à remplacer : tant qu'il en reste, ce sont des erreurs. Copier une voie pour en ajouter une sur la même ligne : chaque voie finit par une virgule, sauf la dernière de la liste. Le nom du mur, la palette et les consignes des lignes viennent de la liste déjà chargée ; pour un mur nouveau, une palette d'exemple, à corriger.",
-      "Chaque voie est un **trait à sa couleur**, côte à côte avec les autres, tronçon par tronçon, comme sur le site. Les voies d'une ligne sont **dans l'ordre du fichier**, de gauche à droite, et le **disque** est entouré de leurs couleurs dans le même ordre, en partant du haut.",
-      "**Clic sur une voie** ou sur un disque : les voies de la ligne, avec tout ce que la liste en dit (ouvreur, date, consignes, et le relais où finit la voie quand ce n'est pas celui de sa ligne) ; la voie choisie passe devant les autres.",
-      "**Les losanges sont les relais.** Une voie finit au relais de sa ligne, ou à celui que le fichier lui donne (\"anchor\": \"24b\") : **le relais d'une branche porte son nom sur le plan**, le numéro de sa ligne suivi d'une lettre.",
-      "**Une bulle** en haut à droite d'un point ou d'un disque : il a un commentaire, que montre le survol. Il s'écrit à l'étape « Lignes ».",
-      "**Alertes** : les erreurs sont à corriger avant l'export (voie sur une ligne absente, couleur inconnue, deux voies d'une couleur sur une ligne…) ; un clic sur une alerte montre l'endroit sur le plan. Sans alerte, le bouton est grisé.",
-      '**Glisser** : déplacer le plan ; **molette** : zoomer. **Ctrl+Z** et **Ctrl+Y** : annuler et rétablir.',
+      "*Charger la liste des voies* : le fichier JSON des voies ; le recharger après l'avoir modifié.",
+      '*Modèle de fichier* : un fichier à remplir, une voie par longueur ; remplacer les exemples entre crochets.',
+      'Chaque voie est un **trait à sa couleur** ; le **disque** porte les couleurs des voies qui partent du pied.',
+      '**Clic sur une voie ou un disque** : les voies de la ligne, longueur par longueur.',
+      "**Noms** : 24 (ligne d'une longueur, sur son disque), 24b et 21-1 (relais), *21.2* (longueur).",
+      "**Alertes** : les erreurs bloquent l'export ; un clic montre l'endroit.",
+      "**Bulle** sur un point ou un disque : un commentaire, montré au survol. Il s'écrit à l'étape « Lignes ».",
+      '**Glisser** : déplacer le plan ; **molette** : zoomer ; **Ctrl+Z** / **Ctrl+Y** : annuler / rétablir.',
     ],
   },
   failures: {

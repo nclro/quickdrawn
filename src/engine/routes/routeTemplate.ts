@@ -1,13 +1,13 @@
 /**
  * A list of routes to fill in, for the wall as traced, in the format of docs/format-voies.md. What
  * changes seldom comes from the list loaded before, when there is one: the name of the wall, its
- * palette, the instructions of the lines still there; for a new wall, the name of its image and a
- * palette of usual colours.
+ * palette, the grades and instructions of the lines still there; for a new wall, the name of its
+ * image and a palette of usual colours.
  */
 import type { Point } from '../geometry';
-import { anchorNames } from '../lines/anchorNames';
-import { mainPath, type Line, type UprightPoint, type Wall } from '../lines/wall';
-import { exampleText, ROUTES_FORMAT, ROUTES_FORMAT_VERSION, type PaletteColour, type RouteFile, type WrittenRoute } from './routeFile';
+import { wallPitches, type LinePitches } from '../lines/pitches';
+import type { UprightPoint, Wall } from '../lines/wall';
+import { exampleText, ROUTES_FORMAT, ROUTES_FORMAT_VERSION, type PaletteColour, type RouteFile } from './routeFile';
 
 /** Hold colours that most walls have, for a wall whose palette is not written yet: their names come with the language. */
 const EXAMPLE_COLOURS = [
@@ -38,13 +38,12 @@ export interface TemplateExamples {
 }
 
 /**
- * The text of the list: one route for each path of each line with a disc, its colour left empty,
- * with the name of its anchor when it ends on another than its main path; two paths of a line up to
- * one anchor make one route. A line without a disc does not go up to an anchor yet: it has none. The
- * routes of a line come from the left, where their paths part, as the list is to write them. The
- * first route has every field, with examples of what they take, and its line an example of
- * instruction, unless it keeps its own. Each colour, line and route is on a line of text of its
- * own, so that a route is copied in one go.
+ * The text of the list: one route for each pitch of each line with a disc, its colour left empty. A
+ * line without a disc does not go up to an anchor yet: it has none. The pitches of a line come from
+ * the left, where their paths part, as the list is to write their routes. The first route has every
+ * field, with examples of what they take, and its line an example of instruction, unless it keeps
+ * its own. Each colour, line and route is on a line of text of its own, so that a route is copied in
+ * one go.
  */
 export function routeTemplate(
   wall: Wall,
@@ -54,41 +53,33 @@ export function routeTemplate(
   examples: TemplateExamples,
   today: Date,
 ): string {
-  const names = anchorNames(wall);
-  const lines = wall.lines.filter(({ id }) => measures.discs.has(id)).sort((first, second) => first.number - second.number);
-  const routes = lines.flatMap((line) => routeAnchors(line, names, measures.upright).map((anchor) => ({ line: line.number, anchor })));
+  const lines = wallPitches(wall)
+    .filter(({ line }) => measures.discs.has(line.id))
+    .sort((first, second) => first.line.number - second.line.number);
+  const pitches = lines.flatMap((linePitches) => pitchesFromTheLeft(linePitches, measures.upright));
   const palette: PaletteColour[] = previous?.palette ?? EXAMPLE_COLOURS.map(({ colour, hex }) => ({ name: examples.colourNames[colour], hex }));
-  const lineInstructions = lines.flatMap(({ number }, index): [number, string[]][] => {
-    const kept = previous?.lines.get(number)?.instructions ?? [];
-    if (kept.length > 0) return [[number, kept]];
-    return index === 0 ? [[number, [exampleText(examples.lineInstruction)]]] : [];
+  const lineGroups = lines.flatMap(({ line: { number } }, index): [number, object][] => {
+    const kept = previous?.lines.get(number);
+    const grade = kept?.grade ?? null;
+    const instructions = kept?.instructions ?? [];
+    if (grade !== null || instructions.length > 0) return [[number, { ...(grade === null ? {} : { grade }), ...(instructions.length === 0 ? {} : { instructions }) }]];
+    return index === 0 ? [[number, { instructions: [exampleText(examples.lineInstruction)] }]] : [];
   });
   const fields = [
     `"format": ${inline(ROUTES_FORMAT)}`,
     `"version": ${ROUTES_FORMAT_VERSION}`,
     `"wall": ${inline(previous?.wall ?? imageName)}`,
     `"colors": ${block('{', '}', palette.map(({ name, hex }) => `${inline(name)}: ${inline(hex)}`))}`,
-    `"lines": ${block('{', '}', lineInstructions.map(([number, instructions]) => `${inline(String(number))}: ${inline({ instructions })}`))}`,
-    `"routes": ${block('[', ']', routes.map((route, index) => inline(index === 0 ? exampleRoute(route, examples, today) : emptyRoute(route))))}`,
+    `"lines": ${block('{', '}', lineGroups.map(([number, group]) => `${inline(String(number))}: ${inline(group)}`))}`,
+    `"pitches": ${block('[', ']', pitches.map((pitch, index) => inline(index === 0 ? exampleRoute(pitch, examples, today) : { pitch, color: '' })))}`,
   ];
   return `{\n${fields.map((field) => `  ${field}`).join(',\n')}\n}\n`;
 }
 
-/**
- * The anchors the routes of a line end on, from the left where its paths part: null for that of its
- * main path. A path up to the anchor of its main path, or of a path before it, adds no route.
- */
-function routeAnchors(line: Line, names: Map<number, string>, upright: Map<number, UprightPoint>): (string | null)[] {
-  const main = mainPath(line);
-  const mainAnchor = names.get(main.at(-1)!);
-  const anchors = [...line.paths]
-    .sort((first, second) => leftFirst(first, second, upright))
-    .flatMap((path) => {
-      if (path === main) return [null];
-      const name = names.get(path.at(-1)!);
-      return name === undefined || name === mainAnchor ? [] : [name];
-    });
-  return [...new Set(anchors)];
+/** The names of the pitches of a line, each once, path after path from the left where they part. */
+function pitchesFromTheLeft({ line, paths }: LinePitches, upright: Map<number, UprightPoint>): string[] {
+  const fromTheLeft = line.paths.map((points, index) => ({ points, names: paths[index]! })).sort((first, second) => leftFirst(first.points, second.points, upright));
+  return [...new Set(fromTheLeft.flatMap(({ names }) => names))];
 }
 
 /**
@@ -108,11 +99,10 @@ function leftFirst(first: number[], second: number[], upright: Map<number, Uprig
   return -cross;
 }
 
-/** A route with every field: a colour to choose, the name of its anchor, and examples of the others. */
-function exampleRoute({ line, anchor }: Pick<WrittenRoute, 'line' | 'anchor'>, examples: TemplateExamples, today: Date): object {
+/** A route with every field: its pitch, a colour to choose, and examples of the others. */
+function exampleRoute(pitch: string, examples: TemplateExamples, today: Date): object {
   return {
-    line,
-    anchor: anchor ?? String(line),
+    pitch,
     color: '',
     grade: exampleText(EXAMPLE_GRADE),
     name: exampleText(examples.routeName),
@@ -122,17 +112,12 @@ function exampleRoute({ line, anchor }: Pick<WrittenRoute, 'line' | 'anchor'>, e
   };
 }
 
-/** A route with its colour to choose, and the name of its anchor when it is not that of its main path. */
-function emptyRoute({ line, anchor }: Pick<WrittenRoute, 'line' | 'anchor'>): object {
-  return anchor === null ? { line, color: '' } : { line, anchor, color: '' };
-}
-
 /** Items one under the other, between their brackets. */
 function block(open: string, close: string, items: string[]): string {
   return items.length === 0 ? `${open}${close}` : `${open}\n${items.map((item) => `    ${item}`).join(',\n')}\n  ${close}`;
 }
 
-/** A value on one line of text, spaced as the documentation writes it: {"line": 24, "color": "orange"}. */
+/** A value on one line of text, spaced as the documentation writes it: {"pitch": "24", "color": "orange"}. */
 function inline(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(inline).join(', ')}]`;
   if (typeof value === 'object' && value !== null) {

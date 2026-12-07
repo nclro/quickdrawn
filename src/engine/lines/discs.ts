@@ -19,7 +19,7 @@ const SPREAD_ROUNDS = 20;
  * Whether a line has its disc: only once its main path goes up to an anchor, where its routes end.
  * Before, it is a column still to be corrected, and its disc would stand for a line that is not one.
  */
-export function hasDisc(line: Line, points: Map<number, UprightPoint>): boolean {
+function hasDisc(line: Line, points: Map<number, UprightPoint>): boolean {
   return endsAtAnchor(mainPath(line), points);
 }
 
@@ -31,8 +31,8 @@ export function measuresWithDiscs(wall: Wall, framed: FramedImage): Measures & {
 
 /**
  * Where the disc of each line that has one is, in the upright image, by the id of the line: where
- * it was put by hand, or under the lowest point of its line under its anchor, a quickdraw or a
- * waypoint. A quickdraw is drawn as a frame that reaches half its height below its centre, a
+ * it was put by hand, or under the lowest point of its main path under the anchor at its top, a
+ * quickdraw, a waypoint or an anchor at its foot, where its first pitch starts. A quickdraw is drawn as a frame that reaches half its height below its centre, a
  * waypoint as a dot: under a waypoint, the disc is half a quickdraw higher, to show the same gap as
  * under a quickdraw; the lowest point is the one the disc goes lowest under. The disc of a top-rope
  * line, which has no quickdraw to be placed under, is under its lowest waypoint, or its anchor
@@ -50,8 +50,8 @@ export function discPlaces(lines: Line[], points: Map<number, UprightPoint>, spa
   });
   const lowestUnder = (line: Line): Point => {
     const pathPoints = mainPath(line).flatMap((id) => points.get(id) ?? []);
-    const underAnchor = pathPoints.filter(({ kind }) => kind !== 'anchor');
-    return (underAnchor.length > 0 ? underAnchor : pathPoints).map(under).reduce((lowest, place) => (place.y > lowest.y ? place : lowest));
+    const underTop = pathPoints.slice(0, -1);
+    return (underTop.length > 0 ? underTop : pathPoints).map(under).reduce((lowest, place) => (place.y > lowest.y ? place : lowest));
   };
   const places = new Map<number, Point>();
   const topRopes: { id: number; place: Point }[] = [];

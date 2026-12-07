@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withLineComment, withLinePointAdded, withPointComment } from '../lines/corrections';
+import { withLineComment, withPointComment, withPointInserted } from '../lines/corrections';
 import {
   ANCHOR_ROW,
   column,
@@ -8,6 +8,7 @@ import {
   idAt,
   IMAGE,
   lineNumbered,
+  multiPitchWall,
   QUICKDRAW_ROWS,
   threeLines,
   topRopeThrough,
@@ -21,26 +22,35 @@ import { initialProfiles, withProfileAdded, withProfileChosen } from '../profile
 import { endsOfPath } from '../profiles/stretches';
 import { newProject, type Project, type ProjectWork } from '../project/project';
 import { initialRoutes, loadedRouteFile, type WallRoutes } from '../routes/wallRoutes';
-import { exportBlocks, exportCheck, exportedPlan, planText, PLAN_FORMAT, routeErrorCount, type ExportedPlan } from './planExport';
+import { exportBlocks, exportCheck, exportedPlan, planText, PLAN_FORMAT, routeErrorCount, type ExportedPitch, type ExportedPlan } from './planExport';
 
-/** A list of routes, a red one on each line given. */
+/** A list of routes, a red one on each pitch given, by the number of its line of one pitch. */
 function routesOn(wall: Wall, lineNumbers: number[]): WallRoutes {
   const text = JSON.stringify({
     format: 'quickdrawn-routes',
     version: 1,
     colors: { rouge: '#d22027' },
-    routes: lineNumbers.map((line) => ({ line, color: 'rouge' })),
+    pitches: lineNumbers.map((pitch) => ({ pitch, color: 'rouge' })),
   });
   return { ...initialRoutes(), file: loadedRouteFile({ name: 'voies.json', text }, wall) };
 }
 
-function placesOfPath(plan: ExportedPlan, number: number, pathIndex = 0): [number, number][] {
-  const at = new Map(plan.points.map(({ id, at }) => [id, at]));
-  return plan.lines.find(({ id }) => id === number)!.paths[pathIndex]!.points.map((id) => at.get(id)!);
+function pitchOf(plan: ExportedPlan, id: string): ExportedPitch {
+  return plan.pitches.find((pitch) => pitch.id === id)!;
+}
+
+function placesOfPitch(plan: ExportedPlan, id: string): [number, number][] {
+  const at = new Map(plan.points.map((point) => [point.id, point.at]));
+  return pitchOf(plan, id).points.map((pointId) => at.get(pointId)!);
+}
+
+/** The names of the anchors, in the order of their ids. */
+function anchorNamesOf(plan: ExportedPlan): string[] {
+  return plan.points.flatMap((point) => (point.kind === 'anchor' ? [point.name] : []));
 }
 
 describe('the plan exported', () => {
-  it('gives each line its disc, apart from its paths, and its paths up to an anchor with its name, each point once, in the places of the image', () => {
+  it('gives each line its disc, apart from its pitches, and its pitches up to an anchor with its name, each point once, in the places of the image', () => {
     // The framing of FRAMED keeps the whole image: the places exported are those of the image.
     const wall = wallWithEveryKindOfPath();
     const plan = exportedPlan(wall, initialProfiles(), FRAMED);
@@ -50,32 +60,33 @@ describe('the plan exported', () => {
       const point = pointById.get(id)!;
       return point.kind === 'anchor' ? point.name : null;
     };
-    expect(plan.lines.map(({ id, paths }) => ({ id, anchors: paths.map(({ points }) => anchorName(points.at(-1)!)) }))).toEqual([
-      { id: 1, anchors: ['1'] },
-      { id: 2, anchors: ['2'] },
-      { id: 3, anchors: ['3', '3b'] },
-      { id: 5, anchors: ['5'] },
+    expect(plan.lines.map(({ id, pitches }) => ({ id, pitches, anchors: pitches.map((pitch) => anchorName(pitchOf(plan, pitch).points.at(-1)!)) }))).toEqual([
+      { id: 1, pitches: ['1'], anchors: ['1'] },
+      { id: 2, pitches: ['2'], anchors: ['2'] },
+      { id: 3, pitches: ['3', '3b'], anchors: ['3', '3b'] },
+      { id: 5, pitches: ['5'], anchors: ['5'] },
     ]);
+    expect(plan.pitches.map(({ id }) => id)).toEqual(['1', '2', '3', '3b', '5']);
     const discPlace = (number: number): [number, number] => {
       const disc = discsOf(wall).get(lineNumbered(wall, number).id)!;
       return [Math.round(disc.x + IMAGE.width / 2), Math.round(disc.y + IMAGE.height / 2)];
     };
-    expect(placesOfPath(plan, 1)).toEqual([...QUICKDRAW_ROWS.map((y): [number, number] => [100, y]).reverse(), [100, ANCHOR_ROW]]);
-    expect(placesOfPath(plan, 3, 1)).toEqual([[300, 500], [300, 440], [400, 380], [400, 320], [400, 260], [400, ANCHOR_ROW]]);
-    expect(placesOfPath(plan, 5)).toEqual([[500, ANCHOR_ROW]]);
+    expect(placesOfPitch(plan, '1')).toEqual([...QUICKDRAW_ROWS.map((y): [number, number] => [100, y]).reverse(), [100, ANCHOR_ROW]]);
+    expect(placesOfPitch(plan, '3b')).toEqual([[300, 500], [300, 440], [400, 380], [400, 320], [400, 260], [400, ANCHOR_ROW]]);
+    expect(placesOfPitch(plan, '5')).toEqual([[500, ANCHOR_ROW]]);
     expect(plan.lines.map(({ id, disc }) => ({ id, disc: pointById.get(disc) }))).toEqual(
       [1, 2, 3, 5].map((id) => ({ id, disc: { id: expect.any(Number), kind: 'disc', at: discPlace(id) } })),
     );
-    expect(plan.lines.flatMap(({ paths }) => paths.flatMap(({ points }) => points)).map((id) => pointById.get(id)!.kind)).not.toContain('disc');
+    expect(plan.pitches.flatMap(({ points }) => points).map((id) => pointById.get(id)!.kind)).not.toContain('disc');
     // Lines 1 to 3 have a disc and 6 points each, the branch 4 more, the top rope a disc and its
     // anchor: the points the branch shares with its line are given once, the two lowest of the
-    // fourth column, on no path, not at all.
+    // fourth column, on no pitch, not at all.
     expect(plan.points.map(({ id }) => id)).toEqual(Array.from({ length: 3 * 7 + 4 + 2 }, (_, index) => index + 1));
     expect(plan.points.filter(({ kind }) => kind === 'disc')).toHaveLength(plan.lines.length);
     expect(plan.points.filter((point) => 'name' in point).map(({ kind }) => kind)).toEqual(['anchor', 'anchor', 'anchor', 'anchor', 'anchor']);
   });
 
-  it('gives each path the profile of each of its stretches, from the bottom up, numbered from the least steep', () => {
+  it('gives each pitch the profile of each of its stretches, from the bottom up, numbered from the least steep', () => {
     const wall = wallWithEveryKindOfPath();
     const first = lineNumbered(wall, 1);
     let profiles = withProfileAdded(withProfileAdded(initialProfiles(), 'vertical', 0), 'dalle', -10);
@@ -87,25 +98,44 @@ describe('the plan exported', () => {
       { id: 1, label: 'dalle', angle: -10 },
       { id: 2, label: 'vertical', angle: 0 },
     ]);
-    const path = plan.lines[0]!.paths[0]!;
-    expect(path.profiles).toEqual([2, null, 1, null, null]);
-    expect(path.profiles).toHaveLength(path.points.length - 1);
-    expect(plan.lines.find(({ id }) => id === 5)!.paths[0]!.profiles).toEqual([]);
+    const pitch = pitchOf(plan, '1');
+    expect(pitch.profiles).toEqual([2, null, 1, null, null]);
+    expect(pitch.profiles).toHaveLength(pitch.points.length - 1);
+    expect(pitchOf(plan, '5').profiles).toEqual([]);
   });
 
-  it('gives the waypoints of the paths, a stretch up to each, and those of a top-rope line, which has no quickdraw', () => {
+  it('gives the waypoints of the pitches, a stretch up to each, and those of a top-rope line, which has no quickdraw', () => {
     const wall = wallWithEveryKindOfPath();
     const onSegment = { below: idAt(wall, 100, 440), above: idAt(wall, 100, 380) };
-    const bent = withLinePointAdded(wall, 'waypoint', { x: 115, y: 410 }, FRAMED, onSegment);
+    const bent = withPointInserted(wall, 'waypoint', { x: 115, y: 410 }, FRAMED, onSegment);
     const withWaypoints = topRopeThrough(bent, 5, { x: 520, y: 320 });
     expect(exportBlocks(withWaypoints, FRAMED)).toEqual([]);
     const plan = exportedPlan(withWaypoints, initialProfiles(), FRAMED);
     const kindOf = new Map(plan.points.map(({ id, kind }) => [id, kind]));
-    const lineOf = (number: number) => plan.lines.find(({ id }) => id === number)!;
-    expect(lineOf(1).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
-    expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null]);
-    expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['waypoint', 'anchor']);
-    expect(lineOf(5).paths[0]!.profiles).toEqual([null]);
+    expect(pitchOf(plan, '1').points.map((id) => kindOf.get(id))).toEqual(['quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
+    expect(pitchOf(plan, '1').profiles).toEqual([null, null, null, null, null, null]);
+    expect(pitchOf(plan, '5').points.map((id) => kindOf.get(id))).toEqual(['waypoint', 'anchor']);
+    expect(pitchOf(plan, '5').profiles).toEqual([null]);
+  });
+
+  it('cuts the paths at their anchors: a pitch from an anchor starts on it, a section two lines go up is a pitch of each, with the same points and profiles', () => {
+    const wall = multiPitchWall();
+    const stretchAboveRelay = endsOfPath(mainPath(lineNumbered(wall, 1)))[2]!;
+    const profiles = withProfileChosen(withProfileAdded(initialProfiles(), 'dévers', 20), [stretchAboveRelay], 1);
+    const plan = exportedPlan(wall, profiles, FRAMED);
+    expect(plan.lines.map(({ id, pitches }) => [id, pitches])).toEqual([
+      [1, ['1.1', '1.2']],
+      [2, ['2.1', '2.2']],
+      [3, ['3.1', '3.2', '3b.2']],
+    ]);
+    expect(plan.pitches.map(({ id }) => id)).toEqual(['1.1', '1.2', '2.1', '2.2', '3.1', '3.2', '3b.2']);
+    expect(placesOfPitch(plan, '1.1')).toEqual([[100, 500], [100, 440], [100, 380]]);
+    expect(pitchOf(plan, '1.2').profiles).toEqual([1, null, null]);
+    expect(pitchOf(plan, '2.2')).toEqual({ ...pitchOf(plan, '1.2'), id: '2.2' });
+    expect(placesOfPitch(plan, '2.1')).toEqual([[200, 500], [200, 440], [100, 380]]);
+    expect(placesOfPitch(plan, '3b.2')).toEqual([[300, 440], [360, 320], [360, 260], [360, ANCHOR_ROW]]);
+    expect(pitchOf(plan, '3b.2').points[0]).toBe(pitchOf(plan, '3.1').points.at(-1));
+    expect(anchorNamesOf(plan)).toEqual(['1-1', '1', '3-1', '3', '3b']);
   });
 
   it('gives the comments of the lines and of their points, last of their fields, and none of a point on no line', () => {
@@ -121,18 +151,18 @@ describe('the plan exported', () => {
     const plan = exportedPlan(commented, initialProfiles(), FRAMED);
     expect(plan.lines.filter((line) => 'comment' in line)).toEqual([expect.objectContaining({ id: 3, comment: 'Voie école' })]);
     expect(Object.keys(plan.lines.find(({ id }) => id === 3)!).at(-1)).toBe('comment');
-    const anchorOfLine2 = plan.lines.find(({ id }) => id === 2)!.paths[0]!.points.at(-1)!;
+    const anchorOfLine2 = pitchOf(plan, '2').points.at(-1)!;
     expect(plan.points.filter((point) => 'comment' in point)).toEqual([
       { id: anchorOfLine2, kind: 'anchor', name: '2', at: expect.any(Array), comment: 'Relais à resserrer' },
     ]);
   });
 
-  it('is written as JSON, a profile, a line or a point on each line of text', () => {
+  it('is written as JSON, a profile, a line, a pitch or a point on each line of text', () => {
     const plan = exportedPlan(wallWithEveryKindOfPath(), initialProfiles(), FRAMED);
     const text = planText(plan);
     expect(JSON.parse(text)).toEqual(plan);
     expect(text).toContain('\n  "profiles": [],\n');
-    expect(text.split('\n').filter((line) => line.startsWith('    {"id":'))).toHaveLength(plan.profiles.length + plan.lines.length + plan.points.length);
+    expect(text.split('\n').filter((line) => line.startsWith('    {"id":'))).toHaveLength(plan.profiles.length + plan.lines.length + plan.pitches.length + plan.points.length);
   });
 });
 
@@ -179,14 +209,14 @@ describe('what keeps a wall from being exported', () => {
 });
 
 describe('the errors of the list of the routes, that keep a wall from being exported', () => {
-  it('are none without a list, or with a list whose routes all find their line', () => {
+  it('are none without a list, or with a list whose routes all find their pitch', () => {
     const wall = wallWithEveryKindOfPath();
     expect(routeErrorCount(wall, FRAMED, initialRoutes())).toBe(0);
     // Lines 2, 3 and 5 have no route: a warning, not an error.
     expect(routeErrorCount(wall, FRAMED, routesOn(wall, [1]))).toBe(0);
   });
 
-  it('count the routes on no line, as the alerts of the step of the routes tell them', () => {
+  it('count the routes on no pitch, as the alerts of the step of the routes tell them', () => {
     const wall = wallWithEveryKindOfPath();
     expect(routeErrorCount(wall, FRAMED, routesOn(wall, [1, 4, 9]))).toBe(2);
   });

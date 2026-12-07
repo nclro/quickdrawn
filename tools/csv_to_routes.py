@@ -10,8 +10,12 @@ described in docs/format-voies.md.
 Usage:
     python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json [--wall "Grand mur"]
 
-The Relais column gives "anchor" when it is not the number of the line: the name of the anchor of a
-branch, such as 24b, as QuickDrawn shows it at the step of the lines.
+Each route is on a pitch, named as QuickDrawn names it: a line of one pitch by its number, a branch
+of one pitch by the name of its anchor (24b), as the step of the lines shows it. The Relais column
+gives this name when it is not the number of the line. A detour of a line up to the anchor of
+another line has a name of its own, which the step of the routes writes beside it (1b): the Relais
+column gives this name for it, not that of the anchor (2), which is refused. The CSV has a row per
+route on one pitch: it does not describe multi-pitch routes.
 
 Not carried over, and reported on the terminal: the Profil column, as profiles are set in
 QuickDrawn, on the line or on the route.
@@ -47,6 +51,21 @@ def read_palette(path):
     return colors, lookup
 
 
+def pitch_of(line, relay):
+    """The pitch of a route, from its line and its Relais column: the number of the line, or the name
+    of a branch or a detour of the line, in small letters (24b, written 24b or 24B); None for the
+    anchor of another line."""
+    relay = relay.lower()
+    if relay in ('', str(line)):
+        return str(line)
+    return relay if re.fullmatch(rf'{line}[a-z]+', relay) else None
+
+
+def line_of(pitch):
+    """The number of the line of a pitch: 24 for 24b."""
+    return int(re.match(r'\d+', pitch)[0])
+
+
 def convert(rows, lookup):
     """CSV rows -> (lines, routes, problems, notes)."""
     lines, routes, problems, notes = {}, [], [], []
@@ -61,14 +80,16 @@ def convert(rows, lookup):
         if color is None:
             problems.append(f"{where}: unknown colour « {row['Couleur']} »")
             continue
-        if (line, color) in seen:
-            problems.append(f'{where}: line {line} already has a {color} route')
-        seen.add((line, color))
+        relay = row['Relais'].strip()
+        pitch = pitch_of(line, relay)
+        if pitch is None:
+            problems.append(f'{where}: « {relay} » is not a pitch of line {line}: for a detour, give its name (such as {line}b)')
+            continue
+        if (pitch, color) in seen:
+            problems.append(f'{where}: pitch {pitch} already has a {color} route')
+        seen.add((pitch, color))
 
-        route = {'line': line}
-        anchor = row['Relais'].strip()
-        if anchor and anchor != str(line):
-            route['anchor'] = anchor
+        route = {'pitch': pitch}
         grade = row['Cotation'].strip()
         if grade not in ('', '?'):
             route['grade'] = grade
@@ -111,8 +132,8 @@ def dump(document):
         out.append(f'  "{key}": {{')
         out += [f'    {one(k)}: {one(v)}' + (',' if i < len(items) - 1 else '') for i, (k, v) in enumerate(items)]
         out.append('  },')
-    out.append('  "routes": [')
-    routes = document['routes']
+    out.append('  "pitches": [')
+    routes = document['pitches']
     out += [f'    {one(r)}' + (',' if i < len(routes) - 1 else '') for i, r in enumerate(routes)]
     out.append('  ]')
     out.append('}')
@@ -122,10 +143,11 @@ def dump(document):
 def check(path, rows, lookup):
     """Read the written file back and compare each route with its CSV row."""
     document = json.load(open(path, encoding='utf-8'))
-    routes = document['routes']
+    routes = document['pitches']
     assert len(routes) == len(rows), 'number of routes'
     for route, row in zip(routes, rows):
-        line = document['lines'].get(str(route['line']), {})
+        number = line_of(route['pitch'])
+        line = document['lines'].get(str(number), {})
         expected = {
             'Ligne': row['Ligne'].strip(),
             'Relais': '' if row['Relais'].strip() == row['Ligne'].strip() else row['Relais'].strip(),
@@ -138,8 +160,8 @@ def check(path, rows, lookup):
             'Consigne de la ligne': row['Consigne de la ligne'].strip(),
         }
         found = {
-            'Ligne': str(route['line']),
-            'Relais': route.get('anchor', ''),
+            'Ligne': str(number),
+            'Relais': '' if route['pitch'] == str(number) else route['pitch'],
             'Cotation': route.get('grade', ''),
             'Couleur': route['color'],
             'Nom': route.get('name', ''),
@@ -174,11 +196,11 @@ def main():
     document = {'format': 'quickdrawn-routes', 'version': 1}
     if args.wall:
         document['wall'] = args.wall
-    document.update(colors=colors, lines=lines, routes=routes)
+    document.update(colors=colors, lines=lines, pitches=routes)
     with open(args.output, 'w', encoding='utf-8') as f:
         f.write(dump(document))
     count = check(args.output, rows, lookup)
-    print(f'{args.output}: {count} routes on {len({r["line"] for r in routes})} lines, '
+    print(f'{args.output}: {count} routes on {len({line_of(r["pitch"]) for r in routes})} lines, '
           f'{len(colors)} colours; checked against the CSV')
     for note in notes:
         print('  note:', note)

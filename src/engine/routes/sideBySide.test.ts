@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { column, FRAMED, lineNumbered } from '../lines/testWalls';
+import { column, FRAMED, idAt, lineNumbered, multiPitchWall } from '../lines/testWalls';
 import { tracedWall } from '../lines/trace';
 import { mainPath, measuresOf, type Wall } from '../lines/wall';
 import { measuresWithDiscs } from '../lines/discs';
 import { stretchKey } from '../profiles/stretches';
-import type { WrittenRoute } from './routeFile';
-import { lineSpacing, offsetOn, offsetPolyline, overlaps, routedStretches, routeSizes, routeTraits, scaledSizes } from './sideBySide';
+import type { RouteFile, WrittenRoute } from './routeFile';
+import { lineSpacing, offsetOn, offsetPolyline, overlaps, pitchLabels, routedStretches, routeSizes, routeTraits, scaledSizes } from './sideBySide';
 import { anchorNames } from '../lines/anchorNames';
+import { sectionNames, wallPitches } from '../lines/pitches';
 import { placedRoutes, type PlacedRoute } from './wallRoutes';
 
 const PALETTE = [
@@ -16,19 +17,29 @@ const PALETTE = [
 ];
 const SPACING = 5;
 
-function route(line: number, colour: string, grade: string, anchor: string | null = null): WrittenRoute {
-  return { line, anchor, colours: [colour], grade, name: null, setter: null, date: null, instructions: [], fileLine: 1 };
+function route(pitch: string, colour: string, grade: string): WrittenRoute {
+  return { pitch, colours: [colour], grade, name: null, setter: null, date: null, instructions: [], fileLine: 1 };
 }
 
-/** Line 1, with two routes, one on a detour to the points of line 2, which has one route. */
+function placedOn(wall: Wall, ...routes: WrittenRoute[]): PlacedRoute[] {
+  const file: RouteFile = { wall: null, palette: PALETTE, lines: new Map(), routes };
+  return placedRoutes(file, wallPitches(wall), measuresWithDiscs(wall, FRAMED).discs, []).placed;
+}
+
+/** The names of the pitches of a wall written beside their traits, and the sections they are written for. */
+function labelsOf(wall: Wall, routes: PlacedRoute[]) {
+  const { upright, discs } = measuresWithDiscs(wall, FRAMED);
+  const sections = sectionNames(wallPitches(wall), discs, anchorNames(wall), upright);
+  return { sections, labels: pitchLabels(sections, routedStretches(routes, upright, discs), SPACING) };
+}
+
+/** Line 1, with two routes, one on a detour to the points of line 2, the pitch 1b, and line 2, with one route. */
 function routedWall(): { wall: Wall; routes: PlacedRoute[] } {
   const traced = tracedWall([...column(100), ...column(200)], FRAMED);
   const first = lineNumbered(traced, 1);
   const detour = [...mainPath(first).slice(0, 2), ...mainPath(lineNumbered(traced, 2)).slice(2)];
   const wall = { ...traced, lines: traced.lines.map((line) => (line.id === first.id ? { ...line, paths: [...line.paths, detour] } : line)) };
-  const file = { wall: null, palette: PALETTE, lines: new Map(), routes: [route(1, 'rouge', '5c'), route(1, 'blanc', '6a', '2'), route(2, 'noir', '6b')] };
-  const { placed } = placedRoutes(file, wall.lines, measuresWithDiscs(wall, FRAMED).discs, anchorNames(wall), []);
-  return { wall, routes: placed };
+  return { wall, routes: placedOn(wall, route('1', 'rouge', '5c'), route('1b', 'blanc', '6a'), route('2', 'noir', '6b')) };
 }
 
 describe('routes side by side', () => {
@@ -74,12 +85,52 @@ describe('routes side by side', () => {
       [10, { x: 80, y: 500 }],
       [20, { x: 120, y: 500 }],
     ]);
-    const topRope = (lineId: number): PlacedRoute => ({ key: String(lineId), written: route(lineId, 'rouge', '5c'), colours: [PALETTE[0]!], lineId, path: [anchor.id] });
+    const topRope = (lineId: number): PlacedRoute => ({
+      key: String(lineId),
+      written: route(String(lineId), 'rouge', '5c'),
+      colours: [PALETTE[0]!],
+      lineId,
+      pitch: String(lineId),
+      path: [anchor.id],
+      isFromDisc: true,
+    });
     const stretches = routedStretches([topRope(10), topRope(20)], new Map([[anchor.id, anchor]]), discs);
     expect(stretches.map(({ from, routes }) => [from, routes.length])).toEqual([
       [discs.get(10), 1],
       [discs.get(20), 1],
     ]);
+  });
+
+  it('start a pitch from an anchor at the anchor, and put side by side the routes of two lines up the same section', () => {
+    const wall = multiPitchWall();
+    const routes = placedOn(wall, route('1.1', 'rouge', '5c'), route('1.2', 'rouge', '6a'), route('2.1', 'blanc', '5b'), route('2.2', 'blanc', '6a'));
+    const { upright, discs } = measuresWithDiscs(wall, FRAMED);
+    const stretches = routedStretches(routes, upright, discs);
+    expect(routes.map(({ pitch, isFromDisc }) => [pitch, isFromDisc])).toEqual([
+      ['1.1', true],
+      ['1.2', false],
+      ['2.1', true],
+      ['2.2', false],
+    ]);
+    const relay = upright.get(idAt(wall, 100, 380))!.at;
+    const traits = routeTraits(routes, stretches, SPACING);
+    expect(traits.map(({ places }) => places[0])).toEqual([
+      discs.get(lineNumbered(wall, 1).id),
+      { x: relay.x - 2.5, y: relay.y },
+      discs.get(lineNumbered(wall, 2).id),
+      { x: relay.x + 2.5, y: relay.y },
+    ]);
+  });
+
+  it('write the name of a pitch to the right of its traits, where one more would go beside its widest stretch', () => {
+    const { wall, routes } = routedWall();
+    const { sections, labels } = labelsOf(wall, routes);
+    expect(labels.map(({ text }) => text)).toEqual(['1b']);
+    // Two routes on each of its stretches: the outer trait is half a spacing right of the points, a third would be one further.
+    expect(labels[0]!.at.x - sections[0]!.middle.x).toBeCloseTo(1.5 * SPACING);
+    // With no route, half a spacing right of the points.
+    const withoutRoutes = labelsOf(multiPitchWall(), []);
+    expect(withoutRoutes.labels[0]!.at.x - withoutRoutes.sections[0]!.middle.x).toBeCloseTo(SPACING / 2);
   });
 
   it('turn a trait moved across at the meeting of its sides, or step across where they meet far', () => {

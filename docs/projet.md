@@ -15,9 +15,9 @@ d'annulation :
 | 1. Ouverture du fichier | 04/12/2026 ; les projets `.quickdrawn` le 06/12/2026 | le HEIC et le TIFF (un message demande de convertir l'image) ; l'ouverture d'un `plan.json` du site |
 | 2. Recadrage | 04/12/2026 | — |
 | 3. Réglage de la détection | 04/12/2026 | reprendre les réglages d'un autre projet ; plus tard, lire des lignes déjà dessinées sur un plan |
-| 4. Lignes | 05/12/2026 ; les jalons et les commentaires le 07/12/2026 | des essais sur d'autres murs |
+| 4. Lignes | 05/12/2026 ; les jalons et les commentaires le 07/12/2026 ; les grandes voies (relais intermédiaires, reliage dans les deux sens depuis un relais) le 07/12/2026 | le tracé automatique des grandes voies, sur la photo d'une vraie ; des essais sur d'autres murs |
 | 5. Profils | 06/12/2026 | des essais sur des photos, où un pan n'est pas d'une teinte unie |
-| 6. Voies | 06/12/2026, avec le modèle de fichier | des essais sur d'autres murs |
+| 6. Voies | 06/12/2026, avec le modèle de fichier ; les voies par longueur le 07/12/2026 | des essais sur d'autres murs |
 | 7. Enregistrement et export | 06/12/2026 | — |
 
 Restent aussi les photos (voir « Les images d'essai » dans `besoins.md`), la façon de lancer
@@ -37,10 +37,10 @@ QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dé
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes et leurs corrections), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux lignes, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
+| `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes, leurs corrections, leurs longueurs et les noms des relais), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux longueurs, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : `besoins.md`, ce que doit faire QuickDrawn, et pourquoi ; ce fichier ; `format-voies.md` et `format-plan.md`, les fichiers que QuickDrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur QuickDrawn |
 | `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
-| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, quatre commentaires (sur le disque de la moulinette 22, le relais commun aux lignes 19 et 20, une dégaine de la ligne 2 et le jalon de la ligne 10), un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), et le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune) |
+| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 entrées, une par voie et par longueur : 59 voies partent du pied), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, quatre commentaires (sur le disque de la moulinette 22, le relais commun aux lignes 19 et 20, une dégaine de la ligne 2 et le jalon de la ligne 10), un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune), et trois grandes voies, faites en modifiant le projet : la ligne 2, de deux longueurs (relais 2-1) ; les lignes 4 et 5, côte à côte, de deux et trois longueurs, la ligne 5 traversant en biais jusqu'au relais 4-1, montant avec la ligne 4 jusqu'à son relais (les longueurs 4.2 et 5.2), puis revenant en biais à son propre relais (les deux dégaines au coin de ces traversées ont été supprimées) ; la ligne 6, de deux longueurs, dont la branche, qui part de son relais 6-1, est une variante de la deuxième (6.2 et 6b.2). Le relais du haut de la colonne 4 et quatre dégaines de la colonne 5, que ces changements laissaient sans ligne, ont été supprimés ; sans elles, l'écart habituel entre les points change un peu, et le grand écart sous le relais de la ligne 12, juste au-dessus du seuil, a été écarté comme les trois autres |
 | `output/` | ce que QuickDrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json`, la référence pour mesurer la détection. Chaque image est décrite dans `_exemples/LISEZMOI.md` |
 | `_dist/` | QuickDrawn construit, par `npm run build` |
@@ -164,9 +164,9 @@ l'image ni de la salle.
 - **Les commentaires** sont écrits sur un point, ou sur le disque d'une ligne, et gardés avec lui
   dans le projet ; une ligne sans disque montre le sien dans le menu de ses traits. Les espaces
   autour du texte sont retirés ; un commentaire vide n'en est pas un, et le supprime. Un commentaire
-  retapé à l'identique n'ajoute rien à annuler. Quand deux lignes fusionnent, la ligne gardée a les
-  deux commentaires, le sien d'abord, séparés par « / » (une seule fois s'ils sont pareils) ; une
-  ligne reprise entière par un chemin, en reliant, donne de même le sien à la ligne qui la reprend.
+  retapé à l'identique n'ajoute rien à annuler. Une ligne reprise entière par un chemin, en
+  reliant, donne le sien à la ligne qui la reprend, qui a alors les deux, le sien d'abord, séparés
+  par « / » (une seule fois s'ils sont pareils).
   Quand une ligne est coupée, le sien va à la partie du haut, qui monte au relais et prend le
   disque. À l'écran, la bulle mesure 16 pixels sur 12 à tous les zooms : gris ardoise foncé, avec
   un liseré blanc et une ombre légère, elle se voit sur les parties claires et sombres d'un plan ou
@@ -256,16 +256,29 @@ comptée.
   "2026-08". »). Un champ que le format n'a pas est refusé de la même façon, avec les champs
   possibles à cet endroit. Le projet garde le texte de la liste telle qu'elle a été chargée, et la
   relit à chaque ouverture.
-- **Les noms des relais et le rattachement** suivent les règles de `format-voies.md` (« Les noms des
-  relais ») et de `format-plan.md` (« Retrouver le chemin d'une voie »). Les noms sont recalculés
-  d'après les lignes chaque fois qu'on les regarde ; le projet garde, avec la liste, ceux du moment
-  où elle a été chargée, pour signaler un nom qui ne désigne plus le même relais. Seuls les noms à
-  lettre sont écrits sur le plan, au-dessus de leur relais : celui d'un relais de ligne est le
-  numéro de son disque.
+- **Les longueurs** : chaque chemin d'une ligne est coupé après chacun de ses relais. Une longueur
+  qui a les mêmes points sur deux chemins d'une ligne (avant une variante) n'est comptée qu'une
+  fois, sous le nom du premier chemin. Deux lignes qui montent par les mêmes points ont chacune
+  leur longueur : une voie est sur la longueur de sa ligne.
+- **Les noms des longueurs et des relais, et le rattachement** suivent les règles de
+  `format-voies.md` (« Les noms des longueurs ») et de `format-plan.md` (« Les noms des relais »,
+  « Retrouver la longueur d'une voie ») : une voie trouve sa longueur par son nom. Les noms sont
+  recalculés d'après les lignes chaque fois qu'on les regarde ; le projet garde, avec la liste, ceux
+  des longueurs du moment où elle a été chargée, avec leur ligne, leur départ (le pied ou un relais)
+  et leur relais, pour signaler un nom qui ne désigne plus la même longueur : un point ajouté ou
+  retiré en chemin ne la change pas. Les noms de tous les relais sont écrits sur le plan, au-dessus de
+  leur relais, aux étapes « Lignes » et « Voies », celui du haut d'une ligne aussi (le numéro de son
+  disque) : une consigne peut citer n'importe lequel (demandé le 07/12/2026) ; ceux des
+  longueurs aux deux étapes aussi, en italique, au milieu de leurs traits, à leur droite, sauf quand
+  c'est le numéro de la ligne ou le nom du relais où elles finissent. Les longueurs de deux lignes
+  qui ont les mêmes points ont leurs noms écrits ensemble (« 4.2, 5.2 »). À l'étape « Voies », le
+  nom commence là où irait un trait de plus ; à l'étape « Lignes », à 4 pixels de l'écran des cadres
+  des dégaines et des traits dessinés à côté des points.
 - **Côte à côte, tronçon par tronçon** : là où le nombre de voies change (une branche qui part), le
   trait se décale d'un cran au point, s'il ne peut pas tourner en un angle proche du point. Les
-  traits partent du disque de leur ligne, par un fil jusqu'au premier point de leur chemin, où ils
-  sont côte à côte comme sur un tronçon ; ce fil n'a pas de profil.
+  traits des longueurs qui partent du pied partent du disque de leur ligne, par un fil jusqu'au
+  premier point de leur longueur, où ils sont côte à côte comme sur un tronçon ; ce fil n'a pas de
+  profil. Ceux d'une longueur qui part d'un relais intermédiaire partent du relais.
 - **Le dessin** : un trait de la couleur de la voie, un peu transparent, sur un liseré sombre plus
   large. Sous les voies, les chemins des lignes en trait gris fin montrent ceux qu'une voie peut
   prendre ; par-dessus le bout des traits, les relais sont des losanges gris.
@@ -286,8 +299,8 @@ comptée.
   du club sur les lignes du tracé de référence, il n'y en a aucun ; à 150 %, les disques de 16
   paires de lignes voisines sur 25 se toucheraient.
 - **Le modèle de fichier** range les chemins d'une ligne de gauche à droite d'après la direction
-  qu'ils prennent là où ils se séparent. Deux chemins d'une ligne qui finissent au même relais ne
-  font qu'une voie. Chaque couleur, consigne de ligne et voie y est sur une ligne de texte, pour
+  qu'ils prennent là où ils se séparent, et écrit leurs longueurs du bas vers le haut, chacune une
+  fois. Chaque couleur, consigne de ligne et voie y est sur une ligne de texte, pour
   copier une voie d'un coup.
 
 ## L'enregistrement des projets

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { withAnchorAdded, withLineComment, withLinePointAdded, withPointComment } from '../engine/lines/corrections';
-import { column, discsOf, FRAMED, IMAGE, idAt, lineNumbered, threeLines, topRopeThrough, twoLinesAndTopRope, withDetourUp200 } from '../engine/lines/testWalls';
+import { withAnchorAdded, withLineComment, withPointComment, withPointInserted } from '../engine/lines/corrections';
+import { column, discsOf, FRAMED, IMAGE, idAt, lineNumbered, multiPitchWall, threeLines, topRopeThrough, twoLinesAndTopRope, withDetourUp200 } from '../engine/lines/testWalls';
 import { tracedWall } from '../engine/lines/trace';
 import { uprightPoints } from '../engine/lines/wall';
 import { sceneOf, targetAt } from './linesScene';
@@ -49,10 +49,42 @@ describe('the scene of the lines', () => {
     expect([acrossOf(2), acrossOf(1), acrossOf(3)]).toEqual([0, -7, 7]);
   });
 
+  it('draws a line up the points of another on the side where it stands: line 2 goes up line 1 on its right', () => {
+    const wall = multiPitchWall();
+    const scene = sceneOf(wall, uprightPoints(wall.points, FRAMED), discsOf(wall), INITIAL_VIEW, FRAMED, null);
+    const [below, above] = [idAt(wall, 100, 320), idAt(wall, 100, 260)];
+    const acrossOf = (number: number) =>
+      scene.segments.find((segment) => segment.lineId === lineNumbered(wall, number).id && segment.below === below && segment.above === above)!.start.x -
+      (100 - IMAGE.width / 2);
+    expect([acrossOf(1), acrossOf(2)]).toEqual([0, 7]);
+  });
+
+  it('writes the names of the pitches beside them, as at the step of the routes: past a line drawn beside the points, fading with their lines', () => {
+    const wall = multiPitchWall();
+    const scene = sceneOf(wall, uprightPoints(wall.points, FRAMED), discsOf(wall), INITIAL_VIEW, FRAMED, lineNumbered(wall, 3).id);
+    expect(scene.pitchNames.map(({ text, emphasis }) => [text, emphasis])).toEqual([
+      ['1.1', 'faded'],
+      ['1.2, 2.2', 'faded'],
+      ['2.1', 'faded'],
+      ['3.1', 'highlighted'],
+      ['3.2', 'highlighted'],
+      ['3b.2', 'highlighted'],
+    ]);
+    const [alone, shared] = scene.pitchNames.map(({ at }) => at.x - (100 - IMAGE.width / 2));
+    // The name is 4 pixels right of the frames of the quickdraws, 10 wide, or of line 2, drawn 7 right of the points of line 1, 3 wide with an edge of 1.
+    expect([alone, shared]).toEqual([5 + 4, 7 + 1.5 + 1 + 4]);
+  });
+
+  it('writes the name of every anchor beside it, that of the top of a line too', () => {
+    const wall = multiPitchWall();
+    const scene = sceneOf(wall, uprightPoints(wall.points, FRAMED), discsOf(wall), INITIAL_VIEW, FRAMED, null);
+    expect(scene.points.filter(({ kind }) => kind === 'anchor').map(({ name }) => name).sort()).toEqual(['1', '1-1', '3', '3-1', '3b']);
+  });
+
   it('draws a waypoint at the same size on the screen at every zoom, and answers a click on it', () => {
     const wall = tracedWall([...column(100), ...column(200)], FRAMED);
     const onSegment = { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) };
-    const added = withLinePointAdded(wall, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
+    const added = withPointInserted(wall, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
     const id = idAt(added, 215, 410);
     const upright = uprightPoints(added.points, FRAMED);
     const zoomedIn: View = { scale: 4, offsetX: -300, offsetY: -200 };

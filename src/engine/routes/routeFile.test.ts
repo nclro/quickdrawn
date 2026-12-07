@@ -13,19 +13,22 @@ const EXAMPLE = `{
     "blanc": "#fff"
   },
   "lines": {
-    "26": {"instructions": ["Laissez la moulinette"]}
+    "26": {"instructions": ["Laissez la moulinette"]},
+    "30": {"grade": "6a"}
   },
-  "routes": [
-    {"line": 24, "grade": "5a", "color": "orange", "name": "Premier envol", "setter": "Camille", "date": "2026-08", "instructions": ["Clipper à droite avant le volume"]},
-    {"line": 24, "anchor": "24b", "grade": "6b", "color": "#73339c", "name": "Coin tranquille", "setter": "Dominique", "date": "2026-08"},
-    {"line": 26, "grade": "5c", "color": ["noir", "blanc"], "setter": "Morgan"},
-    {"line": 26, "color": "rouge"}
+  "pitches": [
+    {"pitch": 24, "grade": "5a", "color": "orange", "name": "Premier envol", "setter": "Camille", "date": "2026-08", "instructions": ["Clipper à droite avant le volume"]},
+    {"pitch": "24b", "grade": "6b", "color": "#73339c", "name": "Coin tranquille", "setter": "Dominique", "date": "2026-08"},
+    {"pitch": "30.1", "grade": "5c", "color": "noir", "name": "Les Dalles"},
+    {"pitch": "30.2", "grade": "6a", "color": "noir", "name": "Les Dalles"},
+    {"pitch": 26, "grade": "5c", "color": ["noir", "blanc"], "setter": "Morgan"},
+    {"pitch": 26, "color": "rouge"}
   ]
 }`;
 
 /** The example with a route written in place of its last one. */
 function withLastRoute(route: string): string {
-  return EXAMPLE.replace('{"line": 26, "color": "rouge"}', route);
+  return EXAMPLE.replace('{"pitch": 26, "color": "rouge"}', route);
 }
 
 function failureOf(text: string): { problem: RouteFileProblem; line: number | null } {
@@ -38,6 +41,9 @@ function failureOf(text: string): { problem: RouteFileProblem; line: number | nu
   throw new Error('The file was read');
 }
 
+const LAST_RANK = 6;
+const LAST_LINE = 21;
+
 describe('file of the routes', () => {
   it('reads the example of the format, with the line of each route', () => {
     const file = readRouteFile(EXAMPLE);
@@ -48,31 +54,38 @@ describe('file of the routes', () => {
       { name: 'noir', hex: '#231f20' },
       { name: 'blanc', hex: '#ffffff' },
     ]);
-    expect(file.lines).toEqual(new Map([[26, { instructions: ['Laissez la moulinette'], fileLine: 12 }]]));
-    expect(file.routes.map(({ fileLine }) => fileLine)).toEqual([15, 16, 17, 18]);
+    expect(file.lines).toEqual(
+      new Map([
+        [26, { grade: null, instructions: ['Laissez la moulinette'], fileLine: 12 }],
+        [30, { grade: '6a', instructions: [], fileLine: 13 }],
+      ]),
+    );
+    expect(file.routes.map(({ fileLine }) => fileLine)).toEqual([16, 17, 18, 19, 20, LAST_LINE]);
     expect(file.routes[0]).toEqual({
-      line: 24,
-      anchor: null,
+      pitch: '24',
       colours: ['orange'],
       grade: '5a',
       name: 'Premier envol',
       setter: 'Camille',
       date: '2026-08',
       instructions: ['Clipper à droite avant le volume'],
-      fileLine: 15,
+      fileLine: 16,
     });
-    expect(file.routes[1]!.anchor).toBe('24b');
-    expect(file.routes[2]!.colours).toEqual(['noir', 'blanc']);
-    expect(file.routes[3]).toMatchObject({ grade: null, name: null, setter: null, date: null, instructions: [] });
+    expect(file.routes.map(({ pitch }) => pitch)).toEqual(['24', '24b', '30.1', '30.2', '26', '26']);
+    expect(file.routes[4]!.colours).toEqual(['noir', 'blanc']);
+    expect(file.routes[5]).toMatchObject({ grade: null, name: null, setter: null, date: null, instructions: [] });
   });
 
   it('reads a file without lines nor wall', () => {
-    const file = readRouteFile('{"format": "quickdrawn-routes", "version": 1, "colors": {}, "routes": []}');
+    const file = readRouteFile('{"format": "quickdrawn-routes", "version": 1, "colors": {}, "pitches": []}');
     expect(file).toEqual({ wall: null, palette: [], lines: new Map(), routes: [] });
   });
 
   it('tells a mistake of JSON at its line and column', () => {
-    expect(failureOf(withLastRoute('{"line": 26, "color": "rouge"},'))).toEqual({ problem: { kind: 'syntax', problem: { kind: 'trailingComma' }, column: 35 }, line: 18 });
+    expect(failureOf(withLastRoute('{"pitch": 26, "color": "rouge"},'))).toEqual({
+      problem: { kind: 'syntax', problem: { kind: 'trailingComma' }, column: 36 },
+      line: LAST_LINE,
+    });
   });
 
   it('tells a file that is not a list of routes, or of a newer version', () => {
@@ -87,17 +100,18 @@ describe('file of the routes', () => {
 
   it('tells a wrong value of a route at its line, and a missing one at the line of its route', () => {
     const wrong = (place: object, isMissing = false) => ({ kind: 'wrongValue', place, isMissing });
-    expect(failureOf(withLastRoute('{"line": 26, "color": 3}'))).toEqual({ problem: wrong({ part: 'route', rank: 4, field: 'color' }), line: 18 });
-    expect(failureOf(withLastRoute('{"color": "rouge"}'))).toEqual({ problem: wrong({ part: 'route', rank: 4, field: 'line' }, true), line: 18 });
-    expect(failureOf(withLastRoute('{"line": 0, "color": "rouge"}'))).toEqual({ problem: wrong({ part: 'route', rank: 4, field: 'line' }), line: 18 });
-    expect(failureOf(withLastRoute('{"line": 26, "color": ["noir", "blanc", "rouge"]}'))).toMatchObject({ problem: wrong({ part: 'route', rank: 4, field: 'color' }) });
-    expect(failureOf(withLastRoute('{"line": 26, "color": "rouge", "date": "08/2026"}'))).toMatchObject({ problem: wrong({ part: 'route', rank: 4, field: 'date' }) });
-    expect(failureOf(withLastRoute('{"line": 26, "color": "rouge", "instructions": "Sans colo"}'))).toMatchObject({
-      problem: wrong({ part: 'route', rank: 4, field: 'instructions' }),
+    const last = (field: string | null) => ({ part: 'route', rank: LAST_RANK, field });
+    expect(failureOf(withLastRoute('{"pitch": 26, "color": 3}'))).toEqual({ problem: wrong(last('color')), line: LAST_LINE });
+    expect(failureOf(withLastRoute('{"color": "rouge"}'))).toEqual({ problem: wrong(last('pitch'), true), line: LAST_LINE });
+    expect(failureOf(withLastRoute('{"pitch": 0, "color": "rouge"}'))).toEqual({ problem: wrong(last('pitch')), line: LAST_LINE });
+    expect(failureOf(withLastRoute('{"pitch": " ", "color": "rouge"}'))).toMatchObject({ problem: wrong(last('pitch')) });
+    expect(failureOf(withLastRoute('{"pitch": 26, "color": ["noir", "blanc", "rouge"]}'))).toMatchObject({ problem: wrong(last('color')) });
+    expect(failureOf(withLastRoute('{"pitch": 26, "color": "rouge", "date": "08/2026"}'))).toMatchObject({ problem: wrong(last('date')) });
+    expect(failureOf(withLastRoute('{"pitch": 26, "color": "rouge", "instructions": "Sans colo"}'))).toMatchObject({
+      problem: wrong(last('instructions')),
     });
-    expect(failureOf(withLastRoute('"rouge"'))).toMatchObject({ problem: wrong({ part: 'route', rank: 4, field: null }) });
-    expect(failureOf(withLastRoute('{"line": 26, "anchor": "", "color": "rouge"}'))).toMatchObject({ problem: wrong({ part: 'route', rank: 4, field: 'anchor' }) });
-    expect(readRouteFile(withLastRoute('{"line": 26, "anchor": 25, "color": "rouge"}')).routes[3]!.anchor).toBe('25');
+    expect(failureOf(withLastRoute('"rouge"'))).toMatchObject({ problem: wrong(last(null)) });
+    expect(readRouteFile(withLastRoute('{"pitch": " 21.2 ", "color": "rouge"}')).routes[LAST_RANK - 1]!.pitch).toBe('21.2');
   });
 
   it('tells a wrong colour of the palette, one named twice or with an empty name, and a wrong group of a line', () => {
@@ -107,18 +121,20 @@ describe('file of the routes', () => {
     expect(failureOf(EXAMPLE.replace('"orange": "#f79132"', '" ": "#f79132"'))).toEqual({ problem: wrong({ part: 'colour', name: ' ' }), line: 7 });
     expect(failureOf(EXAMPLE.replace('"26": {', '"vingt-six": {'))).toEqual({ problem: wrong({ part: 'line', key: 'vingt-six' }), line: 12 });
     expect(failureOf(EXAMPLE.replace('["Laissez la moulinette"]', '"Laissez la moulinette"'))).toEqual({ problem: wrong({ part: 'line', key: '26' }), line: 12 });
+    expect(failureOf(EXAMPLE.replace('{"grade": "6a"}', '{"grade": 6}'))).toEqual({ problem: wrong({ part: 'line', key: '30' }), line: 13 });
   });
 
   it('tells a field the format does not have, misspelt most likely, at its line', () => {
-    const KNOWN_ROUTE_FIELDS = ['line', 'anchor', 'color', 'grade', 'name', 'setter', 'date', 'instructions'];
-    expect(failureOf(withLastRoute('{"line": 26, "ancor": "25", "color": "rouge"}'))).toEqual({
-      problem: { kind: 'unknownField', field: 'ancor', group: { part: 'route', rank: 4, field: null }, known: KNOWN_ROUTE_FIELDS },
-      line: 18,
+    const KNOWN_ROUTE_FIELDS = ['pitch', 'color', 'grade', 'name', 'setter', 'date', 'instructions'];
+    expect(failureOf(withLastRoute('{"pitch": 26, "colour": "rouge"}'))).toEqual({
+      problem: { kind: 'unknownField', field: 'colour', group: { part: 'route', rank: LAST_RANK, field: null }, known: KNOWN_ROUTE_FIELDS },
+      line: LAST_LINE,
     });
     expect(failureOf(EXAMPLE.replace('["Laissez la moulinette"]}', '["Laissez la moulinette"], "note": "x"}'))).toMatchObject({
-      problem: { kind: 'unknownField', field: 'note', group: { part: 'line', key: '26' }, known: ['instructions'] },
+      problem: { kind: 'unknownField', field: 'note', group: { part: 'line', key: '26' }, known: ['grade', 'instructions'] },
       line: 12,
     });
     expect(failureOf(EXAMPLE.replace('"colors"', '"colours"'))).toMatchObject({ problem: { kind: 'unknownField', field: 'colours', group: null }, line: 5 });
+    expect(failureOf(EXAMPLE.replace('"pitches"', '"routes"'))).toMatchObject({ problem: { kind: 'unknownField', field: 'routes', group: null }, line: 15 });
   });
 });

@@ -119,16 +119,27 @@ export function drawAnchorDiamond(context: CanvasRenderingContext2D, { left, top
 
 /** The name of an anchor, written over where it is drawn: on its sides, it would be taken for that of a neighbour line. */
 export function drawAnchorName(context: CanvasRenderingContext2D, anchor: Rectangle, name: string): void {
-  context.setLineDash([]);
   context.font = `bold ${ANCHOR_NAME_SIZE}px system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'bottom';
-  const x = anchor.left + anchor.width / 2;
-  const y = anchor.top - ANCHOR_NAME_GAP;
+  writeRinged(context, name, { x: anchor.left + anchor.width / 2, y: anchor.top - ANCHOR_NAME_GAP });
+}
+
+/** The name of a pitch, from a place beside its traits: like that of an anchor, in italics, so as not to be taken for one (21.1 and 21-1). */
+export function drawPitchName(context: CanvasRenderingContext2D, at: Point, name: string): void {
+  context.font = `italic bold ${ANCHOR_NAME_SIZE}px system-ui, sans-serif`;
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+  writeRinged(context, name, at);
+}
+
+/** A text in the colour of the names, ringed with white, in the font and alignment set. */
+function writeRinged(context: CanvasRenderingContext2D, text: string, { x, y }: Point) {
+  context.setLineDash([]);
   context.lineJoin = 'round';
   context.strokeStyle = ANCHOR_NAME_HALO_COLOUR;
   context.lineWidth = ANCHOR_NAME_HALO_WIDTH;
-  context.strokeText(name, x, y);
+  context.strokeText(text, x, y);
   context.fillStyle = ANCHOR_NAME_COLOUR;
-  context.fillText(name, x, y);
+  context.fillText(text, x, y);
 }

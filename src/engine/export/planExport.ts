@@ -3,6 +3,7 @@ import { rectangleContains, type Point, type Size } from '../geometry';
 import { anchorNames } from '../lines/anchorNames';
 import { measuresWithDiscs } from '../lines/discs';
 import { hasNumberOfAnother, topsWithoutAnchor } from '../lines/suspects';
+import { wallPitches } from '../lines/pitches';
 import { isProposed, type FramedImage, type Line, type LinePointKind, type Wall } from '../lines/wall';
 import { byAngle, chosenProfiles, type WallProfiles } from '../profiles/profiles';
 import { keysOfPath } from '../profiles/stretches';
@@ -12,10 +13,10 @@ import { fitsWebp } from './planImage';
 import { zipArchive } from './zipArchive';
 
 /**
- * The plan as QuickDrawn exports it for the site of the club: the lines and the profiles of their
- * stretches, with the comments written on them, over an image of the wall, in one zip archive with
- * the list of the routes loaded. The plan holds no route: the site draws them along its lines, from
- * the list. The format is described in docs/format-plan.md.
+ * The plan as QuickDrawn exports it for the site of the club: the lines, their pitches and the
+ * profiles of their stretches, with the comments written on them, over an image of the wall, in one
+ * zip archive with the list of the routes loaded. The plan holds no route: the site draws them along
+ * their pitches, from the list. The format is described in docs/format-plan.md.
  */
 
 /** The name of the format, written first: it tells an exported plan apart from any other file. */
@@ -39,6 +40,8 @@ export interface ExportedPlan {
   profiles: ExportedProfile[];
   /** The lines, by their numbers. */
   lines: ExportedLine[];
+  /** The pitches of the lines, line by line, in the order of their lines. */
+  pitches: ExportedPitch[];
   /** The disc of each line, and each quickdraw, waypoint and anchor of the lines once, numbered from 1: line by line, its disc, then the points of its paths in the order they go through them. */
   points: ExportedPoint[];
 }
@@ -50,29 +53,35 @@ export interface ExportedProfile {
   angle: number;
 }
 
-/** A line. No field tells whether its routes are climbed top-rope: the kinds of the points of their path do. */
+/** A line. No field tells whether its routes are climbed top-rope: the kinds of the points of their pitches do. */
 export interface ExportedLine {
-  /** Its number, written on its disc: the routes give it, as their line. */
+  /** Its number, written on its disc. */
   id: number;
   /**
-   * Its disc, by its id: where its number is shown, wherever it was put, on none of its paths. The
-   * traits of its routes start from it, up to the first point of their path.
+   * Its disc, by its id: where its number is shown, wherever it was put, on none of its pitches. The
+   * traits of the routes of its pitches from the foot start from it, up to the first point of their pitch.
    */
   disc: number;
-  /** Its main path first, then its branches and detours. */
-  paths: ExportedPath[];
+  /**
+   * Its pitches, by their ids: those of its main path from the bottom up, then those of its branches
+   * and detours. A pitch that starts at an anchor follows the pitches of the line that end there.
+   */
+  pitches: string[];
   /** Written on its disc at the step of the lines; none when it has none. */
   comment?: string;
 }
 
-export interface ExportedPath {
+/** A pitch of a line, from its foot or from an anchor, up to an anchor. */
+export interface ExportedPitch {
+  /** Its name, which the list of the routes gives: 7, 21.2, 6b.3. */
+  id: string;
   /**
-   * Its points, by their ids: its quickdraws and waypoints from the bottom up, then its anchor. Each
-   * two points next to each other on it make a stretch: a stretch that several paths go through has
-   * the same two ids in each.
+   * Its points, by their ids, from the bottom up: the first quickdraw or waypoint of its line, or the
+   * anchor the pitch under it ends on, up to its anchor. Each two points next to each other on it
+   * make a stretch: a stretch that several pitches go through has the same two ids in each.
    */
   points: number[];
-  /** The profile of each of its stretches, from the bottom up, by its id; null for a stretch without one. None for a path of its anchor alone. */
+  /** The profile of each of its stretches, from the bottom up, by its id; null for a stretch without one. None for a pitch of its anchor alone. */
   profiles: (number | null)[];
 }
 
@@ -85,7 +94,7 @@ type PlanPoint = (
   | { kind: LinePointKind | 'disc'; at: ExportedPlace }
   | {
       kind: 'anchor';
-      /** The name the list of the routes writes: the number of a line, or that number and a letter for a branch (24b). */
+      /** Its name on the plan: the number of a line, that number and a letter for a branch (24b), or its rank for an anchor between two pitches (21-1). */
       name: string;
       at: ExportedPlace;
     }
@@ -161,7 +170,7 @@ export function exportBlocks(wall: Wall | null, framed: FramedImage): ExportBloc
  */
 export function routeErrorCount(wall: Wall, framed: FramedImage, routes: WallRoutes): number {
   const { discs } = measuresWithDiscs(wall, framed);
-  return routesOfList(routes.file, wall, discs).alerts.filter(isError).length;
+  return routesOfList(routes.file, wallPitches(wall), discs).alerts.filter(isError).length;
 }
 
 /** Numbers, each once, from the lowest. */
@@ -178,6 +187,7 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
   const { upright, discs } = measuresWithDiscs(wall, framed);
   const placeOf = ({ x, y }: Point): ExportedPlace => [Math.round(x - crop.origin.x), Math.round(y - crop.origin.y)];
   const names = anchorNames(wall);
+  const byNumber = wallPitches(wall, names).sort((first, second) => first.line.number - second.line.number);
   const profileList = byAngle(profiles.list);
   const exportedProfileId = new Map(profileList.map(({ id }, index) => [id, index + 1]));
   const chosen = chosenProfiles(profiles);
@@ -190,7 +200,7 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
   };
   const exportedIdOfWallPoint = new Map<number, number>();
   const commentOfPoint = new Map(wall.points.map(({ id, comment }) => [id, comment]));
-  // An anchor ends the paths that go through it: each one has a name.
+  // Each anchor of the lines has a name.
   const addedWallPoint = (id: number): number => {
     const { kind, at } = upright.get(id)!;
     const comment = commentField(commentOfPoint.get(id)!);
@@ -199,29 +209,32 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
     return exportedId;
   };
   const exportedPointId = (id: number): number => exportedIdOfWallPoint.get(id) ?? addedWallPoint(id);
-  const lines = [...wall.lines]
-    .sort((first, second) => first.number - second.number)
-    .map((line) => {
-      const disc = addedId({ kind: 'disc', at: placeOf(discs.get(line.id)!) });
-      return {
-        id: line.number,
-        disc,
-        paths: line.paths.map((path) => ({
-          points: path.map(exportedPointId),
-          profiles: keysOfPath(path).map((key) => {
-            const profileId = chosen.get(key);
-            return profileId === undefined ? null : exportedProfileId.get(profileId)!;
-          }),
-        })),
-        ...commentField(line.comment),
-      };
-    });
+  const lines = byNumber.map(({ line, pitches }) => {
+    const disc = addedId({ kind: 'disc', at: placeOf(discs.get(line.id)!) });
+    // The points are numbered as the paths go through them, before the pitches are cut.
+    for (const path of line.paths) path.forEach(exportedPointId);
+    return { id: line.number, disc, pitches: pitches.map(({ name }) => name), ...commentField(line.comment) };
+  });
+  // The points of the pitches are all on the paths: numbered already.
+  const pitches = byNumber.flatMap(({ pitches: ofLine }) =>
+    ofLine.map(
+      ({ name, points: pitchPoints }): ExportedPitch => ({
+        id: name,
+        points: pitchPoints.map(exportedPointId),
+        profiles: keysOfPath(pitchPoints).map((key) => {
+          const profileId = chosen.get(key);
+          return profileId === undefined ? null : exportedProfileId.get(profileId)!;
+        }),
+      }),
+    ),
+  );
   return {
     format: PLAN_FORMAT,
     version: PLAN_FORMAT_VERSION,
     image: { file: IMAGE_FILE, width: crop.width, height: crop.height },
     profiles: profileList.map(({ label, angle }, index) => ({ id: index + 1, label, angle })),
     lines,
+    pitches,
     points,
   };
 }
@@ -232,7 +245,7 @@ function commentField(comment: string | null): { comment?: string } {
 }
 
 /**
- * The text of an exported plan: JSON, each profile, line and point on a line of its own, so that
+ * The text of an exported plan: JSON, each profile, line, pitch and point on a line of its own, so that
  * a person can read it, and two exports of a wall can be compared line by line.
  */
 export function planText(plan: ExportedPlan): string {

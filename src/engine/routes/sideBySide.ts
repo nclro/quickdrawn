@@ -1,13 +1,15 @@
 /**
- * The routes drawn as on the site of the club: a trait for each, side by side, and a disc under
- * each line, ringed with the colours of its routes. The traits start from the disc, up to the first
- * point of their path, then go up its stretches; they are side by side on each, centred on the
- * number of routes there, whatever their line.
+ * The routes drawn as on the site of the club: a trait for each, pitch by pitch, side by side, and a
+ * disc under each line, ringed with the colours of its routes. The traits of a pitch from the foot
+ * start from the disc, up to the first point of the pitch, those of a pitch from an anchor at the
+ * anchor, then go up its stretches; they are side by side on each, centred on the number of routes
+ * there, whatever their line.
  */
 import { best, distance, nearestOnSegment, type Point } from '../geometry';
 import { median } from '../lines/columns';
+import type { SectionName } from '../lines/pitches';
 import type { UprightPoint } from '../lines/wall';
-import { endsOfPath, stretchKey } from '../profiles/stretches';
+import { endsOfPath, keysOfPath, stretchKey } from '../profiles/stretches';
 import type { PlacedRoute } from './wallRoutes';
 
 /** The sizes of a disc, ringed with the colours of its routes. */
@@ -95,9 +97,9 @@ export function lineSpacing(discs: Map<number, Point>): number | null {
 
 /**
  * A part of the trait of a route: the string from the disc of its line up to the first point of its
- * path, then each stretch of the path. The string has no profile: the disc only shows the number of
- * the line, wherever it is put. Two lines whose paths start from the same point, such as two top
- * ropes on the same anchor, have each their own string, from their own disc.
+ * pitch, for a pitch from the foot, then each stretch of the pitch. The string has no profile: the
+ * disc only shows the number of the line, wherever it is put. Two lines whose paths start from the
+ * same point, such as two top ropes on the same anchor, have each their own string, from their own disc.
  */
 interface TraitPart {
   key: string;
@@ -106,9 +108,9 @@ interface TraitPart {
   top: number;
 }
 
-function partsOfTrait(lineId: number, path: number[]): TraitPart[] {
-  const string = { key: `disc${lineId}-${path[0]!}`, below: null, top: path[0]! };
-  return [string, ...endsOfPath(path).map((ends) => ({ key: stretchKey(ends), ...ends }))];
+function partsOfTrait({ lineId, path, isFromDisc }: PlacedRoute): TraitPart[] {
+  const stretches = endsOfPath(path).map((ends) => ({ key: stretchKey(ends), ...ends }));
+  return isFromDisc ? [{ key: `disc${lineId}-${path[0]!}`, below: null, top: path[0]! }, ...stretches] : stretches;
 }
 
 /**
@@ -126,7 +128,7 @@ export interface RoutedStretch extends TraitPart {
 export function routedStretches(placed: PlacedRoute[], upright: Map<number, UprightPoint>, discs: Map<number, Point>): RoutedStretch[] {
   const stretches = new Map<string, RoutedStretch>();
   for (const route of placed) {
-    for (const { key, below, top } of partsOfTrait(route.lineId, route.path)) {
+    for (const { key, below, top } of partsOfTrait(route)) {
       const known = stretches.get(key);
       if (known !== undefined) {
         known.routes.push(route);
@@ -145,7 +147,7 @@ export function offsetOn(stretch: RoutedStretch, route: PlacedRoute, traitSpacin
   return (stretch.routes.indexOf(route) - (stretch.routes.length - 1) / 2) * traitSpacing;
 }
 
-/** The trait of a route: its places from its disc up to its anchor, beside the others on each stretch. */
+/** The trait of a route: its places from its disc, or from the anchor its pitch starts at, up to its anchor, beside the others on each stretch. */
 export interface RouteTrait {
   route: PlacedRoute;
   places: Point[];
@@ -154,7 +156,7 @@ export interface RouteTrait {
 export function routeTraits(placed: PlacedRoute[], stretches: RoutedStretch[], traitSpacing: number): RouteTrait[] {
   const byKey = new Map(stretches.map((stretch) => [stretch.key, stretch]));
   return placed.flatMap((route) => {
-    const parts = partsOfTrait(route.lineId, route.path);
+    const parts = partsOfTrait(route);
     const along = parts.flatMap(({ key }) => byKey.get(key) ?? []);
     // A stretch with no place, its point gone, leaves the route undrawn.
     if (along.length !== parts.length) return [];
@@ -211,6 +213,25 @@ function meetingShares(firstFrom: Point, firstTo: Point, secondFrom: Point, seco
   if (Math.abs(cross) <= PARALLEL_SINE * Math.hypot(first.x, first.y) * Math.hypot(second.x, second.y)) return null;
   const between = { x: secondFrom.x - firstFrom.x, y: secondFrom.y - firstFrom.y };
   return { first: (between.x * second.y - between.y * second.x) / cross, second: (between.x * first.y - between.y * first.x) / cross };
+}
+
+/** A name of a pitch, or of pitches that go up the same section, written beside their traits. */
+export interface PitchLabel {
+  at: Point;
+  text: string;
+}
+
+/**
+ * Where the names of the pitches are written on the plan, for the list of the routes to give them:
+ * halfway up their section, to the right of its traits, where one more trait would go beside its
+ * widest stretch.
+ */
+export function pitchLabels(sections: SectionName[], stretches: RoutedStretch[], traitSpacing: number): PitchLabel[] {
+  const routesOn = new Map(stretches.map(({ key, routes }) => [key, routes.length]));
+  return sections.map(({ points, middle, text }) => {
+    const widest = Math.max(0, ...keysOfPath(points).map((key) => routesOn.get(key) ?? 0));
+    return { at: { x: middle.x + ((widest + 1) / 2) * traitSpacing, y: middle.y }, text };
+  });
 }
 
 /** Where traits or discs of two lines overlap, at the sizes chosen, and the lines whose they are. */

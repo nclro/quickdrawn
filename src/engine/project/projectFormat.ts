@@ -6,7 +6,7 @@ import type { ImageSource } from '../open/wallImage';
 import { MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
 import { stretchKey } from '../profiles/stretches';
 import { readRouteFile, RouteFileError } from '../routes/routeFile';
-import type { AnchorName, LoadedRouteFile, WallRoutes } from '../routes/wallRoutes';
+import type { LoadedRouteFile, PitchName, WallRoutes } from '../routes/wallRoutes';
 import {
   readArray,
   readBoolean,
@@ -181,7 +181,7 @@ const readRoutesFile = readFields<LoadedRouteFile>({
     }
     return text;
   },
-  anchorNames: readArray(readFields<AnchorName>({ pointId: readInteger, name: readString })),
+  pitchNames: readArray(readFields<PitchName>({ name: readString, lineId: readInteger, from: readNullable(readInteger), to: readInteger })),
 });
 
 const readRoutes = readFields<WallRoutes>({ file: readNullable(readRoutesFile) });

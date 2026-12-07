@@ -1,4 +1,4 @@
-import { withLinePointAdded } from '../lines/corrections';
+import { withPointInserted } from '../lines/corrections';
 import { tracedWall } from '../lines/trace';
 import { column, FRAMED, idAt, IMAGE } from '../lines/testWalls';
 import type { Wall } from '../lines/wall';
@@ -14,7 +14,7 @@ const SAMPLE_ROUTES_TEXT = `{
   "format": "quickdrawn-routes",
   "version": 1,
   "colors": {"rouge": "#d22027"},
-  "routes": [{"line": 1, "color": "rouge"}, {"line": 2, "anchor": "2", "color": "#40e0d0"}]
+  "pitches": [{"pitch": 1, "color": "rouge"}, {"pitch": "2", "color": "#40e0d0"}]
 }`;
 
 /**
@@ -24,7 +24,7 @@ const SAMPLE_ROUTES_TEXT = `{
 function sampleWall(): Wall {
   const column200 = tracedWall([...column(100), ...column(200)], FRAMED);
   const onSegment = { below: idAt(column200, 200, 440), above: idAt(column200, 200, 380) };
-  const traced = withLinePointAdded(column200, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
+  const traced = withPointInserted(column200, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
   const [firstLine, secondLine] = traced.lines;
   const [bottom, above] = firstLine!.paths[0]!;
   return {

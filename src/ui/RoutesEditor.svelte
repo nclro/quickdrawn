@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { Framing } from '../engine/framing/framing';
   import { rectangleAround, type Point, type Size } from '../engine/geometry';
-  import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
+  import { anchorNames } from '../engine/lines/anchorNames';
   import { measuresWithDiscs } from '../engine/lines/discs';
-  import { EMPTY_WALL, idsOnLines, isTopRopePath, mainPath, pointById, type FramedImage, type Wall } from '../engine/lines/wall';
+  import { sectionNames, wallPitches } from '../engine/lines/pitches';
+  import { EMPTY_WALL, idsOnLines, isTopRopePath, pointById, type FramedImage, type Wall } from '../engine/lines/wall';
   import { sourceBaseName, type WallImage } from '../engine/open/wallImage';
   import { readRouteFile, RouteFileError } from '../engine/routes/routeFile';
   import { routeTemplate } from '../engine/routes/routeTemplate';
-  import { overlaps, routedStretches, routeSizes, routeTraits } from '../engine/routes/sideBySide';
-  import { isError, loadedRouteFile, routesOfList, type PlacedRoute, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
+  import { overlaps, pitchLabels, routedStretches, routeSizes, routeTraits } from '../engine/routes/sideBySide';
+  import { isError, loadedRouteFile, routeCount, routesOfList, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
   import CommentTip from './CommentTip.svelte';
@@ -65,9 +66,12 @@
   const { upright, spacing, discs } = $derived(measuresWithDiscs(current, framed));
   const lineById = $derived(new Map(current.lines.map((line) => [line.id, line])));
   const names = $derived(anchorNames(current));
+  const pitchesOfWall = $derived(wallPitches(current, names));
+  /** The pitches of each line, by the id of the line. */
+  const pitchesOfLine = $derived(new Map(pitchesOfWall.map(({ line, pitches }) => [line.id, pitches])));
   const loaded = $derived(routes.current.file);
   // The text was read when it was loaded, and when the project was opened: it reads again.
-  const placedNow = $derived(routesOfList(loaded, current, discs));
+  const placedNow = $derived(routesOfList(loaded, pitchesOfWall, discs));
   const menuRoute = $derived(menu === null || menu.routeKey === null ? undefined : placedNow.placed.find(({ key }) => key === menu?.routeKey));
   const sizes = $derived(routeSizes(discs, spacing));
   const stretches = $derived(routedStretches(placedNow.placed, upright, discs));
@@ -81,6 +85,8 @@
   /** The list of the alerts shows only when there is something to tell: an alert, or a list of routes that could not be loaded. */
   const hasAlerts = $derived(loadFailure !== null || listedAlerts.length > 0);
   const isAlertsShown = $derived(isAlertsOpen && hasAlerts);
+  /** The names of the pitches, beside their traits. */
+  const labels = $derived(pitchLabels(sectionNames(pitchesOfWall, discs, names, upright), stretches, sizes.traitSpacing));
   // What is drawn, in the upright image: a move or a zoom of the view only puts it on the screen again.
   const drawing: RoutesDrawing = $derived.by(() => {
     const paths = current.lines.flatMap((line) => {
@@ -92,14 +98,13 @@
     });
     const sceneDiscs = current.lines.flatMap(({ id, number, comment }) => {
       const centre = discs.get(id);
-      const lineRoutes = placedNow.placed.filter(({ lineId }) => lineId === id);
-      return centre === undefined ? [] : [{ lineId: id, number, centre, routes: lineRoutes.map(({ colours }) => colours.map(({ hex }) => hex)), comment }];
+      const fromFoot = placedNow.placed.filter(({ lineId, isFromDisc }) => lineId === id && isFromDisc);
+      return centre === undefined ? [] : [{ lineId: id, number, centre, routes: fromFoot.map(({ colours }) => colours.map(({ hex }) => hex)), comment }];
     });
-    const branchNames = branchAnchorNames(current.lines, names);
-    const anchors = [...names.keys()].flatMap((id) => {
+    const anchors = [...names].flatMap(([id, name]) => {
       const anchor = upright.get(id);
       if (anchor === undefined) return [];
-      return [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name: branchNames.get(id) ?? null, comment: pointById(current, id)?.comment ?? null }];
+      return [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name, comment: pointById(current, id)?.comment ?? null }];
     });
     const onLines = idsOnLines(current.lines);
     const commentedPoints = current.points.flatMap(({ id, comment }) => {
@@ -107,14 +112,14 @@
       return comment === null || at === undefined || !onLines.has(id) || names.has(id) ? [] : [{ at, comment }];
     });
     const traits = routeTraits(placedNow.placed, stretches, sizes.traitSpacing).map((trait) => ({ ...trait, isTopRope: isTopRopePath(trait.route.path, upright) }));
-    return { traits, paths, discs: sceneDiscs, anchors, commentedPoints, sizes };
+    return { traits, pitchLabels: labels, paths, discs: sceneDiscs, anchors, commentedPoints, sizes };
   });
   const scene = $derived(routesSceneOf(drawing, view, menuRoute?.key ?? null, alertPlace));
   const statusText = $derived.by(() => {
     const texts = translation.texts.routes;
     if (discs.size === 0) return texts.noLines;
     if (loaded === null || placedNow.file === null) return texts.noFile;
-    return texts.loaded(loaded.name, placedNow.file.routes.length);
+    return texts.loaded(loaded.name, routeCount(placedNow.file.routes));
   });
   const toolCursor = $derived(pointer !== null && clickedAt(scene, pointer) !== null ? 'pointer' : 'grab');
 
@@ -187,12 +192,6 @@
     if (clicked !== null) menu = { lineId: clicked.lineId, routeKey: clicked.kind === 'route' ? clicked.routeKey : null, at: toImage(view, place) };
   }
 
-  /** The name of the anchor a route ends on, when it is not that of the main path of its line. */
-  function endingOf(route: PlacedRoute): string | null {
-    const line = lineById.get(route.lineId)!;
-    return route.path === mainPath(line) ? null : (names.get(route.path.at(-1)!) ?? null);
-  }
-
   function lineNumber(lineId: number): number {
     return lineById.get(lineId)!.number;
   }
@@ -202,8 +201,8 @@
     switch (alert.kind) {
       case 'sameNumber':
         return texts.sameNumber(alert.number, alert.lineIds.length);
-      case 'noLine':
-        return texts.noLine(alert.route.fileLine, routeText(alert.route, null), alert.route.line);
+      case 'noPitch':
+        return texts.noPitch(alert.route.fileLine, routeText(alert.route, null), alert.route.pitch);
       case 'colourToChoose':
         return texts.colourToChoose(alert.route.fileLine);
       case 'unknownColour':
@@ -212,41 +211,37 @@
         return texts.exampleText(alert.fileLine, alert.text);
       case 'unnamedColour':
         return texts.unnamedColour(alert.hex);
-      case 'sameColour':
-        return texts.sameColour(lineNumber(alert.lineId), colourText(alert.routes[0]!.colours), alert.routes.map(({ written }) => written.fileLine));
-      case 'noPath':
-      case 'severalPaths': {
-        const { written, colours, lineId } = alert.route;
-        return texts[alert.kind](written.fileLine, routeText(written, colours), lineNumber(lineId), alert.anchor);
+      case 'sameColour': {
+        const [route] = alert.routes;
+        return texts.sameColour(route!.pitch, colourText(route!.colours), alert.routes.map(({ written }) => written.fileLine));
       }
-      case 'anchorChanged':
-        return texts.anchorChanged(alert.route.written.fileLine, routeText(alert.route.written, alert.route.colours), alert.anchor, alert.nameNow);
-      case 'lineWithoutRoute':
-        return texts.lineWithoutRoute(lineNumber(alert.lineId));
+      case 'pitchChanged':
+        return texts.pitchChanged(alert.route.fileLine, routeText(alert.route, null), alert.route.pitch, alert.nameNow);
+      case 'pitchWithoutRoute': {
+        const number = lineNumber(alert.lineId);
+        return alert.pitch === String(number) ? texts.lineWithoutRoute(number) : texts.pitchWithoutRoute(alert.pitch);
+      }
       case 'overlap':
         return texts.overlap(alert.lineIds.map(lineNumber).sort((first, second) => first - second));
     }
   }
 
-  /** The place of the plan an alert is about: the disc of its line, or where traits overlap; none for a line the plan does not have. */
+  /** The place of the plan an alert is about: the disc of its line, or where traits overlap; none for a pitch the plan does not have. */
   function placeOf(alert: RouteAlert): Point | null {
     switch (alert.kind) {
-      case 'noLine':
+      case 'noPitch':
         return null;
       case 'colourToChoose':
       case 'unknownColour':
       case 'exampleText':
+      case 'pitchChanged':
         return alert.lineId === null ? null : (discs.get(alert.lineId) ?? null);
       case 'sameNumber':
       case 'unnamedColour':
         return discs.get(alert.lineIds[0]!) ?? null;
       case 'sameColour':
-      case 'lineWithoutRoute':
+      case 'pitchWithoutRoute':
         return discs.get(alert.lineId) ?? null;
-      case 'anchorChanged':
-      case 'noPath':
-      case 'severalPaths':
-        return discs.get(alert.route.lineId) ?? null;
       case 'overlap':
         return alert.at;
     }
@@ -319,25 +314,35 @@
       {@const line = lineById.get(target.lineId)}
       {#if line !== undefined}
         {@const lineRoutes = placedNow.placed.filter(({ lineId }) => lineId === line.id)}
-        {@const instructions = placedNow.file?.lines.get(line.number)?.instructions ?? []}
+        {@const linePitches = pitchesOfLine.get(line.id) ?? []}
+        {@const writtenLine = placedNow.file?.lines.get(line.number)}
         {#key target}
           <PlanMenu label={texts.menu} about={markedSquare(toScreen(view, target.at))} {canvasSize}>
-            <p class="caption">{texts.lineCaption(line.number, lineRoutes.length)}</p>
-            {#if instructions.length > 0}
-              <p class="caption">{texts.lineInstructions(instructions)}</p>
+            <p class="caption">{texts.lineCaption(line.number, routeCount(lineRoutes.map(({ written }) => written)))}</p>
+            {#if writtenLine !== undefined && writtenLine.grade !== null}
+              <p class="caption">{texts.lineGrade(writtenLine.grade)}</p>
             {/if}
-            {#each lineRoutes as route, index (index)}
-              {@const ending = endingOf(route)}
-              <button class="route" aria-pressed={route.key === target.routeKey} onclick={() => (menu = { ...target, routeKey: route.key })}>
-                <span class="summary">
-                  <RouteSwatch colours={route.colours.map(({ hex }) => hex)} />
-                  {routeText(route.written, route.colours)}
-                  {#if route.written.name !== null}<span class="detail">{route.written.name}</span>{/if}
-                </span>
-                {#each routeDetails(route.written, ending) as detail, detailIndex (detailIndex)}
-                  <span class="detail more">{detail}</span>
-                {/each}
-              </button>
+            {#if writtenLine !== undefined && writtenLine.instructions.length > 0}
+              <p class="caption">{texts.lineInstructions(writtenLine.instructions)}</p>
+            {/if}
+            <!-- The routes pitch by pitch, a line of several pitches with the name of each. -->
+            {#each linePitches as pitch (pitch.name)}
+              {@const pitchRoutes = lineRoutes.filter((route) => route.pitch === pitch.name)}
+              {#if linePitches.length > 1 && pitchRoutes.length > 0}
+                <p class="caption pitch">{texts.pitchCaption(pitch.name)}</p>
+              {/if}
+              {#each pitchRoutes as route, index (index)}
+                <button class="route" aria-pressed={route.key === target.routeKey} onclick={() => (menu = { ...target, routeKey: route.key })}>
+                  <span class="summary">
+                    <RouteSwatch colours={route.colours.map(({ hex }) => hex)} />
+                    {routeText(route.written, route.colours)}
+                    {#if route.written.name !== null}<span class="detail">{route.written.name}</span>{/if}
+                  </span>
+                  {#each routeDetails(route.written) as detail, detailIndex (detailIndex)}
+                    <span class="detail more">{detail}</span>
+                  {/each}
+                </button>
+              {/each}
             {/each}
             <button onclick={closeMenu}>{texts.close}</button>
           </PlanMenu>
@@ -363,6 +368,12 @@
     padding: 0.3rem 0.8rem;
     color: #555;
     font-size: 0.9rem;
+  }
+
+  /* The name of a pitch, over its routes: in italics, as on the plan. */
+  .pitch {
+    font-style: italic;
+    font-weight: bold;
   }
 
   /* Each route a little apart from the next: its details are under it, on a line each. */

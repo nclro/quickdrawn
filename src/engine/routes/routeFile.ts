@@ -35,12 +35,13 @@ export interface PaletteColour {
 /** The colour of a route as written: a name of the palette or a code; two for a two-coloured route. */
 export type WrittenColours = [string] | [string, string];
 
-/** A route as the file gives it. */
+/**
+ * A route on a pitch, as the file gives it: a multi-pitch route has one on each of its pitches, of
+ * the same colour, and so has a section two lines go up, on the pitch of each.
+ */
 export interface WrittenRoute {
-  /** The number of its line. */
-  line: number;
-  /** The name of the anchor it ends on, when not that of its line: 24b. */
-  anchor: string | null;
+  /** The name of its pitch, as written: 7, 21.2, 6b.3. */
+  pitch: string;
   colours: WrittenColours;
   grade: string | null;
   name: string | null;
@@ -54,6 +55,8 @@ export interface WrittenRoute {
 
 /** A line as the file gives it, in `lines`: what holds for the whole line. */
 export interface WrittenLine {
+  /** The grade of the whole of a multi-pitch line. */
+  grade: string | null;
   instructions: string[];
   /** The line of the file where its group starts, from 1. */
   fileLine: number;
@@ -65,6 +68,7 @@ export interface RouteFile {
   palette: PaletteColour[];
   /** By the number of the line. */
   lines: Map<number, WrittenLine>;
+  /** Written in `pitches`: the routes of each pitch. */
   routes: WrittenRoute[];
 }
 
@@ -83,16 +87,16 @@ export function isExampleText(text: string): boolean {
   return trimmed.startsWith(EXAMPLE_OPENING) && trimmed.endsWith(EXAMPLE_CLOSING);
 }
 
-/** The fields of the whole file, and those of a route, as written in it. */
-const FILE_FIELDS = ['format', 'version', 'wall', 'colors', 'lines', 'routes'] as const;
-const ROUTE_FIELDS = ['line', 'anchor', 'color', 'grade', 'name', 'setter', 'date', 'instructions'] as const;
+/** The fields of the whole file, and those of a route on a pitch, as written in it. */
+const FILE_FIELDS = ['format', 'version', 'wall', 'colors', 'lines', 'pitches'] as const;
+const ROUTE_FIELDS = ['pitch', 'color', 'grade', 'name', 'setter', 'date', 'instructions'] as const;
 type FileField = (typeof FILE_FIELDS)[number];
 type RouteField = (typeof ROUTE_FIELDS)[number];
 
 /**
  * Where a value of the file is wrong: a field of the whole file, the code of a colour of the
- * palette, the group of a line in `lines`, or a field of a route, by its rank in the list, from 1;
- * null for a route that is not a group.
+ * palette, the group of a line in `lines`, or a field of a route of `pitches`, by its rank in the
+ * list, from 1; null for a route that is not a group.
  */
 export type RouteFilePlace =
   | { part: 'file'; field: FileField }
@@ -130,10 +134,11 @@ const TWO_COLOURS = 2;
 
 const readText = readOptional(readString);
 const readInstructions: Reader<string[]> = (value, place) => readOptional(readArray(readString))(value, place) ?? [];
-const readLineNumber = readWhere(readInteger, (number) => number >= 1);
-/** The name of an anchor: a text, 24b, or the number of a line, written with quotes or not. */
-const readAnchorName: Reader<string> = (value, place) =>
-  typeof value === 'number' ? String(readLineNumber(value, place)) : readWhere(readString, (name) => name.trim() !== '')(value, place).trim();
+/** The name of a pitch: a text, 21.2, or the number of a line of one pitch, written with quotes or not. */
+const readPitchName: Reader<string> = (value, place) =>
+  typeof value === 'number'
+    ? String(readWhere(readInteger, (number) => number >= 1)(value, place))
+    : readWhere(readString, (name) => name.trim() !== '')(value, place).trim();
 const readColourCode: Reader<string> = (value, place) => {
   const hex = hexCode(readString(value, place));
   if (hex === null) throw new WrongValueError(place);
@@ -161,19 +166,18 @@ const readPalette: Reader<PaletteColour[]> = (value, place) => {
   return palette;
 };
 
-const readLineInstructions: Reader<Map<number, string[]>> = (value, place) => {
-  const groups = readRecord(readOnlyFields({ instructions: readInstructions }))(value, place);
+const readLineGroups: Reader<Map<number, Omit<WrittenLine, 'fileLine'>>> = (value, place) => {
+  const groups = readRecord(readOnlyFields({ grade: readText, instructions: readInstructions }))(value, place);
   return new Map(
-    groups.map(([key, { instructions }]) => {
+    groups.map(([key, group]) => {
       if (!LINE_KEY.test(key)) throw new WrongValueError(fieldPlace(place, key));
-      return [Number(key), instructions];
+      return [Number(key), group];
     }),
   );
 };
 
 const readRouteFields = readOnlyFields<Omit<WrittenRoute, 'colours' | 'fileLine'> & { color: WrittenColours }>({
-  line: readLineNumber,
-  anchor: readOptional(readAnchorName),
+  pitch: readPitchName,
   color: readColours,
   grade: readText,
   name: readText,
@@ -189,8 +193,8 @@ const readFileFields = readOnlyFields({
   version: readInteger,
   wall: readText,
   colors: readPalette,
-  lines: readOptional(readLineInstructions),
-  routes: readArray(readRouteFields),
+  lines: readOptional(readLineGroups),
+  pitches: readArray(readRouteFields),
 });
 
 /** Reads a list of routes from the text of its file, or throws a RouteFileError. */
@@ -199,14 +203,14 @@ export function readRouteFile(text: string): RouteFile {
   const version = formatVersion(value, lines);
   if (version > ROUTES_FORMAT_VERSION) throw new RouteFileError({ kind: 'newerVersion', version }, lineOfPlace(lines, 'version'));
   try {
-    const { wall, colors, lines: lineGroups, routes } = readFileFields(value, '');
+    const { wall, colors, lines: lineGroups, pitches } = readFileFields(value, '');
     return {
       wall,
       palette: colors,
       lines: new Map(
-        [...(lineGroups ?? [])].map(([number, instructions]) => [number, { instructions, fileLine: lineOfPlace(lines, fieldPlace('lines', String(number)))! }]),
+        [...(lineGroups ?? [])].map(([number, group]) => [number, { ...group, fileLine: lineOfPlace(lines, fieldPlace('lines', String(number)))! }]),
       ),
-      routes: routes.map(({ color, ...route }, index) => ({ ...route, colours: color, fileLine: lineOfPlace(lines, itemPlace('routes', index))! })),
+      routes: pitches.map(({ color, ...route }, index) => ({ ...route, colours: color, fileLine: lineOfPlace(lines, itemPlace('pitches', index))! })),
     };
   } catch (error) {
     if (error instanceof UnknownFieldError) throw unknownField(error, lines);
@@ -254,7 +258,7 @@ function lineOfPlace(lines: Map<string, number>, place: string): number | null {
   return null;
 }
 
-/** The place of the group a value is in: `routes[3]` for `routes[3].color`, null for the whole file. */
+/** The place of the group a value is in: `pitches[3]` for `pitches[3].color`, null for the whole file. */
 function parentPlace(place: string): string | null {
   if (place === '') return null;
   const last = Math.max(place.lastIndexOf('.'), place.lastIndexOf('['));
@@ -263,7 +267,7 @@ function parentPlace(place: string): string | null {
 
 /** The place of a wrong value, as the reading writes it, told as a part of the file. */
 function placeInFile(place: string): RouteFilePlace {
-  const route = /^routes\[(\d+)\](?:\.(\w+))?/.exec(place);
+  const route = /^pitches\[(\d+)\](?:\.(\w+))?/.exec(place);
   if (route !== null) return { part: 'route', rank: Number(route[1]) + 1, field: route[2] === undefined ? null : knownField(ROUTE_FIELDS, route[2]) };
   const colour = /^colors\.(.+)$/.exec(place);
   if (colour !== null) return { part: 'colour', name: colour[1]! };

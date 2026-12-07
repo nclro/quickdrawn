@@ -14,20 +14,24 @@ C'est ce que l'extension du site lit pour afficher le topo. Ce document décrit 
 adapter l'extension.
 
 Format **version 1**, décidé le 06/12/2026 ; les commentaires y sont depuis le 07/12/2026, dans un
-champ facultatif, que le site peut ignorer.
+champ facultatif, que le site peut ignorer. Le même jour, les lignes y sont décrites par leurs
+longueurs (`pitches`), pour les grandes voies, à la place de leurs chemins.
 
 Un exemple complet est dans le dépôt : `output/plan.json`, `output/plan.webp` et
 `output/routes.json`, le contenu de l'archive exportée du projet `input/plan.quickdrawn` (un mur
-inventé, avec une branche, un relais commun à deux lignes, une moulinette, des jalons et des
-commentaires), avec sa liste des voies `input/plan.routes.json`.
+inventé, avec une branche, un relais commun à deux lignes, une moulinette, des jalons, des
+commentaires et trois grandes voies : la ligne 2, de deux longueurs ; les lignes 4 et 5, côte à
+côte, de deux et trois longueurs, qui partagent la deuxième ; la ligne 6, de deux longueurs, avec
+une variante de la deuxième), avec sa liste des voies `input/plan.routes.json`.
 
 ## Ce qu'il contient, et ce qu'il ne contient pas
 
-Le plan contient ce qui change rarement : les lignes, leurs chemins et les profils de leurs
+Le plan contient ce qui change rarement : les lignes, leurs longueurs et les profils de leurs
 tronçons, et les commentaires écrits sur les lignes et sur leurs points. Les profils sont
 facultatifs : un mur sans profil s'exporte, avec une liste `profiles` vide et `null` pour chaque
 tronçon. **Les voies n'y sont pas** : elles changent à chaque renouvellement, et elles sont dans
-`routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des lignes.
+`routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des longueurs,
+qui ont le même nom dans les deux fichiers.
 Il n'y a pas non plus de tailles : le site les déduit de l'écart entre les disques, qu'il mesure,
 et, comme QuickDrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
 `projet.md`, « Les voies »).
@@ -38,33 +42,43 @@ numéro, une ligne dont le disque ou un point sort de l'image exportée (un cadr
 exemple). Un message le dit, et la correction se fait à l'étape « Lignes », ou, pour ce qui sort de
 l'image, en élargissant le cadre. Il l'est aussi quand le cadre ou la détection ont changé depuis
 le dernier passage à l'étape « Lignes » : c'est elle qui met les lignes à jour, dès qu'on l'ouvre.
-Il l'est quand la liste des voies chargée a une erreur (une voie sur une ligne qui n'existe pas,
+Il l'est quand la liste des voies chargée a une erreur (une voie sur une longueur qui n'existe pas,
 une couleur inconnue…) : elle est dans les alertes de l'étape « Voies ». Ses avertissements (une
-couleur sans nom, une ligne sans voie, des voies qui se chevauchent) ne l'empêchent pas. Il l'est
+couleur sans nom, une longueur sans voie, des voies qui se chevauchent) ne l'empêchent pas. Il l'est
 enfin quand l'image recadrée dépasse 16 383 pixels de côté, la plus grande que le format WebP
 puisse écrire.
 
 ## Un exemple
 
-Un petit mur de quatre lignes : la ligne 1 a une branche (son relais `1b`), les lignes 2 et 3 montent
-au même relais, et la ligne 4 est une moulinette. La ligne 4 et une dégaine de la ligne 2 ont un
-commentaire.
+Un petit mur de cinq lignes : la ligne 1 a une branche (son relais `1b`), les lignes 2 et 3 montent
+au même relais, la ligne 4 est une moulinette, et la ligne 5 une grande voie de deux longueurs, avec
+le relais `5-1` entre les deux. La ligne 4 et une dégaine de la ligne 2 ont un commentaire.
 
 ```json
 {
   "format": "quickdrawn-plan",
   "version": 1,
-  "image": {"file":"plan.webp","width":360,"height":700},
+  "image": {"file":"plan.webp","width":440,"height":700},
   "profiles": [
     {"id":1,"label":"dalle","angle":-5},
     {"id":2,"label":"vertical","angle":0},
     {"id":3,"label":"dévers","angle":20}
   ],
   "lines": [
-    {"id":1,"disc":1,"paths":[{"points":[2,3,4,5],"profiles":[2,3,3]},{"points":[2,3,6,7],"profiles":[2,3,null]}]},
-    {"id":2,"disc":8,"paths":[{"points":[9,10,11,12],"profiles":[1,2,2]}]},
-    {"id":3,"disc":13,"paths":[{"points":[14,15,16,12],"profiles":[2,2,2]}]},
-    {"id":4,"disc":17,"paths":[{"points":[18],"profiles":[]}],"comment":"Corde en place pour les cours"}
+    {"id":1,"disc":1,"pitches":["1","1b"]},
+    {"id":2,"disc":8,"pitches":["2"]},
+    {"id":3,"disc":13,"pitches":["3"]},
+    {"id":4,"disc":17,"pitches":["4"],"comment":"Corde en place pour les cours"},
+    {"id":5,"disc":19,"pitches":["5.1","5.2"]}
+  ],
+  "pitches": [
+    {"id":"1","points":[2,3,4,5],"profiles":[2,3,3]},
+    {"id":"1b","points":[2,3,6,7],"profiles":[2,3,null]},
+    {"id":"2","points":[9,10,11,12],"profiles":[1,2,2]},
+    {"id":"3","points":[14,15,16,12],"profiles":[2,2,2]},
+    {"id":"4","points":[18],"profiles":[]},
+    {"id":"5.1","points":[20,21,22],"profiles":[2,2]},
+    {"id":"5.2","points":[22,23,24],"profiles":[3,3]}
   ],
   "points": [
     {"id":1,"kind":"disc","at":[60,640]},
@@ -84,13 +98,19 @@ commentaire.
     {"id":15,"kind":"quickdraw","at":[221,440]},
     {"id":16,"kind":"quickdraw","at":[218,320]},
     {"id":17,"kind":"disc","at":[300,641]},
-    {"id":18,"kind":"anchor","name":"4","at":[300,92]}
+    {"id":18,"kind":"anchor","name":"4","at":[300,92]},
+    {"id":19,"kind":"disc","at":[380,640]},
+    {"id":20,"kind":"quickdraw","at":[380,560]},
+    {"id":21,"kind":"quickdraw","at":[381,470]},
+    {"id":22,"kind":"anchor","name":"5-1","at":[380,380]},
+    {"id":23,"kind":"quickdraw","at":[378,250]},
+    {"id":24,"kind":"anchor","name":"5","at":[380,90]}
   ]
 }
 ```
 
-Chaque profil, chaque ligne et chaque point est écrit sur une ligne de texte : le fichier se lit
-facilement, et deux exports d'un même mur se comparent ligne à ligne.
+Chaque profil, chaque ligne, chaque longueur et chaque point est écrit sur une ligne de texte : le
+fichier se lit facilement, et deux exports d'un même mur se comparent ligne à ligne.
 
 ## Les places
 
@@ -110,6 +130,7 @@ sinon, l'export est refusé.
 | `image` | l'image du mur, à côté du plan dans l'archive : son nom (`file`, toujours `"plan.webp"`), sa largeur (`width`) et sa hauteur (`height`) en pixels |
 | `profiles` | les profils du mur |
 | `lines` | les lignes |
+| `pitches` | les longueurs des lignes |
 | `points` | les disques, les dégaines, les jalons et les relais des lignes |
 
 ### `image` : l'image du mur
@@ -125,7 +146,7 @@ mur sans profil :
 
 | Champ | Contenu |
 |---|---|
-| `id` | son numéro, de 1 au nombre de profils, dans cet ordre : c'est lui que les chemins donnent |
+| `id` | son numéro, de 1 au nombre de profils, dans cet ordre : c'est lui que les longueurs donnent |
 | `label` | son nom, tel qu'il a été écrit : `"dévers"` |
 | `angle` | l'inclinaison du mur par rapport à la verticale, en degrés : négative pour une dalle, 0 pour un mur vertical, positive pour un dévers, 90 pour un toit |
 
@@ -135,65 +156,86 @@ Les lignes, dans l'ordre de leurs numéros :
 
 | Champ | Contenu |
 |---|---|
-| `id` | le numéro de la ligne, celui de son disque : `24`. C'est lui que les voies donnent (`line` dans `routes.json`) |
+| `id` | le numéro de la ligne, celui de son disque : `24` |
 | `disc` | son disque, par son numéro (`id` dans `points`) : c'est là que le site écrit le numéro de la ligne |
-| `paths` | ses chemins : d'abord le chemin principal, puis ses branches et ses détours, dans l'ordre où ils ont été tracés |
+| `pitches` | ses longueurs, par leur nom (`id` dans `pitches`) : d'abord celles de son chemin principal, du bas vers le haut, puis celles de ses branches et de ses détours qui n'y sont pas encore, dans l'ordre où ils ont été tracés |
 | `comment` | facultatif : le commentaire écrit sur son disque à l'étape « Lignes » (voir plus bas) ; absent quand elle n'en a pas |
 
-Une ligne a toujours au moins un chemin, et chacun de ses chemins finit sur un relais.
+Une ligne a toujours au moins une longueur, et chacune de ses longueurs finit sur un relais.
 
 **Le disque n'est qu'un repère** : il montre le numéro de la ligne, entouré des couleurs de ses
 voies. QuickDrawn le pose sous la ligne, mais il peut être mis n'importe où, par exemple à côté
-quand la place manque au pied du mur. Ce n'est donc pas le départ des voies : il n'est sur aucun
-chemin, et n'a pas de profil. Le site dessine quand même le trait de chaque voie à partir du disque
-de sa ligne : un fil du disque au premier point du chemin de la voie, puis le long du chemin.
+quand la place manque au pied du mur. Ce n'est donc pas le départ des voies : il n'est sur aucune
+longueur, et n'a pas de profil. Le site dessine quand même le trait des voies qui partent du pied à
+partir du disque de leur ligne : un fil du disque au premier point de leur longueur, puis le long de
+la longueur. Les couleurs autour du disque sont celles de ces voies.
 
 Les numéros des lignes ne se suivent pas forcément : une ligne supprimée laisse un trou, et un
 numéro peut être donné à la main. Ce ne sont donc pas des places dans la liste, à la différence des
 `id` des profils et des points.
 
-### `paths` : les chemins d'une ligne
+### `pitches` : les longueurs
 
-Un chemin est le trait que suit une voie : de son premier point, par les dégaines qu'elle clippe et
-par ses jalons, jusqu'à son relais.
+Une **longueur** est le trait que suit une voie entre deux arrêts : de son premier point, par les
+dégaines qu'elle clippe et par ses jalons, jusqu'à un relais. En salle, une ligne n'a qu'une
+longueur par chemin, de son pied à son relais. Une **grande voie** en a plusieurs : de son pied à un
+premier relais, puis de relais en relais. Les longueurs sont données ligne par ligne, dans l'ordre
+des lignes, puis dans celui de leur liste `pitches`.
 
 | Champ | Contenu |
 |---|---|
-| `points` | ses points, par leur numéro (`id` dans `points`) : ses dégaines et ses jalons du bas vers le haut, puis son relais. Le premier est donc une dégaine, un jalon, ou le relais, pour une moulinette qui n'a que lui |
+| `id` | son nom (voir plus bas) : `"24"`, `"24b"`, `"21.2"`. C'est lui que les voies donnent (`pitch` dans `routes.json`) |
+| `points` | ses points, par leur numéro (`id` dans `points`), du bas vers le haut : son premier point, puis ses dégaines et ses jalons, puis son relais |
 | `profiles` | le profil de chacun de ses tronçons, du bas vers le haut, par son numéro (`id` dans `profiles`), ou `null` pour un tronçon sans profil |
 
-Un tronçon va d'un point du chemin au suivant, dégaine, jalon ou relais. `profiles` a donc un
+**Où part une longueur** : la première longueur d'un chemin part du pied de la ligne ; son premier
+point est une dégaine, un jalon, ou le relais, pour une moulinette qui n'a que lui. Les suivantes
+partent du relais où finit la précédente : leur premier point est ce relais. Le site le reconnaît
+ainsi : une longueur dont le premier point est le relais où finit une autre longueur de sa ligne
+la suit ; les autres partent du pied, et leurs voies partent du disque. Dans l'exemple, `5.2` part
+du point 22, où finit `5.1`.
+
+**Les chemins d'une ligne** se retrouvent en enchaînant ses longueurs : d'une longueur qui part du
+pied, on passe à une longueur qui part de son relais, jusqu'à une longueur que rien ne suit. Le
+chemin principal part de la première longueur de la liste de la ligne et prend, à chaque relais, la
+première de la liste qui en part. Une branche de salle (qui quitte le chemin principal entre deux
+dégaines, `1b` dans l'exemple) est une longueur de plus qui part du pied : ses premiers points sont
+ceux du chemin principal.
+
+Un tronçon va d'un point de la longueur au suivant, dégaine, jalon ou relais. `profiles` a donc un
 élément de moins que `points`. Le fil qui va du disque au premier point n'est pas un tronçon : il
-n'a pas de profil. Une moulinette sans jalon, dont le chemin n'a que son relais, n'a aucun tronçon :
-sa liste `profiles` est vide, et ses voies n'ont pas de profil. Pour lui en donner un, placer un
-jalon à son pied, à l'étape « Lignes » : le tronçon du jalon au relais prend un profil.
+n'a pas de profil. Une moulinette sans jalon, dont la longueur n'a que son relais, n'a aucun
+tronçon : sa liste `profiles` est vide, et ses voies n'ont pas de profil. Pour lui en donner un,
+placer un jalon à son pied, à l'étape « Lignes » : le tronçon du jalon au relais prend un profil.
 
-Les voies d'un chemin qui ne passe par aucune dégaine (son relais seul, ou son relais et des
+Les voies d'une longueur qui ne passe par aucune dégaine (son relais seul, ou son relais et des
 jalons) se grimpent **en moulinette** : le site les dessine en tirets. Aucun champ ne le dit : le
-site le voit aux genres des points du chemin, chemin par chemin. Une ligne dont le chemin principal
-est ainsi est une moulinette ; si une de ses branches passe par une dégaine, les voies de cette
-branche sont en trait plein. Dans l'exemple, la ligne 4 n'a que son relais.
+site le voit aux genres des points de la longueur, longueur par longueur. Une ligne dont le chemin
+principal est ainsi est une moulinette ; si une de ses branches passe par une dégaine, les voies de
+cette branche sont en trait plein. Dans l'exemple, la ligne 4 n'a que son relais.
 
-Les tronçons communs se reconnaissent sans calcul : deux chemins qui ont les deux mêmes numéros
+Les tronçons communs se reconnaissent sans calcul : deux longueurs qui ont les deux mêmes numéros
 l'un après l'autre ont ce tronçon en commun, et le site dessine leurs voies côte à côte. Un tronçon
-a le même profil dans tous les chemins qui le partagent. Le fil qui part d'un disque est propre à sa
-ligne : les voies de la ligne y sont côte à côte, et deux lignes dont les chemins partent du même
-point (deux moulinettes au même relais) ont chacune le leur, depuis leur propre disque.
+a le même profil dans toutes les longueurs qui le partagent. Une **section commune** à deux grandes
+voies est une longueur de chacune, sous deux noms (`20.2` et `21.2`), avec les mêmes points et les
+mêmes profils : leurs voies y sont côte à côte. Le fil qui part d'un disque est propre à sa ligne :
+les voies de la ligne y sont côte à côte, et deux lignes dont les longueurs partent du même point
+(deux moulinettes au même relais) ont chacune le leur, depuis leur propre disque.
 
-Le site déduit le profil d'une voie des profils des tronçons de son chemin (par exemple
-« vertical - dévers » pour un chemin qui passe de l'un à l'autre).
+Le site déduit le profil d'une voie des profils des tronçons de sa longueur (par exemple
+« vertical - dévers » pour une longueur qui passe de l'un à l'autre).
 
 ### `points` : les disques, les dégaines, les jalons et les relais
 
 Le disque de chaque ligne, et chaque dégaine, chaque jalon et chaque relais des lignes, une seule
-fois, même quand plusieurs chemins y passent. Les points que la détection a trouvés mais qu'aucune
+fois, même quand plusieurs longueurs y passent. Les points que la détection a trouvés mais qu'aucune
 ligne n'utilise ne sont pas exportés, ni leurs commentaires.
 
 | Champ | Contenu |
 |---|---|
-| `id` | son numéro, de 1 au nombre de points, ligne par ligne : son disque, puis les points de ses chemins dans l'ordre où ils passent par eux |
+| `id` | son numéro, de 1 au nombre de points, ligne par ligne : son disque, puis les points de ses chemins, du bas vers le haut, dans l'ordre où ils ont été tracés |
 | `kind` | `"disc"` pour un disque, `"quickdraw"` pour une dégaine, `"waypoint"` pour un jalon, `"anchor"` pour un relais |
-| `name` | pour un relais seulement : son nom (voir plus bas), `"24"` ou `"24b"`. Un numéro de point et un nom de relais n'ont rien à voir : dans l'exemple, le relais `"2"` est le point 12 |
+| `name` | pour un relais seulement : son nom (voir plus bas), `"24"`, `"24b"` ou `"21-1"`. Un numéro de point et un nom de relais n'ont rien à voir : dans l'exemple, le relais `"2"` est le point 12 |
 | `at` | sa place |
 | `comment` | facultatif, pour une dégaine, un jalon ou un relais : le commentaire écrit sur lui à l'étape « Lignes » (voir plus bas) ; absent quand il n'en a pas. Un disque n'en a jamais : le commentaire écrit sur lui est celui de sa ligne, dans `lines` |
 
@@ -211,36 +253,46 @@ changer ») : jamais vide, sans espace au début ni à la fin. Il est toujours l
 ligne ou de son point. Le site doit l'afficher comme du texte, jamais comme du
 HTML : il peut contenir n'importe quel caractère, `<` et `&` compris.
 
+## Les noms des longueurs
+
+Les mêmes que dans `routes.json` (voir `format-voies.md`, « Les noms des longueurs ») :
+
+- une ligne d'une seule longueur porte son numéro : `"24"` ;
+- une branche, le nom de son relais : le numéro de la ligne et une lettre, `"24b"` ; un détour, le
+  numéro de sa ligne et la première lettre libre ;
+- les longueurs d'une grande voie, le nom de leur chemin, un point, puis leur rang du bas vers le
+  haut : `"21.1"`, `"21.2"` ; celles d'une variante qui part d'un relais intermédiaire, le nom de la
+  variante, `"6b.2"`, quand elles ne sont pas sur le chemin principal.
+
+Les noms d'une ligne commencent par son numéro : deux lignes n'ont jamais une longueur du même nom.
+
 ## Les noms des relais
 
-QuickDrawn nomme les relais comme à l'étape « Lignes » (voir aussi `format-voies.md`). Le nom est
-écrit une fois, sur le point du relais (`name`) ; le relais d'un chemin est son dernier point.
+QuickDrawn nomme les relais comme à l'étape « Lignes ». Le nom est écrit une fois, sur le point du
+relais (`name`) ; le relais d'une longueur est son dernier point. Tous les relais des lignes ont un
+nom.
 
-- le relais d'une ligne porte le numéro de la ligne : `24` ;
+- le relais d'une ligne, en haut de son chemin principal, porte le numéro de la ligne : `24` ;
 - un relais où montent deux lignes porte le plus petit de leurs numéros : dans l'exemple, les
-  chemins des lignes 2 et 3 finissent tous les deux au point 12, le relais `"2"` ;
+  longueurs des lignes 2 et 3 finissent toutes les deux au point 12, le relais `"2"` ;
 - le relais d'une branche porte le numéro de la ligne suivi d'une lettre, dans l'ordre où les
   branches ont été tracées : `24b`, puis `24c`… Les noms sont écrits en minuscules ;
+- un **relais intermédiaire**, entre deux longueurs d'une grande voie, porte le numéro de la
+  première ligne qui y passe, un tiret, et son rang sur le chemin, du bas : `21-1`, `21-2` (le rang
+  suivant qui est libre, quand une variante passe par un autre relais que le chemin principal) ;
+- un relais au pied d'un chemin, d'où part sa première longueur, prend le rang 0 : `21-0` ;
 - un détour (une voie qui emprunte les dégaines d'une ligne voisine jusqu'à son relais) est un
   chemin de la ligne de la voie, qui finit au relais de la ligne voisine.
 
-## Retrouver le chemin d'une voie
+## Retrouver la longueur d'une voie
 
-Dans `routes.json`, chaque voie donne sa ligne, par son numéro (`id` dans `lines`), et, quand ce
-n'est pas celui de sa ligne, le relais où elle finit (`line` et `anchor`, voir `format-voies.md`).
-QuickDrawn retrouve son chemin ainsi, et le site peut faire de même :
+Dans `routes.json`, chaque voie donne sa longueur par son nom (`pitch`, voir `format-voies.md`) :
+c'est l'`id` d'une longueur de `pitches`. Le nom se compare sans tenir compte des majuscules
+(`"24B"` vaut `"24b"`). Une voie écrite en nombre (`"pitch": 24`) désigne la longueur `"24"`. Une
+voie dont la longueur n'existe pas est une erreur que QuickDrawn signale, et qui empêche l'export :
+le site n'en trouve donc jamais dans un export.
 
-1. une voie **sans relais** suit le premier chemin de sa ligne, le chemin principal ;
-2. une voie **avec un relais** : on cherche le point de ce relais. Le nom se compare sans tenir
-   compte des majuscules (`"24B"` vaut `"24b"`) : c'est le point `anchor` qui porte ce nom. Le
-   numéro d'une ligne désigne aussi le relais de son chemin principal (son dernier point), même
-   quand ce relais porte le numéro d'une autre ligne : dans l'exemple, `"3"` désigne le point 12,
-   le relais `"2"`, où monte la ligne 3 ;
-3. parmi les chemins de la ligne de la voie, on prend le chemin principal s'il finit sur ce point,
-   sinon celui qui y finit. Quand aucun chemin n'y va, QuickDrawn le signale dans ses alertes et
-   dessine la voie sur le chemin principal ; quand plusieurs y vont, il le signale aussi et prend
-   le premier d'entre eux.
-
-Dans l'exemple, une voie de la ligne 1 qui finit au relais `"1b"` (le point 7) suit le second
-chemin de la ligne 1 ; une voie de la ligne 2 qui finit au relais `"3"` (le point 12) suit le
-chemin principal de la ligne 2, qui y finit.
+Une grande voie est dans `routes.json` une fois par longueur, de la même couleur : dans l'exemple
+publié, la voie rouge de la ligne 5 est sur `5.1`, `5.2` et `5.3`, et la voie bleue de la ligne 4
+sur `4.1` et `4.2`, qui a les mêmes points que `5.2`. La cotation d'ensemble d'une grande voie est
+celle de sa ligne (`grade` dans `lines` de `routes.json`).

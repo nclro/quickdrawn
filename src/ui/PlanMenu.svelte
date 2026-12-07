@@ -4,8 +4,9 @@
   import { placeBeside } from './placeBeside';
 
   /**
-   * A menu laid over the image, of what can be done with what it is about: under it, or above it
-   * when there is no room below, always inside the canvas.
+   * A menu laid over the image, of what can be done with what it is about: on its right, or on its
+   * left when there is no room there, always inside the canvas. A line going up and down through it
+   * stays in sight.
    */
   let {
     label,
@@ -28,7 +29,7 @@
     menu.querySelector<HTMLElement>('button, input')?.focus();
   }
 
-  const place = $derived(placeBeside(about, { width, height }, canvasSize, 'below'));
+  const place = $derived(placeBeside(about, { width, height }, canvasSize, 'right'));
 </script>
 
 <div

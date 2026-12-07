@@ -2,11 +2,11 @@
 import type { PointKind, ShownPoint } from '../detection/detection';
 import { initialFraming } from '../framing/framing';
 import type { Point } from '../geometry';
-import { withLinkedBelow, withPathContinued, type PathPoint } from './corrections';
+import { withKindChanged, withLinkedBelow, withPathContinued, type PathPoint } from './corrections';
 import { measuresWithDiscs } from './discs';
 import { suspectsOf, type Suspect } from './suspects';
 import { tracedWall } from './trace';
-import { mainPath, type FramedImage, type Line, type Wall } from './wall';
+import { idsOnLines, mainPath, type FramedImage, type Line, type Wall } from './wall';
 
 export const IMAGE = { width: 1000, height: 800 };
 export const FRAMED: FramedImage = { image: IMAGE, framing: initialFraming(IMAGE) };
@@ -116,4 +116,28 @@ export function suspectsFound(wall: Wall, framed = FRAMED): Suspect[] {
 /** The places of a straight column, "x,y", from the bottom up, with its anchor. */
 export function columnPlaces(x: number, { withAnchor = true, rows = QUICKDRAW_ROWS } = {}): string[] {
   return [...[...rows].reverse().map((y) => `${x},${y}`), ...(withAnchor ? [`${x},${ANCHOR_ROW}`] : [])];
+}
+
+/** The points at these places made anchors in the middle of their paths: their lines go on through them, a pitch after another. */
+export function withMiddleAnchors(wall: Wall, ...places: [number, number][]): Wall {
+  return places.reduce((changed, [x, y]) => withKindChanged(changed, idAt(changed, x, y), 'anchor', FRAMED), wall);
+}
+
+/**
+ * Multi-pitch lines: line 1, at 100, of two pitches, with an anchor at 380; line 2 from its foot,
+ * at 200, across to this anchor, then up line 1, its second pitch the same section as that of line
+ * 1; line 3, at 300, of two pitches, with an anchor at 440, and a branch from it up to the anchor at
+ * 360: a variant of its second pitch.
+ */
+export function multiPitchWall(): Wall {
+  const traced = tracedWall([...column(100), ...column(200), ...column(300), ...column(360, { rows: [260, 320] })], FRAMED);
+  const wall = withMiddleAnchors(traced, [100, 380], [300, 440]);
+  const [first, second, third, variant] = [1, 2, 3, 4].map((number) => lineNumbered(wall, number));
+  const across = [...mainPath(second!).slice(0, 2), ...mainPath(first!).slice(2)];
+  const branch = [...mainPath(third!).slice(0, 2), ...mainPath(variant!)];
+  const lines = wall.lines
+    .filter(({ id }) => id !== variant!.id)
+    .map((line) => (line.id === second!.id ? { ...line, paths: [across] } : line.id === third!.id ? { ...line, paths: [...line.paths, branch] } : line));
+  const used = idsOnLines(lines);
+  return { ...wall, lines, points: wall.points.filter(({ id }) => used.has(id)) };
 }

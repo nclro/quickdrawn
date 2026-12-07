@@ -73,18 +73,10 @@ export function routeText(written: WrittenRoute, colours: RouteColour[] | null):
   return texts.routeName(colours === null ? texts.colourNames(written.colours) : colourText(colours), written.grade ?? texts.ungraded);
 }
 
-/**
- * What the menu tells of a route under its colour, grade and name: its setter, when it was set, the
- * anchor it ends on when it is not that of its line, and its instructions.
- */
-export function routeDetails({ setter, date, instructions }: WrittenRoute, anchor: string | null): string[] {
+/** What the menu tells of a route under its colour, grade and name: its setter, when it was set, and its instructions. */
+export function routeDetails({ setter, date, instructions }: WrittenRoute): string[] {
   const texts = translation.texts.routes;
-  return [
-    ...(setter === null ? [] : [texts.setter(setter)]),
-    ...(date === null ? [] : [texts.setIn(monthText(date))]),
-    ...(anchor === null ? [] : [texts.endsOn(anchor)]),
-    ...instructions,
-  ];
+  return [...(setter === null ? [] : [texts.setter(setter)]), ...(date === null ? [] : [texts.setIn(monthText(date))]), ...instructions];
 }
 
 /** A month as the list writes it, "2026-08", as the language says it: « août 2026 ». */
