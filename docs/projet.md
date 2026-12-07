@@ -30,6 +30,7 @@ Ce qui reste à faire est dans `a-faire.md`, les défauts constatés et pas enco
 | Fichier | Contenu |
 |---|---|
 | `README.md`, `README.fr.md` | la présentation courte, en anglais et en français : les deux disent la même chose |
+| `LICENSE` | le texte de la GNU GPL version 3 ; QuickDrawn est sous cette version ou une ultérieure |
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
 | `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |

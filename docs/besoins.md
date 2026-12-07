@@ -531,9 +531,10 @@ pour l'afficher dans la salle, ne sera pas fait.
   ceux qui trouveront le code sur GitHub (d'autres clubs).
 - **Code clair, concis et explicite**, en anglais ; documentation en français, rédigée pour une
   personne non développeuse, sauf `README.md`, la traduction anglaise de `README.fr.md`.
-- **Licence GPL version 3** : n'importe qui peut réutiliser le code, mais une version modifiée et
-  diffusée doit rester libre, sous la même licence. Le fichier `LICENSE` sera ajouté à la
-  publication.
+- **Licence GPL version 3 ou ultérieure** : n'importe qui peut réutiliser le code, mais une version
+  modifiée et diffusée doit rester libre, sous la même licence. « Ou ultérieure » : chacun peut
+  aussi suivre une version plus récente de la GPL, si la Free Software Foundation en publie une ;
+  c'est l'usage le plus courant. Le texte de la version 3 est dans le fichier `LICENSE`.
 - **Tout dossier hors git a un nom qui commence par `_`.** Les images d'essai (`_exemples/`) ne sont pas
   publiées, ni leur description : elles restent seulement sur cet ordinateur, sans historique ni
   sauvegarde.

@@ -42,4 +42,4 @@ npm run dev      # starts QuickDrawn: open the address shown (http://localhost:5
 
 ## License
 
-GNU GPL version 3.
+GNU GPL, version 3 or any later version: the text of version 3 is in `LICENSE`.

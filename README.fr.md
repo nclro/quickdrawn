@@ -41,4 +41,4 @@ npm run dev      # lance QuickDrawn : ouvrir l'adresse affichée (http://localho
 
 ## Licence
 
-GNU GPL version 3.
+GNU GPL, version 3 ou toute version ultérieure : le texte de la version 3 est dans `LICENSE`.
