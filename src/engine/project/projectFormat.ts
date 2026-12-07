@@ -1,7 +1,7 @@
 import { DECISIONS, POINT_KINDS, type DecidedPoint, type DetectionSettings, type PointBox, type PointKind } from '../detection/detection';
 import { POSSIBLE_QUARTER_TURNS, type Framing } from '../framing/framing';
 import type { Point, Rectangle, Size } from '../geometry';
-import type { DismissedSuspect, Line, Wall, WallPoint } from '../lines/wall';
+import { WALL_POINT_KINDS, type DismissedSuspect, type Line, type Wall, type WallPoint, type WallPointKind } from '../lines/wall';
 import type { ImageSource } from '../open/wallImage';
 import { MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
 import { stretchKey, type LineDisc } from '../profiles/stretches';
@@ -107,7 +107,14 @@ const readDismissedSuspect: Reader<DismissedSuspect> = (value, place) =>
 
 const readWallFields = readFields<Wall>({
   points: readArray(
-    readFields<WallPoint>({ id: readInteger, ...pointBoxReaders, found: readNullable(readPointBox), isDoubtful: readBoolean }),
+    readFields<WallPoint>({
+      id: readInteger,
+      ...pointBoxReaders,
+      // The points of the wall are of the kinds the detection finds, or waypoints, placed by hand.
+      kind: readOneOf<WallPointKind>(WALL_POINT_KINDS),
+      found: readNullable(readPointBox),
+      isDoubtful: readBoolean,
+    }),
   ),
   lines: readArray(readFields<Line>({ id: readInteger, number: readInteger, paths: readArray(readArray(readInteger)), discPlace: readNullable(readPoint) })),
   removedFound: readArray(readPointBox),

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { BackgroundDetection } from '../engine/detection/backgroundDetection';
-  import { isSameBox, keptByCrop, shownPoints, type DetectedPoint, type DetectionSettings, type PointBox, type PointKind, type ShownPoint } from '../engine/detection/detection';
+  import { isSameBox, keptByCrop, shownPoints, type DetectedPoint, type DetectionSettings, type PointBox, type ShownPoint } from '../engine/detection/detection';
   import { fromUpright, type Framing } from '../engine/framing/framing';
   import { centredBox, distance, type Point, type Rectangle, type Size } from '../engine/geometry';
   import {
@@ -9,9 +9,12 @@
     withAnchorAdded,
     withDiscPlace,
     withDiscsAligned,
+    kindsToChangeTo,
+    topRopeLineOf,
     withKindChanged,
     withLineCut,
     withLineDeleted,
+    withLinePointAdded,
     withLinesMerged,
     withLinkedBelow,
     withNumber,
@@ -20,28 +23,31 @@
     withPathDeleted,
     withPointDeleted,
     withPointMoved,
+    withPointMovedToLine,
     withPointValidated,
-    withQuickdrawAdded,
-    withQuickdrawMovedToLine,
     withSetAsideKept,
-    withSuspectDismissed,
+    withSuspectsDismissed,
     withTopRopeLine,
     type PathPoint,
   } from '../engine/lines/corrections';
   import { measuresWithDiscs, numberingOrder } from '../engine/lines/discs';
-  import { suspectsOf, type Suspect } from '../engine/lines/suspects';
+  import { otherDismissals, suspectsOf, type Suspect } from '../engine/lines/suspects';
   import { tracedWall } from '../engine/lines/trace';
   import {
     EMPTY_WALL,
     hasLink,
     isUntraced,
+    LINE_POINT_KINDS,
     lineById,
     linesOfPoint,
     pointById,
+    WALL_POINT_KINDS,
     type DismissedSuspect,
     type FramedImage,
     type Line,
+    type LinePointKind,
     type Wall,
+    type WallPointKind,
   } from '../engine/lines/wall';
   import type { WallImage } from '../engine/open/wallImage';
   import { linesBasis } from '../engine/project/project';
@@ -77,8 +83,6 @@
     history: UndoHistory<Wall>;
   } = $props();
 
-  /** The kinds an empty place can get, in the order of its menu: a quickdraw first, the one taken by Enter. */
-  const ADD_ORDER: PointKind[] = ['quickdraw', 'anchor'];
   /** A place worth a look is shown with this many spacings around it: its line and those on each side. */
   const SUSPECT_VIEW_SPACINGS = 6;
 
@@ -95,7 +99,7 @@
     | { name: 'editing' }
     | Linking
     | LinkingDown
-    | { name: 'choosingLine'; purpose: 'quickdraw'; pointId: number }
+    | { name: 'choosingLine'; purpose: 'move'; pointId: number; kind: LinePointKind }
     | { name: 'choosingLine'; purpose: 'merge'; lineId: number };
   /**
    * Points linked one after the other, up to an anchor: the line, the last point linked, and the
@@ -130,6 +134,8 @@
   let shownSuspectKey = $state<string | null>(null);
   /** The places worth a look whose circle was clicked to open the menu: it offers to stop telling them. */
   let menuSuspects = $state.raw<DismissableSuspect[]>([]);
+  /** The place dismissed from the menu while others of its kind are told, by its key: the menu asks whether to stop telling them too. */
+  let dismissingKey = $state<string | null>(null);
   /** The line of what was clicked last, drawn over the others, which fade: its points are grabbed first. */
   let highlightedLineId = $state<number | null>(null);
 
@@ -139,8 +145,8 @@
   const suspects = $derived(spacing === null ? [] : suspectsOf(current, upright, spacing, discs));
   /** The first points are being read, to trace the lines from: a point added before would keep them from being traced. */
   const isWaitingForTracing = $derived(isReading && isUntraced(current));
-  /** Linking down, only quickdraws are added: an anchor would end a line at its bottom. */
-  const addableKinds = $derived<PointKind[]>(mode.name === 'linkingDown' ? ['quickdraw'] : ADD_ORDER);
+  /** Linking down, no anchor is added: it would end a line at its bottom. */
+  const addableKinds = $derived<WallPointKind[]>(mode.name === 'linkingDown' ? LINE_POINT_KINDS : WALL_POINT_KINDS);
   const scene = $derived(sceneOf(current, upright, discs, view, framed, highlightedLineId));
   /** The lines with a disc from the left to the right of their discs, then those without, by their ids. */
   const numbering = $derived.by(() => {
@@ -150,6 +156,15 @@
   /** The menu, while what it is about is there. */
   const shownMenu = $derived(menu !== null && isStillThere(menu) ? menu : null);
   const shownSuspect = $derived(suspects.find(({ key }) => key === shownSuspectKey) ?? null);
+  /**
+   * The question about the other places of the kind of the one dismissed, while it is told and so
+   * are others: after a change undone, they are counted again.
+   */
+  const question = $derived.by(() => {
+    const dismissal = suspects.find(({ key }) => key === dismissingKey)?.dismissal ?? null;
+    const others = dismissal === null ? [] : otherDismissals(suspects, dismissal);
+    return dismissal === null || others.length === 0 ? null : { dismissal, others };
+  });
   const statusText = $derived.by(() => {
     const texts = translation.texts.lines;
     if (isReading) return texts.searching;
@@ -161,7 +176,7 @@
     const texts = translation.texts.lines;
     if (mode.name === 'linking') return texts.linking(numberOfLine(mode.lineId));
     if (mode.name === 'linkingDown') return texts.linkingDown;
-    if (mode.name === 'choosingLine') return mode.purpose === 'quickdraw' ? texts.choosingLineFor.quickdraw : texts.choosingLineFor.merge(numberOfLine(mode.lineId));
+    if (mode.name === 'choosingLine') return mode.purpose === 'move' ? texts.choosingLineFor[mode.kind] : texts.choosingLineFor.merge(numberOfLine(mode.lineId));
     return null;
   });
   /** Choosing: a cross. Over a point or a disc: it can be moved. Over a segment: it has a menu. Elsewhere, the plan moves. */
@@ -259,6 +274,7 @@
   function closeMenu() {
     menu = null;
     numberDraft = null;
+    dismissingKey = null;
   }
 
   /** Starts what a click does next, from the menu, which closes. */
@@ -343,8 +359,18 @@
     if (mode.name === 'choosingLine') return chooseLine(target);
     highlightedLineId = target === null ? null : lineToHighlight(target);
     numberDraft = null;
+    dismissingKey = null;
     menu = target === null && shownMenu !== null ? null : menuFor(target, place);
     menuSuspects = menu === null ? [] : suspects.filter(isDismissable).filter(({ at }) => isInSuspectMark(toScreen(view, at), place));
+  }
+
+  /**
+   * Stops telling a place. When others of its kind are told, the menu first asks whether to stop
+   * telling them too: on a wall with spaced quickdraws, many large gaps are no quickdraw missed.
+   */
+  function dismiss({ key, dismissal }: DismissableSuspect) {
+    if (otherDismissals(suspects, dismissal).length === 0) choose(() => withSuspectsDismissed(current, [dismissal]));
+    else dismissingKey = key;
   }
 
   function isDismissable(suspect: Suspect): suspect is DismissableSuspect {
@@ -370,17 +396,16 @@
   }
 
   /**
-   * Starts linking from a quickdraw: the path it is the top of goes on, or else a new path leaves its
-   * line there. For a point on several lines, the line highlighted comes first.
+   * Starts linking from a quickdraw or a waypoint: the path it is the top of goes on, or else a new
+   * path leaves its line there. For a point on several lines, the line highlighted comes first.
    */
   function startLinking(pointId: number) {
     startMode(linkingFrom(pointId, linesOfPointHighlightedFirst(pointId)) ?? mode);
   }
 
-  /** Starts linking down from an anchor: a top-rope line goes on down, or else the first link starts a line from it. */
+  /** Starts linking down from an anchor: its top-rope line goes on down, or else the first link starts a line from it. */
   function startLinkingDown(anchorId: number) {
-    const topRope = linesOfPoint(current, anchorId).find(({ paths }) => paths.length === 1 && paths[0]!.length === 1);
-    startMode({ name: 'linkingDown', anchorId, lineId: topRope?.id ?? null, previous: null });
+    startMode({ name: 'linkingDown', anchorId, lineId: topRopeLineOf(current, anchorId, framed)?.id ?? null, previous: null });
   }
 
   /** The lines of a point, the one highlighted first. */
@@ -420,7 +445,7 @@
    * Before the first link from the middle of a path, a point further up this path is no link: the
    * linking starts again from there.
    */
-  function link(point: PathPoint, kind: PointKind) {
+  function link(point: PathPoint, kind: WallPointKind) {
     if (mode.name === 'linkingDown') return linkBelow(mode, point, kind);
     if (mode.name !== 'linking') return;
     const linking = mode;
@@ -442,11 +467,11 @@
   }
 
   /**
-   * Links a point under the last one linked down from an anchor. A quickdraw of a line, but a
-   * quickdraw alone, ends the linking: the points linked go on from it up to the anchor, a path of
-   * its line.
+   * Links a point under the last one linked down from an anchor. A quickdraw or a waypoint of a line,
+   * but one alone, ends the linking: the points linked go on from it up to the anchor, a path of its
+   * line.
    */
-  function linkBelow(linking: LinkingDown, point: PathPoint, kind: PointKind) {
+  function linkBelow(linking: LinkingDown, point: PathPoint, kind: WallPointKind) {
     if (kind === 'anchor') return;
     const linkedDown = linkedDownPath(linking);
     if (point.what === 'point' && linkedDown.includes(point.id)) return;
@@ -469,7 +494,7 @@
     return lineById(current, lineId)?.paths[0] ?? [anchorId];
   }
 
-  /** The lines that a point reached linking down joins, the one highlighted first: not its own line, nor a quickdraw alone. */
+  /** The lines that a point reached linking down joins, the one highlighted first: not its own line, nor a point alone. */
   function reachedLines(pointId: number, ownLineId: number | null): Line[] {
     return linesOfPointHighlightedFirst(pointId).filter((line) => line.id !== ownLineId && line.paths.flat().some((id) => id !== pointId));
   }
@@ -494,14 +519,8 @@
     if (mode.name !== 'choosingLine' || lineId === undefined) return;
     const chosen = mode;
     mode = { name: 'editing' };
-    if (chosen.purpose === 'quickdraw') change(withQuickdrawMovedToLine(current, chosen.pointId, lineId, framed));
+    if (chosen.purpose === 'move') change(withPointMovedToLine(current, chosen.pointId, lineId, framed));
     else change(withLinesMerged(current, chosen.lineId, lineId, framed));
-  }
-
-  /** A quickdraw is made an anchor only at the top of a path, or on no line: lower, it would cut its line in two. */
-  function isTopOfPath(id: number): boolean {
-    const lines = linesOfPoint(current, id);
-    return lines.length === 0 || lines.some((line) => line.paths.some((path) => path.at(-1) === id));
   }
 
   /** The line of what was clicked; for a point on several lines, the one highlighted already, if it is one of them. */
@@ -524,13 +543,13 @@
   }
 
   /** A point added at a place: while linking, it is linked to the last point. */
-  function add(kind: PointKind, at: Point) {
+  function add(kind: WallPointKind, at: Point) {
     const centre = fromUpright(at, framed.framing, framed.image);
     if (isLinking(mode)) {
       closeMenu();
       link({ what: 'added', kind, centre }, kind);
     } else {
-      choose(() => (kind === 'quickdraw' ? withQuickdrawAdded(current, centre, framed) : withAnchorAdded(current, centre, framed)));
+      choose(() => (kind === 'anchor' ? withAnchorAdded(current, centre, framed) : withLinePointAdded(current, kind, centre, framed)));
     }
   }
 
@@ -577,25 +596,30 @@
     const keys = translation.texts.lines.keys;
     const key = event.key.toLowerCase();
     const keyedKind = addableKinds.find((kind) => keys[kind] === key);
+    // Between two points of a path, no anchor is added: it would end the line there.
+    const keyedOnSegment = LINE_POINT_KINDS.find((kind) => keys[kind] === key);
     if (event.key === 'Escape') {
       if (shownMenu !== null) closeMenu();
       else if (mode.name !== 'editing') mode = { name: 'editing' };
       else highlightedLineId = null;
     } else if (event.key === 'Backspace' && isLinking(mode)) {
       unlinkLast(mode);
+    } else if (question !== null) {
+      // The question hides the menu: its keys do nothing until it is answered.
+      return;
     } else if (event.key === 'Delete' && shownMenu?.about === 'point') {
       const { id } = shownMenu;
       choose(() => withPointDeleted(current, id, framed));
     } else if (shownMenu?.about === 'empty' && keyedKind !== undefined) {
       add(keyedKind, shownMenu.at);
-    } else if (shownMenu?.about === 'segment' && key === keys.quickdraw) {
-      addOnSegment(shownMenu);
+    } else if (shownMenu?.about === 'segment' && keyedOnSegment !== undefined) {
+      addOnSegment(shownMenu, keyedOnSegment);
     } else return;
     event.preventDefault();
   }
 
-  function addOnSegment({ below, above, at }: { below: number; above: number; at: Point }) {
-    choose(() => withQuickdrawAdded(current, fromUpright(at, framed.framing, framed.image), framed, { below, above }));
+  function addOnSegment({ below, above, at }: { below: number; above: number; at: Point }, kind: LinePointKind) {
+    choose(() => withLinePointAdded(current, kind, fromUpright(at, framed.framing, framed.image), framed, { below, above }));
   }
 
   /** The field of the number takes the keyboard as soon as it is shown. */
@@ -678,7 +702,17 @@
     {#if bannerText !== null}
       <p class="banner">{bannerText}</p>
     {/if}
-    {#if shownMenu !== null}
+    {#if shownMenu !== null && question !== null}
+      {@const { dismissal, others } = question}
+      {@const texts = translation.texts.lines}
+      {@const asked = texts.dismissOthers[dismissal.kind]}
+      <!-- A menu of its own, in place of the one it was asked from: its first answer, the narrower, takes the keyboard. -->
+      <PlanMenu label={texts.menu} about={markedBox(shownMenu)} {canvasSize}>
+        <p class="question">{asked.ask(others.length)}</p>
+        <button onclick={() => choose(() => withSuspectsDismissed(current, [dismissal]))}>{asked.one}</button>
+        <button onclick={() => choose(() => withSuspectsDismissed(current, [dismissal, ...others]))}>{asked.all(others.length)}</button>
+      </PlanMenu>
+    {:else if shownMenu !== null}
       {@const target = shownMenu}
       {@const texts = translation.texts.lines}
       {#key target}
@@ -693,19 +727,19 @@
             {#if point.isDoubtful}
               <button onclick={() => choose(() => withPointValidated(current, point.id))}>{texts.validate}</button>
             {/if}
-            {#if point.kind === 'anchor' || isTopOfPath(point.id)}
-              <button onclick={() => choose(() => withKindChanged(current, point.id, framed))}>{texts.changeKind[point.kind]}</button>
-            {/if}
-            {#if point.kind === 'quickdraw'}
-              {#if isOnLine}
-                <button onclick={() => startLinking(point.id)}>{texts.link}</button>
-              {/if}
-              <button onclick={() => startMode({ name: 'choosingLine', purpose: 'quickdraw', pointId: point.id })}>{texts.moveToLine}</button>
-            {:else}
+            {#if point.kind === 'anchor'}
               <button onclick={() => startLinkingDown(point.id)}>{texts.link}</button>
-              {#if !isOnLine}
-                <button onclick={() => choose(() => withTopRopeLine(current, point.id))}>{texts.topRope}</button>
-              {/if}
+            {:else if isOnLine}
+              <button onclick={() => startLinking(point.id)}>{texts.link}</button>
+            {/if}
+            {#each kindsToChangeTo(current, point.id) as kind (kind)}
+              <button onclick={() => choose(() => withKindChanged(current, point.id, kind, framed))}>{texts.changeTo[kind]}</button>
+            {/each}
+            {#if point.kind !== 'anchor'}
+              {@const kind = point.kind}
+              <button onclick={() => startMode({ name: 'choosingLine', purpose: 'move', pointId: point.id, kind })}>{texts.moveToLine}</button>
+            {:else if !isOnLine}
+              <button onclick={() => choose(() => withTopRopeLine(current, point.id))}>{texts.topRope}</button>
             {/if}
             <button onclick={() => choose(() => withPointDeleted(current, point.id, framed))}>{texts.remove}</button>
           {:else if target.about === 'setAside'}
@@ -744,7 +778,9 @@
               <button title={texts.removeLineTitle} onclick={() => choose(() => withLineDeleted(current, line.id))}>{texts.removeLine}</button>
             {/if}
           {:else}
-            <button onclick={() => addOnSegment(target)}>{texts.addQuickdrawHere} ({texts.keys.quickdraw.toUpperCase()})</button>
+            {#each LINE_POINT_KINDS as kind (kind)}
+              <button onclick={() => addOnSegment(target, kind)}>{texts.addHere[kind]} ({texts.keys[kind].toUpperCase()})</button>
+            {/each}
             {#if target.pathIndex === 0}
               <button onclick={() => choose(() => withLineCut(current, target.lineId, target))}>{texts.cutHere}</button>
             {:else}
@@ -757,8 +793,7 @@
             {/if}
           {/if}
           {#each menuSuspects as suspect (suspect)}
-            {@const { dismissal } = suspect}
-            <button onclick={() => choose(() => withSuspectDismissed(current, dismissal))}>{texts.dismissSuspect(suspectText(suspect))}</button>
+            <button onclick={() => dismiss(suspect)}>{texts.dismissSuspect(suspectText(suspect))}</button>
           {/each}
           <button onclick={closeMenu}>{texts.close}</button>
         </PlanMenu>
@@ -768,6 +803,11 @@
 </WallView>
 
 <style>
+  .question {
+    max-width: 22rem;
+    margin: 0.3rem 0.8rem;
+  }
+
   .banner {
     position: absolute;
     top: 0.5rem;

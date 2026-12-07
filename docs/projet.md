@@ -15,7 +15,7 @@ d'annulation :
 | 1. Ouverture du fichier | 04/12/2026 ; les projets `.quickdrawn` le 06/12/2026 | le HEIC et le TIFF (un message demande de convertir l'image) ; l'ouverture d'un `plan.json` du site |
 | 2. Recadrage | 04/12/2026 | — |
 | 3. Réglage de la détection | 04/12/2026 | reprendre les réglages d'un autre projet ; plus tard, lire des lignes déjà dessinées sur un plan |
-| 4. Lignes | 05/12/2026 | des essais sur d'autres murs |
+| 4. Lignes | 05/12/2026 ; les jalons le 07/12/2026 | des essais sur d'autres murs |
 | 5. Profils | 06/12/2026 | des essais sur des photos, où un pan n'est pas d'une teinte unie |
 | 6. Voies | 06/12/2026, avec le modèle de fichier | des essais sur d'autres murs |
 | 7. Enregistrement et export | 06/12/2026 | — |
@@ -40,7 +40,7 @@ QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dé
 | `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes et leurs corrections), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux lignes, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : `besoins.md`, ce que doit faire QuickDrawn, et pourquoi ; ce fichier ; `format-voies.md` et `format-plan.md`, les fichiers que QuickDrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur QuickDrawn |
 | `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
-| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22 |
+| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), et le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune) |
 | `output/` | ce que QuickDrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json`, la référence pour mesurer la détection. Chaque image est décrite dans `_exemples/LISEZMOI.md` |
 | `_dist/` | QuickDrawn construit, par `npm run build` |
@@ -137,14 +137,30 @@ l'image ni de la salle.
 - **Les points douteux** sont gardés quand ils sont alignés avec d'autres (une colonne d'au moins
   trois dégaines). Ils sont mis de côté, en gris pointillé, quand ils sont trouvés deux fois (à
   moins d'un demi-écart d'un point sûr du même genre) ou qu'aucune ligne ne les prend.
-- **Les disques** se posent 1,2 écart sous la dégaine la plus basse, et s'écartent s'ils se
-  touchent ; celui d'une moulinette, sous son relais, à la hauteur des disques voisins. Seules les
-  lignes qui finissent sur un relais en ont un ; elles sont numérotées de gauche à droite d'après
-  leur disque, puis celles sans relais, dont le numéro ne se voit pas. À l'écran, un disque a un
-  rayon de 11 pixels à tous les zooms.
+- **Les disques** se posent 1,2 écart sous le point le plus bas de la ligne, dégaine ou jalon. Sous
+  un jalon, ils remontent d'une demi-hauteur de dégaine, puisque le cadre d'une dégaine descend
+  d'autant sous son centre : l'écart vu reste le même, et un jalon à peine plus bas qu'une dégaine
+  laisse le disque sous elle. Ils s'écartent s'ils se touchent ; celui d'une moulinette,
+  sous le bas de son chemin (son relais, ou son jalon le plus bas), à la hauteur des disques
+  voisins, ou plus bas quand son jalon le plus bas descend plus bas. Seules les lignes qui finissent
+  sur un relais en ont un ; elles sont numérotées de gauche à droite d'après leur disque, puis
+  celles sans relais, dont le numéro ne se voit pas. À l'écran, un disque a un rayon de 11 pixels à
+  tous les zooms.
 - **Les endroits suspects** : une ligne sans relais, un écart de plus de 1,75 écart entre deux
-  points (sans doute une dégaine manquée), une ligne de deux dégaines ou moins, un point douteux,
-  deux lignes du même numéro.
+  dégaines ou relais qui se suivent, les jalons mis à part (sans doute une dégaine manquée), une
+  ligne de deux dégaines ou moins, un point douteux, deux lignes du même numéro.
+  « Ne plus signaler » écarte un grand écart ou une ligne très courte ; s'il en reste d'autres du
+  même genre, le menu demande s'il faut les écarter aussi. Seuls ceux signalés à ce moment le sont :
+  un autre, apparu ensuite, est de nouveau signalé. Un grand écart sur un tronçon que deux lignes
+  partagent ne compte qu'une fois, et son cercle se place au milieu du trait dessiné, qui passe par
+  les jalons.
+- **Les jalons** se placent à la main : la détection ne les cherche pas, et « Retracer toutes les
+  lignes » les perd. Ils n'entrent pas dans l'écart habituel. Une ligne faite d'un relais et de
+  jalons, sans dégaine, est une moulinette. Laissés sans ligne (un chemin supprimé, par exemple),
+  ils sont supprimés : ils ne servent qu'à faire passer un trait. Une dégaine trouvée par la
+  détection et changée en jalon quitte la détection, qui ne remet plus de dégaine à cet endroit. Une
+  moulinette est en tirets sur tout son chemin, jalons compris. À l'écran, un jalon est un rond
+  plein d'un rayon de 4 pixels à tous les zooms.
 - **Un point que la détection trouve en plus**, en revenant de la détection, rejoint la ligne la
   plus proche, là où il allonge le moins le trait (la hauteur seule tromperait sur une ligne courbe
   ou sur un détour) ; loin de toutes les lignes, il en commence une nouvelle. Un point retrouvé un

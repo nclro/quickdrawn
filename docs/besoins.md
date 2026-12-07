@@ -34,6 +34,7 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 | voie | route | un itinéraire d'escalade sur une ligne (cotation, couleur, ouvreur…) |
 | dégaine | quickdraw | un point d'assurage le long de la ligne |
 | relais | anchor | le point en haut, où finit la voie |
+| jalon | waypoint | un point par où passe le trait des voies, là où il n'y a pas de dégaine |
 | disque | disc | le repère numéroté placé sous la ligne |
 | branche | branch | le chemin d'une ligne vers un deuxième relais |
 | chemin | path | la suite de points que suit une voie, du disque à son relais |
@@ -41,7 +42,7 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 | couleur | color | la couleur des prises d'une voie |
 | ouvreur | setter | celui qui a ouvert la voie |
 | consigne | instruction | une règle à suivre sur une voie ou une ligne (« Sans colo ») |
-| moulinette | top-rope line | une ligne sans dégaine : un relais et un disque |
+| moulinette | top-rope line | une ligne sans dégaine : un relais, un disque, et parfois des jalons |
 | profil | profile | l'inclinaison du mur sur une portion de ligne |
 | dalle, vertical, dévers, dévers+ | slab, vertical, overhang, steep overhang | les profils |
 | recadrage | crop | la partie de l'image qu'on garde |
@@ -53,8 +54,12 @@ Le code est en anglais. Les mots retenus pour chaque notion :
   dégaine et finit sur un **relais**. Elle porte une ou plusieurs **voies**.
 - Le **disque** n'est pas cherché dans l'image : il est posé automatiquement sous la dégaine la plus
   basse, comme sur le site, et se déplace à la main.
-- Une **moulinette** est une ligne sans dégaine : un relais et un disque. Ses voies sont dessinées
-  en tirets, en ligne droite.
+- Une **moulinette** est une ligne sans dégaine : un relais et un disque, et parfois des jalons.
+  Ses voies sont dessinées en tirets, en ligne droite ou par ses jalons.
+- Un **jalon** est un point par où passe le trait des voies, là où il n'y a pas de dégaine : pour
+  suivre une ligne qui tourne entre deux dégaines, ou tracer une moulinette qui ne monte pas droit.
+  Il se place à la main sur la ligne, comme une dégaine. Le site ne le dessine pas : il y fait
+  passer le trait.
 - Une ligne peut avoir plusieurs **chemins**, chacun une suite de points du disque à un relais. Le
   premier, le chemin principal, finit au relais de la ligne. Les autres sont :
   - une **branche** : des voies de la ligne finissent sur un relais voisin, par quelques dégaines à
@@ -68,8 +73,8 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 - Le **profil** (dalle, vertical, dévers…) appartient au mur, pas à la voie : chaque ligne est
   découpée en **tronçons**, d'un point au suivant, et chaque tronçon a son profil. Une voie en
   hérite le long de son chemin, branche ou détour compris, et peut changer de profil en montant
-  (dévers – vertical – dévers+). Dans la salle du club, les voies d'une ligne ont toujours le même
-  profil.
+  (dévers – vertical – dévers+). Un jalon coupe la ligne en tronçons comme une dégaine : le profil
+  peut y changer. Dans la salle du club, les voies d'une ligne ont toujours le même profil.
 - **Les profils sont propres à chaque mur** : une salle en a un seul, une autre cinq. Chacun a un
   libellé, dans la langue de la salle, et un angle (sur le site : dalle −18°, vertical 0°,
   dévers 16°, dévers+ 42°). L'angle sert au petit dessin du profil et à ranger les profils du moins
@@ -80,8 +85,8 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 
 | Niveau | Contenu | Change… |
 |---|---|---|
-| 1. points fixes | les disques, les dégaines, les relais, chacun enregistré une seule fois | presque jamais |
-| 2. lignes | numéro, disque, et un ou plusieurs chemins : les dégaines du bas vers le haut, puis le relais | rarement |
+| 1. points fixes | les disques, les dégaines, les jalons, les relais, chacun enregistré une seule fois | presque jamais |
+| 2. lignes | numéro, disque, et un ou plusieurs chemins : les dégaines et les jalons du bas vers le haut, puis le relais | rarement |
 | 3. voies | chargées depuis la liste des voies, puis rattachées à leur ligne et à leur relais | tous les quelques mois |
 
 Par exemple (les dégaines de la ligne 24 sont D1 à D8, du bas vers le haut, celles de sa branche E1
@@ -250,14 +255,15 @@ main pour le site :
 
 **Les corrections**, d'un clic sur ce qu'on veut changer :
 
-- sur le vide : ajouter une dégaine (en premier : D ou Entrée) ou un relais (R) ;
-- sur une dégaine ou un relais : le glisser pour le déplacer (sa ligne suit), le changer de genre,
-  le rattacher à une autre ligne, le supprimer (sa ligne relie ses voisins), relier à partir de lui
-  (plus bas). Une dégaine ne devient un relais qu'en haut d'une ligne qui ne monte à aucun relais :
-  plus bas, elle couperait sa ligne. Un relais sans ligne peut devenir une moulinette ;
+- sur le vide : ajouter une dégaine (en premier : D ou Entrée), un jalon (J) ou un relais (R) ;
+- sur une dégaine, un relais ou un jalon : le glisser pour le déplacer (sa ligne suit), le changer
+  de genre, le rattacher à une autre ligne, le supprimer (sa ligne relie ses voisins), relier à
+  partir de lui (plus bas). Une dégaine ou un jalon ne devient un relais qu'en haut d'une ligne qui
+  ne monte à aucun relais : plus bas, il couperait sa ligne. Seul un point d'une ligne devient un
+  jalon : un jalon sans ligne est supprimé. Un relais sans ligne peut devenir une moulinette ;
 - sur un point mis de côté par le tracé (en gris pointillé) : le garder ;
 - sur un trait : ajouter une dégaine (une dégaine manquée est souvent sur le trait, qui passe tout
-  droit), couper la ligne, supprimer un chemin en plus ;
+  droit) ou un jalon (pour faire tourner le trait), couper la ligne, supprimer un chemin en plus ;
 - sur un disque : changer le numéro, fusionner avec une autre ligne (pour recoller une colonne
   coupée en deux), supprimer la ligne, remettre le disque à sa place. Un disque glissé propose
   d'aligner les autres sur lui.
@@ -270,6 +276,8 @@ point suivant, dans l'ordre, et chacun est relié au précédent. Là où la dé
 un clic dans le vide ajoute le point et le relie : créer et relier se mélangent dans un même geste.
 Depuis le haut d'une ligne sans relais, la ligne continue ; depuis le milieu d'une ligne, un
 nouveau chemin part : une branche ou un détour ; depuis un relais, on descend de dégaine en dégaine.
+Une moulinette qui ne monte pas droit se trace ainsi : depuis son relais, on ajoute des jalons en
+descendant.
 Une ligne que le chemin reprend entière cesse d'être une ligne (une branche prise pour une ligne).
 Retour arrière défait le dernier lien, Échap arrête. On ne devine jamais la ligne d'un point d'après
 un clic fait avant le geste : un clic pour regarder une dégaine, puis un ajout ailleurs, les
@@ -281,7 +289,14 @@ Ce qui a été décidé :
   une correction, sauf si on demande « Retracer toutes les lignes ».
 - **Une dégaine ajoutée hors d'un trait reste seule**, même à côté d'une ligne : là où les lignes se
   serrent, la plus proche serait une devinette, souvent fausse. On la relie ensuite. Un point que
-  la détection trouve en plus, en revanche, rejoint la ligne la plus proche.
+  la détection trouve en plus, en revanche, rejoint la ligne la plus proche. Il en va de même pour
+  un jalon.
+- **Un jalon ne compte pas comme une dégaine** : il n'entre pas dans l'écart habituel entre deux
+  dégaines, qui donne l'échelle du mur ; un grand écart entre deux dégaines est signalé même si un
+  jalon les sépare, car il ne remplace pas une dégaine manquée ; une ligne faite d'un relais et de
+  jalons reste une moulinette. La détection ne cherche pas les jalons : on les place à la main, et
+  « Retracer toutes les lignes » les perd, comme toute correction. Un jalon laissé sans ligne (son
+  chemin supprimé) est supprimé : il ne sert qu'à faire passer un trait.
 - **Pas de disque ajouté à la main** : chaque ligne a exactement un disque, posé automatiquement, qui
   n'apparaît que lorsqu'elle monte à un relais (un relais proposé compte). Un disque ajouté à part
   pourrait laisser un disque sans ligne, ou une ligne avec deux disques.
@@ -292,17 +307,22 @@ Ce qui a été décidé :
   corriger ») : une ligne sans relais, un grand écart entre deux points (sans doute une dégaine
   manquée), une ligne très courte, un point douteux, deux lignes du même numéro. L'outil du site
   ne dit rien quand une dégaine manque : la ligne passe tout droit. Un grand écart ou une ligne
-  courte jugés justes ne sont plus signalés ; une ligne sans relais et deux lignes du même numéro
-  sont des erreurs, qui bloquent l'export.
+  courte jugés justes ne sont plus signalés ; s'il en reste d'autres du même genre, l'outil propose
+  de les écarter aussi, d'un coup (un mur aux dégaines espacées a beaucoup de grands écarts justes).
+  Une ligne sans relais et deux lignes du même numéro sont des erreurs, qui bloquent l'export.
 - **En revenant de la détection**, les lignes s'adaptent aux points trouvés en plus ou retirés, sans
   défaire les corrections.
-- **Le dessin** : trois couleurs de ligne en alternance, de gauche à droite (bleu nuit, violet,
-  émeraude), assez foncées pour ressortir sur les pans clairs ; l'orange reste aux points douteux et
-  aux endroits suspects, le gris aux points sans ligne. Une dégaine est un cadre fin, un relais un
-  losange, qu'on reconnaît même quand tout le mur est affiché ; pas de rond pour les relais, ce sont
-  les disques. Les tracés qui passent entre les deux mêmes points se dessinent côte à côte, jamais
-  l'un sur l'autre. Un disque garde la même taille à l'écran à tous les zooms, pour que son numéro
-  se lise toujours.
+- **Le dessin** : six couleurs de ligne en alternance, de gauche à droite (bleu, framboise,
+  sarcelle, violet, vert, magenta), d'une même palette : même clarté, aussi vives que chaque teinte
+  le permet. Elles sont assez foncées pour ressortir sur les pans clairs d'un plan et porter le
+  numéro blanc des disques, et deux voisines n'ont jamais des teintes proches. Sur une photo, où les
+  prises sont de toutes les couleurs, un liseré blanc sous les traits et autour des disques les
+  détache. L'orange reste aux points douteux et aux endroits suspects, le gris aux points sans
+  ligne. Une dégaine est un cadre fin, un relais un losange, qu'on reconnaît même quand tout le mur
+  est affiché ; pas de rond pour les relais, ce sont les disques. Un jalon est un petit rond plein,
+  de la même taille à l'écran à tous les zooms : rien sur le mur ne lui donne de taille. Les tracés
+  qui passent entre les deux mêmes points se dessinent côte à côte, jamais l'un sur l'autre. Un
+  disque garde la même taille à l'écran à tous les zooms, pour que son numéro se lise toujours.
 - **Limites connues**, relevées sur le mur inventé de l'exemple publié (`input/`) : le tracé fait
   partir la branche de la ligne 6 une dégaine trop bas, donne le relais commun aux lignes 19 et 20
   à la seule ligne 20 et propose pour la 19 un relais là où il n'y en a pas ; la détection manque
@@ -321,6 +341,8 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
   tronçon, à partir de là, en suivant la souris le long de la ligne, vers le haut ou vers le bas,
   jusqu'au clic ; un pan, hors des lignes, tous ses tronçons, même ceux déjà réglés, car un pan plat
   n'a qu'un angle.
+- **Les profils sont facultatifs** : sans aucun profil, tout fonctionne. Les voies s'affichent, et
+  l'export se fait ; le plan y dit seulement qu'aucun tronçon n'a de profil.
 - **Au départ, aucun tronçon n'a de profil** : il est en pointillés gris, qui montrent où cliquer.
   Pas de profil proposé d'office, qui partirait à l'export sans que personne l'ait regardé, ni de
   profil étendu tout seul au reste du pan. « Il reste … tronçons sans profil » montre une à une les
@@ -389,11 +411,11 @@ moment) et l'étape affichée.
 **L'export pour le site** produit une seule archive `.zip`, au nom de l'image, décrite dans
 `format-plan.md` :
 
-- `plan.json`, le plan : chaque disque, dégaine et relais une fois, numéroté ; chaque ligne, avec
-  ses chemins, la suite des numéros de leurs points ; les profils de chaque tronçon. Deux chemins
-  qui passent par le même tronçon ont les deux mêmes numéros : le site trouve les tronçons communs
-  sans calcul. Le nom d'un relais est écrit une fois, sur son point. Pas de tailles : le site les
-  déduit de l'écart entre les disques ;
+- `plan.json`, le plan : chaque disque, dégaine, jalon et relais une fois, numéroté ; chaque ligne,
+  avec ses chemins, la suite des numéros de leurs points ; le profil de chaque tronçon, s'il en a
+  un. Deux chemins qui passent par le même tronçon ont les deux mêmes numéros : le site trouve les
+  tronçons communs sans calcul. Le nom d'un relais est écrit une fois, sur son point. Pas de
+  tailles : le site les déduit de l'écart entre les disques ;
 - `plan.webp`, l'image du mur recadrée et redressée, en pleine largeur, pour rester nette quand on
   l'agrandit sur téléphone ;
 - `routes.json`, **la liste des voies chargée, telle quelle** : QuickDrawn ne transforme pas les

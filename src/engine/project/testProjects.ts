@@ -1,5 +1,6 @@
+import { withLinePointAdded } from '../lines/corrections';
 import { tracedWall } from '../lines/trace';
-import { column, FRAMED, IMAGE } from '../lines/testWalls';
+import { column, FRAMED, idAt, IMAGE } from '../lines/testWalls';
 import type { Wall } from '../lines/wall';
 import { loadedRouteFile } from '../routes/wallRoutes';
 import type { Project } from './project';
@@ -16,9 +17,11 @@ const SAMPLE_ROUTES_TEXT = `{
   "routes": [{"line": 1, "color": "rouge"}, {"line": 2, "anchor": "2", "color": "#40e0d0"}]
 }`;
 
-/** A wall traced, with something in each of its parts: a disc placed by hand, points removed or set aside, places found right. */
+/** A wall traced, with something in each of its parts: a waypoint, a disc placed by hand, points removed or set aside, places found right. */
 function sampleWall(): Wall {
-  const traced = tracedWall([...column(100), ...column(200)], FRAMED);
+  const column200 = tracedWall([...column(100), ...column(200)], FRAMED);
+  const onSegment = { below: idAt(column200, 200, 440), above: idAt(column200, 200, 380) };
+  const traced = withLinePointAdded(column200, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
   const [firstLine, secondLine] = traced.lines;
   const [bottom, above] = firstLine!.paths[0]!;
   return {

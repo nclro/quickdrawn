@@ -33,6 +33,13 @@ describe('written project', () => {
     expect(await readingFailureOf({ ...written(), detection })).toEqual({ reason: 'damagedProject', place: 'detection.sensitivity' });
   });
 
+  it('reads a waypoint of the wall, but refuses one in the detection, which finds none', async () => {
+    expect(readWrittenProject(written()).work.wall!.points.filter(({ kind }) => kind === 'waypoint')).toHaveLength(1);
+    const value = written();
+    Object.assign(value.detection.examples[0]!, { kind: 'waypoint' });
+    expect(await readingFailureOf(value)).toEqual({ reason: 'damagedProject', place: 'detection.examples[0].kind' });
+  });
+
   it('refuses a path through a point the wall does not have', async () => {
     const value = written();
     value.wall!.lines[0]!.paths[0]!.push(value.wall!.nextId + 1);

@@ -104,3 +104,18 @@ export function nearestOnSegment(point: Point, start: Point, end: Point): Point 
   const share = lengthSquared === 0 ? 0 : clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1);
   return { x: start.x + share * dx, y: start.y + share * dy };
 }
+
+/** The place halfway along a broken line, through places. */
+export function middleAlong(places: Point[]): Point {
+  const lengths = places.slice(1).map((place, index) => distance(places[index]!, place));
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [index, length] of lengths.entries()) {
+    if (left <= length) {
+      const [from, to] = [places[index]!, places[index + 1]!];
+      const share = length === 0 ? 0 : left / length;
+      return { x: from.x + share * (to.x - from.x), y: from.y + share * (to.y - from.y) };
+    }
+    left -= length;
+  }
+  return places.at(-1)!;
+}

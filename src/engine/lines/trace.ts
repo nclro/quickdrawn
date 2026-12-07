@@ -1,4 +1,4 @@
-import { boxOf, POINT_KINDS, type ShownPoint } from '../detection/detection';
+import { POINT_KINDS, type ShownPoint } from '../detection/detection';
 import { fromUpright } from '../framing/framing';
 import { best, distance, type Point } from '../geometry';
 import { attachAnchors, columnPath, columnsOf, columnsOfQuickdraws, linkColumns, linkCost, rowHeight, UP, type Column, type Placed } from './columns';
@@ -87,7 +87,7 @@ export function tracedWall(found: ShownPoint[], framed: FramedImage, firstId = E
   ];
   const lines = linesOfColumns(columns, spacing, () => nextId++);
   numberFromLeft(lines, uprightPoints(points, framed), spacing, framed);
-  const setAside = foundPoints.filter(({ id }) => leftOut.has(id)).map(boxOf);
+  const setAside = foundPoints.filter(({ id }) => leftOut.has(id)).map(({ found }) => found);
   return { points, lines, removedFound: [], setAside, dismissedSuspects: [], nextId };
 }
 

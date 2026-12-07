@@ -1,7 +1,7 @@
 import { toUpright } from '../framing/framing';
 import { distance, type Point } from '../geometry';
 import { rowHeight } from './columns';
-import { isTopRope, mainPath, measuresOf, type FramedImage, type Line, type Measures, type UprightPoint, type Wall } from './wall';
+import { endsAtAnchor, isTopRope, mainPath, measuresOf, quickdrawHeight, type FramedImage, type Line, type Measures, type UprightPoint, type Wall } from './wall';
 
 /** How far below the lowest point of its line a disc is placed, in spacings. */
 const DISC_DROP_SPACINGS = 1.2;
@@ -20,8 +20,7 @@ const SPREAD_ROUNDS = 20;
  * Before, it is a column still to be corrected, and its disc would stand for a line that is not one.
  */
 export function hasDisc(line: Line, points: Map<number, UprightPoint>): boolean {
-  const top = mainPath(line).at(-1);
-  return top !== undefined && points.get(top)?.kind === 'anchor';
+  return endsAtAnchor(mainPath(line), points);
 }
 
 /** The measures of a wall, with the place of the disc of each line: what its lines are drawn from. A wall with no point has no disc. */
@@ -32,29 +31,38 @@ export function measuresWithDiscs(wall: Wall, framed: FramedImage): Measures & {
 
 /**
  * Where the disc of each line that has one is, in the upright image, by the id of the line: where
- * it was put by hand, or under the lowest point of its line. The disc of a top-rope line, which has
- * no quickdraw to be placed under, is under its anchor, at the height of the discs of the lines
- * around it. Discs placed automatically that touch are pushed apart, across; those put by hand stay
- * where they are, and push nothing.
+ * it was put by hand, or under the lowest point of its line under its anchor, a quickdraw or a
+ * waypoint. A quickdraw is drawn as a frame that reaches half its height below its centre, a
+ * waypoint as a dot: under a waypoint, the disc is half a quickdraw higher, to show the same gap as
+ * under a quickdraw; the lowest point is the one the disc goes lowest under. The disc of a top-rope
+ * line, which has no quickdraw to be placed under, is under its lowest waypoint, or its anchor
+ * alone, at the height of the discs of the lines around it, or lower when its lowest waypoint is.
+ * Discs placed automatically that touch are pushed apart, across; those put by hand stay where they
+ * are, and push nothing.
  */
 export function discPlaces(lines: Line[], points: Map<number, UprightPoint>, spacing: number, framed: FramedImage): Map<number, Point> {
   const withDisc = lines.filter((line) => hasDisc(line, points));
   const byHand = new Map(withDisc.flatMap(({ id, discPlace }) => (discPlace === null ? [] : [[id, toUpright(discPlace, framed.framing, framed.image)] as const])));
-  const places = new Map<number, Point>();
-  const topRopeLines: { line: Line; anchor: Point }[] = [];
-  for (const line of withDisc.filter(({ id }) => !byHand.has(id))) {
+  const halfQuickdraw = (quickdrawHeight(points.values()) ?? 0) / 2;
+  const under = ({ kind, at }: UprightPoint): Point => ({
+    x: at.x,
+    y: at.y + DISC_DROP_SPACINGS * spacing - (kind === 'waypoint' ? halfQuickdraw : 0),
+  });
+  const lowestUnder = (line: Line): Point => {
     const pathPoints = mainPath(line).flatMap((id) => points.get(id) ?? []);
-    if (isTopRope(line, points)) {
-      topRopeLines.push({ line, anchor: pathPoints[0]!.at });
-      continue;
-    }
-    const quickdraws = pathPoints.filter(({ kind }) => kind === 'quickdraw');
-    const lowest = quickdraws.reduce((lowest, point) => (point.at.y > lowest.at.y ? point : lowest));
-    places.set(line.id, { x: lowest.at.x, y: lowest.at.y + DISC_DROP_SPACINGS * spacing });
+    const underAnchor = pathPoints.filter(({ kind }) => kind !== 'anchor');
+    return (underAnchor.length > 0 ? underAnchor : pathPoints).map(under).reduce((lowest, place) => (place.y > lowest.y ? place : lowest));
+  };
+  const places = new Map<number, Point>();
+  const topRopes: { id: number; place: Point }[] = [];
+  for (const line of withDisc.filter(({ id }) => !byHand.has(id))) {
+    if (isTopRope(line, points)) topRopes.push({ id: line.id, place: lowestUnder(line) });
+    else places.set(line.id, lowestUnder(line));
   }
   const discRow = [...places.values(), ...byHand.values()];
-  for (const { line, anchor } of topRopeLines) {
-    places.set(line.id, { x: anchor.x, y: rowHeight(discRow, anchor.x) ?? anchor.y + DISC_DROP_SPACINGS * spacing });
+  for (const { id, place } of topRopes) {
+    // At the height of the row, unless its lowest waypoint goes lower: the disc stays under it.
+    places.set(id, { x: place.x, y: Math.max(rowHeight(discRow, place.x) ?? -Infinity, place.y) });
   }
   spreadApart(places, spacing);
   return new Map(withDisc.flatMap(({ id }) => {

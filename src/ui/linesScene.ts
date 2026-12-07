@@ -1,10 +1,22 @@
-import type { PointBox, PointKind } from '../engine/detection/detection';
+import type { PointBox } from '../engine/detection/detection';
 import { toUprightBox } from '../engine/framing/framing';
 import { centredBox, distance, distanceToSegment, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
 import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
 import { linesFromLeft } from '../engine/lines/discs';
-import { isProposed, isTopRope, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall } from '../engine/lines/wall';
-import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, drawNumberedDisc, strokeBox, strokeLine, strokeMarkedBox, TOP_ROPE_DASH } from './canvasDrawing';
+import { isProposed, isTopRope, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall, type WallPoint, type WallPointKind } from '../engine/lines/wall';
+import {
+  anchorDiamondSquare,
+  DISC_RADIUS,
+  DOUBTFUL_COLOUR,
+  drawAnchorDiamond,
+  drawAnchorName,
+  drawNumberedDisc,
+  strokeBox,
+  strokeCircle,
+  strokeLine,
+  strokeMarkedBox,
+  TOP_ROPE_DASH,
+} from './canvasDrawing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -13,17 +25,26 @@ import { rectangleToScreen, toScreen, type View } from './viewTransform';
  */
 
 /**
- * Neighbour lines take the next colour: three are enough to tell a line from those on each side.
- * Night blue, violet and emerald: deep enough to stand out on light panels and to carry the white
- * number of a disc, and far from the orange of what is doubtful and from the grey of lone points.
+ * Neighbour lines take the next colour, from the left. Six hues of one palette, of the same
+ * lightness and as vivid as each hue allows, up to a limit (OKLCH: lightness 0.54, chroma up to
+ * 0.145): blue, raspberry, teal, violet, green and magenta. They are deep enough to stand out on
+ * the light panels of a plan and to carry the white number of a disc, and far from the orange of
+ * what is doubtful and from the grey of lone points. In this order, two neighbours never have
+ * close hues, nor the last and the first. On a photo, where the holds come in every colour and the
+ * shadows are dark, a white edge along the traces and a white ring around the discs set them apart.
  */
-const LINE_COLOURS = ['#3b5ba5', '#9c27b0', '#00897b'];
+const LINE_COLOURS = ['#1371bf', '#b34353', '#09816b', '#7659b9', '#398227', '#a04990'];
 /** A point on no line. */
 export const LONE_COLOUR = '#9e9e9e';
 /** A point or a segment answers a click this close to it, in screen pixels. */
 const HIT_DISTANCE = 5;
 /** A trace that goes along another is drawn beside it, this far, in screen pixels: a gap of 4 pixels between two paths. */
 const BESIDE_OFFSET = 7;
+/**
+ * A waypoint is a dot of this radius, in screen pixels, at every zoom: nothing on the wall gives it
+ * a size. It is larger than the dot at the centre of the other points.
+ */
+const WAYPOINT_RADIUS = 4;
 
 /**
  * How a part of the scene stands out: when a line is highlighted, its parts are drawn over the
@@ -33,8 +54,8 @@ export type Emphasis = 'normal' | 'highlighted' | 'faded';
 
 export interface ScenePoint {
   id: number;
-  kind: PointKind;
-  /** Where it is drawn and clicked: the box of a quickdraw, the square of the diamond of an anchor. */
+  kind: WallPointKind;
+  /** Where it is drawn and clicked: the box of a quickdraw, the square of the diamond of an anchor, the square of the dot of a waypoint. */
   box: Rectangle;
   colour: string;
   isDoubtful: boolean;
@@ -56,6 +77,8 @@ export interface SceneSegment {
   colour: string;
   /** On a path other than the main path of its line: a branch or a detour, drawn dashed. */
   isOtherPath: boolean;
+  /** On a top-rope line, through its waypoints: drawn dashed as the string of its disc, as the routes are. */
+  isTopRope: boolean;
   emphasis: Emphasis;
 }
 
@@ -111,19 +134,17 @@ export function sceneOf(
   }
   const highlightedPoints = new Set(highlighted?.paths.flat() ?? []);
   const names = branchAnchorNames(wall.lines, anchorNames(wall));
-  const points = wall.points.map((point) => {
-    const box = rectangleToScreen(view, toUprightBox(point, framed.framing, framed.image));
-    return {
-      id: point.id,
-      kind: point.kind,
-      box: point.kind === 'anchor' ? anchorDiamondSquare(box) : box,
-      colour: colourOfPoint.get(point.id) ?? LONE_COLOUR,
-      isDoubtful: point.isDoubtful,
-      isProposed: isProposed(point),
-      name: names.get(point.id) ?? null,
-      emphasis: emphasisOf(highlightedPoints.has(point.id)),
-    };
-  });
+  const points = wall.points.map((point) => ({
+    id: point.id,
+    kind: point.kind,
+    box: pointBox(point, view, framed),
+    colour: colourOfPoint.get(point.id) ?? LONE_COLOUR,
+    isDoubtful: point.isDoubtful,
+    isProposed: isProposed(point),
+    name: names.get(point.id) ?? null,
+    emphasis: emphasisOf(highlightedPoints.has(point.id)),
+  }));
+  const topRopes = new Set(wall.lines.filter((line) => isTopRope(line, upright)).map(({ id }) => id));
   const byNumber = [...wall.lines].sort((first, second) => first.number - second.number);
   const segments = byNumber.flatMap((line) =>
     line.paths.flatMap((path, pathIndex) => {
@@ -132,7 +153,8 @@ export function sceneOf(
       return path.slice(firstOwn).map((above, index) => {
         const below = path[firstOwn + index - 1]!;
         const emphasis = emphasisOf(line === highlighted);
-        return { lineId: line.id, pathIndex, below, above, start: screenOf(below), end: screenOf(above), colour: colours.get(line.id)!, isOtherPath: pathIndex > 0, emphasis };
+        const colour = colours.get(line.id)!;
+        return { lineId: line.id, pathIndex, below, above, start: screenOf(below), end: screenOf(above), colour, isOtherPath: pathIndex > 0, isTopRope: topRopes.has(line.id), emphasis };
       });
     }),
   );
@@ -143,7 +165,7 @@ export function sceneOf(
     const colour = colours.get(line.id)!;
     const emphasis = emphasisOf(line === highlighted);
     const bottom = screenOf(main[0]!);
-    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: isTopRope(line, upright), emphasis }];
+    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: topRopes.has(line.id), emphasis }];
   });
   const setAside = wall.setAside.map((box) => ({
     box,
@@ -151,6 +173,19 @@ export function sceneOf(
     emphasis: emphasisOf(false),
   }));
   return { lineColours: colours, points: byEmphasis(points), segments: byEmphasis(sideBySide(segments)), discs: byEmphasis(sceneDiscs), setAside };
+}
+
+/** Where a point is drawn and clicked, in pixels of the canvas. */
+function pointBox(point: WallPoint, view: View, framed: FramedImage): Rectangle {
+  const box = rectangleToScreen(view, toUprightBox(point, framed.framing, framed.image));
+  switch (point.kind) {
+    case 'quickdraw':
+      return box;
+    case 'anchor':
+      return anchorDiamondSquare(box);
+    case 'waypoint':
+      return rectangleAround({ centre: centredBox(box).centre, size: { width: 2 * WAYPOINT_RADIUS, height: 2 * WAYPOINT_RADIUS } });
+  }
 }
 
 function byEmphasis<Part extends { emphasis: Emphasis }>(parts: Part[]): Part[] {
@@ -247,6 +282,11 @@ export interface SceneMarks {
 
 const PATH_WIDTH = 3;
 const PATH_OPACITY = 0.85;
+/** The white edge of the traces and of the strings of the discs, this wide on each side of them; the ring of the discs. */
+const EDGE_WIDTH = 1;
+const EDGE_COLOUR = 'white';
+const EDGE_OPACITY = 0.8;
+const DISC_RING_WIDTH = 1.5;
 const OTHER_PATH_DASH = [6, 4];
 const DISC_STRING_WIDTH = 1.5;
 const QUICKDRAW_LINE_WIDTH = 1.5;
@@ -266,14 +306,30 @@ const LINKING_OPACITY = 0.5;
 const EMPHASIS_OPACITY: Record<Emphasis, number> = { normal: 1, highlighted: 1, faded: 0.5 };
 
 export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks: SceneMarks): void {
-  for (const disc of scene.discs) {
-    context.setLineDash(disc.isTopRope ? TOP_ROPE_DASH : []);
-    const width = disc.isTopRope ? PATH_WIDTH : DISC_STRING_WIDTH;
-    strokeLine(context, [disc.centre, disc.bottom], disc.colour, width, PATH_OPACITY * EMPHASIS_OPACITY[disc.emphasis]);
+  const strokes = [
+    ...scene.discs.map(({ centre, bottom, colour, isTopRope, emphasis }) => ({
+      places: [centre, bottom],
+      colour,
+      width: isTopRope ? PATH_WIDTH : DISC_STRING_WIDTH,
+      dash: isTopRope ? TOP_ROPE_DASH : [],
+      emphasis,
+    })),
+    ...scene.segments.map(({ start, end, colour, isOtherPath, isTopRope, emphasis }) => ({
+      places: [start, end],
+      colour,
+      width: PATH_WIDTH,
+      dash: isOtherPath ? OTHER_PATH_DASH : isTopRope ? TOP_ROPE_DASH : [],
+      emphasis,
+    })),
+  ];
+  // All the edges first: one drawn over a trace would cut it where two traces meet.
+  for (const { places, width, dash, emphasis } of strokes) {
+    context.setLineDash(dash);
+    strokeLine(context, places, EDGE_COLOUR, width + 2 * EDGE_WIDTH, EDGE_OPACITY * EMPHASIS_OPACITY[emphasis]);
   }
-  for (const segment of scene.segments) {
-    context.setLineDash(segment.isOtherPath ? OTHER_PATH_DASH : []);
-    strokeLine(context, [segment.start, segment.end], segment.colour, PATH_WIDTH, PATH_OPACITY * EMPHASIS_OPACITY[segment.emphasis]);
+  for (const { places, colour, width, dash, emphasis } of strokes) {
+    context.setLineDash(dash);
+    strokeLine(context, places, colour, width, PATH_OPACITY * EMPHASIS_OPACITY[emphasis]);
   }
   context.setLineDash(SET_ASIDE_DASH);
   for (const { rectangle, emphasis } of scene.setAside) {
@@ -285,23 +341,19 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
     const colour = point.isDoubtful ? DOUBTFUL_COLOUR : point.colour;
     context.globalAlpha = opacity;
     context.setLineDash(point.isProposed ? PROPOSED_DASH : []);
-    if (point.kind === 'anchor') drawAnchorDiamond(context, point.box, colour, opacity);
-    else strokeBox(context, point.box, colour, QUICKDRAW_LINE_WIDTH);
+    const centreRadius = drawShape(context, point, colour, opacity);
     context.setLineDash([]);
-    drawCentre(context, centredBox(point.box).centre, colour);
+    drawCentre(context, centredBox(point.box).centre, centreRadius, colour);
     if (point.name !== null) drawAnchorName(context, point.box, point.name);
   }
   for (const disc of scene.discs) {
     context.globalAlpha = EMPHASIS_OPACITY[disc.emphasis];
     drawNumberedDisc(context, disc.centre, disc.radius, disc.colour, disc.number);
+    strokeCircle(context, disc.centre, disc.radius, EDGE_COLOUR, DISC_RING_WIDTH);
   }
   context.globalAlpha = 1;
   for (const { at, isCurrent } of marks.suspects) {
-    context.beginPath();
-    context.arc(at.x, at.y, isCurrent ? CURRENT_SUSPECT_RADIUS : SUSPECT_RADIUS, 0, 2 * Math.PI);
-    context.strokeStyle = DOUBTFUL_COLOUR;
-    context.lineWidth = isCurrent ? CURRENT_SUSPECT_LINE_WIDTH : SUSPECT_LINE_WIDTH;
-    context.stroke();
+    strokeCircle(context, at, isCurrent ? CURRENT_SUSPECT_RADIUS : SUSPECT_RADIUS, DOUBTFUL_COLOUR, isCurrent ? CURRENT_SUSPECT_LINE_WIDTH : SUSPECT_LINE_WIDTH);
   }
   if (marks.linking !== null) {
     const { places, pointer, colour } = marks.linking;
@@ -316,9 +368,24 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
   if (marks.marked !== null) strokeMarkedBox(context, marks.marked);
 }
 
-function drawCentre(context: CanvasRenderingContext2D, { x, y }: Point, colour: string) {
+/** The shape of a point around its centre, by its kind; the radius of the dot of its centre. */
+function drawShape(context: CanvasRenderingContext2D, { kind, box }: ScenePoint, colour: string, opacity: number): number {
+  switch (kind) {
+    case 'quickdraw':
+      strokeBox(context, box, colour, QUICKDRAW_LINE_WIDTH);
+      return CENTRE_DOT_RADIUS;
+    case 'anchor':
+      drawAnchorDiamond(context, box, colour, opacity);
+      return CENTRE_DOT_RADIUS;
+    case 'waypoint':
+      // Its centre alone, larger: there is no quickdraw nor anchor there.
+      return WAYPOINT_RADIUS;
+  }
+}
+
+function drawCentre(context: CanvasRenderingContext2D, { x, y }: Point, radius: number, colour: string) {
   context.beginPath();
-  context.arc(x, y, CENTRE_DOT_RADIUS, 0, 2 * Math.PI);
+  context.arc(x, y, radius, 0, 2 * Math.PI);
   context.fillStyle = colour;
   context.fill();
   context.strokeStyle = CENTRE_RING_COLOUR;

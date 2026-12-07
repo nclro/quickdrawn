@@ -1,10 +1,10 @@
-import { distance, type Point } from '../geometry';
-import { linesOfPoint, mainPath, pathLinks, type DismissedSuspect, type Line, type UprightPoint, type Wall } from './wall';
+import { distance, middleAlong, type Point } from '../geometry';
+import { endsAtAnchor, linesOfPoint, mainPath, pathLinks, type DismissedSuspect, type Line, type UprightPoint, type Wall } from './wall';
 
 /**
- * Two points next to each other on a path, farther apart than this in spacings, likely have a
- * quickdraw missed between them: the line goes straight past it. On the walls tried, the anchor
- * of a curved line is up to 1.6 spacings above its top quickdraw.
+ * Two quickdraws or anchors next to each other on a path, waypoints aside, farther apart than this
+ * in spacings, likely have a quickdraw missed between them: the line goes straight past it. On the
+ * walls tried, the anchor of a curved line is up to 1.6 spacings above its top quickdraw.
  */
 const GAP_SPACINGS = 1.75;
 /** A line with this many quickdraws or fewer is very short: a stray point, or a line cut in two. */
@@ -55,6 +55,19 @@ export function suspectsOf(wall: Wall, upright: Map<number, UprightPoint>, spaci
     .sort((first, second) => first.lineNumber - second.lineNumber || SUSPECT_KINDS.indexOf(first.kind) - SUSPECT_KINDS.indexOf(second.kind));
 }
 
+/**
+ * What dismissing the other places told now of the kind of one records, each once: a gap on a
+ * stretch two lines share is told on each line. A place of that kind told later is told again.
+ */
+export function otherDismissals(suspects: Suspect[], dismissal: DismissedSuspect): DismissedSuspect[] {
+  const others: DismissedSuspect[] = [];
+  for (const { dismissal: other } of suspects) {
+    if (other === null || other.kind !== dismissal.kind || isSameDismissal(other, dismissal)) continue;
+    if (!others.some((kept) => isSameDismissal(kept, other))) others.push(other);
+  }
+  return others;
+}
+
 function isSameDismissal(first: DismissedSuspect, second: DismissedSuspect): boolean {
   if (first.kind === 'gap' && second.kind === 'gap') return first.below === second.below && first.above === second.above;
   return first.kind === 'shortLine' && second.kind === 'shortLine' && first.lineId === second.lineId;
@@ -75,18 +88,22 @@ function pathsWithoutAnchor(line: Line, upright: Map<number, UprightPoint>): Fou
 
 /** The tops of the paths of a line that are not an anchor, each once: an error, that keeps the wall from being exported. */
 export function topsWithoutAnchor(line: Line, upright: Map<number, UprightPoint>): number[] {
-  return [...new Set(line.paths.map((path) => path.at(-1)!).filter((id) => upright.get(id)!.kind !== 'anchor'))];
+  return [...new Set(line.paths.filter((path) => !endsAtAnchor(path, upright)).map((path) => path.at(-1)!))];
 }
 
-/** The gaps of a line, each told once, even when several of its paths go through it. */
+/**
+ * The gaps of a line, each told once, even when several of its paths go through it. A waypoint is
+ * no quickdraw: it hides none missed, and the waypoints of a top-rope line are no gap.
+ */
 function gaps(line: Line, upright: Map<number, UprightPoint>, spacing: number): Found[] {
   const found = new Map<string, Found>();
   for (const path of line.paths) {
-    for (const { below, above } of pathLinks(path)) {
+    for (const { below, above } of pathLinks(path.filter((id) => upright.get(id)!.kind !== 'waypoint'))) {
       const start = upright.get(below)!.at;
       const end = upright.get(above)!.at;
       if (distance(start, end) > GAP_SPACINGS * spacing) {
-        const at = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+        // Halfway along the trace drawn, which goes through the waypoints between the two points.
+        const at = middleAlong(path.slice(path.indexOf(below), path.indexOf(above) + 1).map((id) => upright.get(id)!.at));
         found.set(`${below}-${above}`, { kind: 'gap', line, about: [below, above], at, dismissal: { kind: 'gap', below, above } });
       }
     }

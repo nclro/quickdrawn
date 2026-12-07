@@ -2,6 +2,7 @@
 import type { PointKind, ShownPoint } from '../detection/detection';
 import { initialFraming } from '../framing/framing';
 import type { Point } from '../geometry';
+import { withLinkedBelow, withPathContinued, type PathPoint } from './corrections';
 import { measuresWithDiscs } from './discs';
 import { suspectsOf, type Suspect } from './suspects';
 import { tracedWall } from './trace';
@@ -38,6 +39,38 @@ export function lineNumbered(wall: Wall, number: number): Line {
   const line = wall.lines.find((other) => other.number === number);
   if (line === undefined) throw new Error(`No line ${number}`);
   return line;
+}
+
+/** Three lines, at 100, 200 and 300 across. */
+export function threeLines(): Wall {
+  return tracedWall([...column(100), ...column(200), ...column(300)], FRAMED);
+}
+
+/** Lines 1 and 2, and the top-rope line 3, on the anchor at 300. */
+export function twoLinesAndTopRope(): Wall {
+  return tracedWall([...column(100), ...column(200), shown('anchor', 300, ANCHOR_ROW)], FRAMED);
+}
+
+/** A top-rope line, by its number, linked down from its anchor through waypoints, at places of the image, from the top down. */
+export function topRopeThrough(wall: Wall, number: number, ...waypoints: Point[]): Wall {
+  const line = lineNumbered(wall, number);
+  const anchorId = mainPath(line).at(-1)!;
+  return waypoints.reduce((linked, centre) => withLinkedBelow(linked, line.id, anchorId, { what: 'added', kind: 'waypoint', centre }, FRAMED)!.wall, wall);
+}
+
+/** Points of the wall linked one after the other to a path. */
+export function clicked(...ids: number[]): PathPoint[] {
+  return ids.map((id) => ({ what: 'point', id }));
+}
+
+/** A new path, a branch or a detour, leaves a line at one of its points. */
+export function branched(wall: Wall, lineId: number, from: number, following: PathPoint[]): Wall {
+  return withPathContinued(wall, { lineId, from, pathIndex: null }, following, FRAMED)!.wall;
+}
+
+/** A detour from a line, at a place of its column, up the quickdraws of the line at 200 to its anchor. */
+export function withDetourUp200(wall: Wall, lineNumber: number, forkX: number): Wall {
+  return branched(wall, lineNumbered(wall, lineNumber).id, idAt(wall, forkX, 380), clicked(idAt(wall, 200, 320), idAt(wall, 200, 260), idAt(wall, 200, ANCHOR_ROW)));
 }
 
 /** Lines 1 to 4, and the top-rope line 5, on the anchor at 500. */

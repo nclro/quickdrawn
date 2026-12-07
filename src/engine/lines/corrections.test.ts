@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   adaptedToDetection,
+  kindsToChangeTo,
+  topRopeLineOf,
   withAnchorAdded,
   withDiscPlace,
   withDiscsAligned,
@@ -13,29 +15,31 @@ import {
   withPathDeleted,
   withLinkedBelow,
   withNumber,
+  withLinePointAdded,
   withPointDeleted,
-  withQuickdrawAdded,
-  withQuickdrawMovedToLine,
+  withPointMovedToLine,
   type PathPoint,
 } from './corrections';
-import { ANCHOR_ROW, column, columnPlaces, discsOf, FRAMED, idAt, lineNumbered, pathPlaces, QUICKDRAW_ROWS, shown } from './testWalls';
+import {
+  ANCHOR_ROW,
+  branched,
+  clicked,
+  column,
+  columnPlaces,
+  discsOf,
+  FRAMED,
+  idAt,
+  lineNumbered,
+  pathPlaces,
+  QUICKDRAW_ROWS,
+  shown,
+  threeLines,
+  topRopeThrough,
+  twoLinesAndTopRope,
+  withDetourUp200,
+} from './testWalls';
 import { tracedWall } from './trace';
-import { lineById, mainPath, uprightPoints, type Wall } from './wall';
-
-/** Three lines, at 100, 200 and 300 across. */
-function threeLines(): Wall {
-  return tracedWall([...column(100), ...column(200), ...column(300)], FRAMED);
-}
-
-/** Points of the wall linked one after the other to a path. */
-function clicked(...ids: number[]): PathPoint[] {
-  return ids.map((id) => ({ what: 'point', id }));
-}
-
-/** A new path, a branch or a detour, leaves a line at one of its points. */
-function branched(wall: Wall, lineId: number, from: number, following: PathPoint[]): Wall {
-  return withPathContinued(wall, { lineId, from, pathIndex: null }, following, FRAMED)!.wall;
-}
+import { isTopRope, lineById, mainPath, pointById, uprightPoints, type Wall } from './wall';
 
 /** The main path of a line goes on from its top. */
 function extended(wall: Wall, lineId: number, following: PathPoint[]): Wall {
@@ -53,12 +57,12 @@ describe('adding a quickdraw', () => {
     const branch = [shown('quickdraw', 330, 320), shown('quickdraw', 330, 260), shown('anchor', 330, ANCHOR_ROW)];
     const wall = tracedWall([...column(100), ...column(200), ...column(300), ...branch], FRAMED);
     const onSegment = { below: idAt(wall, 300, 500), above: idAt(wall, 300, 440) };
-    const added = withQuickdrawAdded(wall, { x: 302, y: 470 }, FRAMED, onSegment);
+    const added = withLinePointAdded(wall, 'quickdraw', { x: 302, y: 470 }, FRAMED, onSegment);
     for (const path of pathPlaces(added, lineNumbered(added, 3))) expect(path.slice(0, 3)).toEqual(['300,500', '302,470', '300,440']);
   });
 
   it('starts a line of its own elsewhere, numbered after the others, even next to a line: it is linked by hand', () => {
-    const added = withQuickdrawAdded(threeLines(), { x: 205, y: 410 }, FRAMED);
+    const added = withLinePointAdded(threeLines(), 'quickdraw', { x: 205, y: 410 }, FRAMED);
     expect(mainPlaces(added, 2)).toEqual(columnPlaces(200));
     expect(mainPlaces(added, 4)).toEqual(['205,410']);
   });
@@ -86,7 +90,7 @@ describe('deleting a point', () => {
   });
 
   it('removes a top-rope line with its anchor', () => {
-    const wall = tracedWall([...column(100), ...column(200), shown('anchor', 300, ANCHOR_ROW)], FRAMED);
+    const wall = twoLinesAndTopRope();
     expect(withPointDeleted(wall, idAt(wall, 300, ANCHOR_ROW), FRAMED).lines).toHaveLength(2);
   });
 });
@@ -94,25 +98,142 @@ describe('deleting a point', () => {
 describe('changing the kind of a point', () => {
   it('ends the paths at a quickdraw made an anchor: the points above make a line of their own', () => {
     const wall = threeLines();
-    const changed = withKindChanged(wall, idAt(wall, 200, 380), FRAMED);
+    const changed = withKindChanged(wall, idAt(wall, 200, 380), 'anchor', FRAMED);
     expect(mainPlaces(changed, 2)).toEqual(['200,500', '200,440', '200,380']);
     expect(mainPlaces(changed, 4)).toEqual(['200,320', '200,260', `200,${ANCHOR_ROW}`]);
+  });
+
+  it('offers an anchor only at the top of a path or on no line, and a waypoint only on a line', () => {
+    const wall = withAnchorAdded(threeLines(), { x: 700, y: ANCHOR_ROW }, FRAMED);
+    expect(kindsToChangeTo(wall, idAt(wall, 200, 380))).toEqual(['waypoint']);
+    expect(kindsToChangeTo(wall, idAt(wall, 200, ANCHOR_ROW))).toEqual(['quickdraw', 'waypoint']);
+    expect(kindsToChangeTo(wall, idAt(wall, 700, ANCHOR_ROW))).toEqual(['quickdraw']);
+    // No anchor on the wall: no row of anchors, and no anchor proposed.
+    const open = tracedWall(column(100, { withAnchor: false }), FRAMED);
+    expect(kindsToChangeTo(open, idAt(open, 100, 260))).toEqual(['waypoint', 'anchor']);
   });
 });
 
 describe('moving a quickdraw to another line', () => {
   it('takes it off its line and puts it where it makes the other one the least longer', () => {
     const wall = threeLines();
-    const moved = withQuickdrawMovedToLine(wall, idAt(wall, 200, 380), lineNumbered(wall, 3).id, FRAMED);
+    const moved = withPointMovedToLine(wall, idAt(wall, 200, 380), lineNumbered(wall, 3).id, FRAMED);
     expect(mainPlaces(moved, 2)).toHaveLength(QUICKDRAW_ROWS.length);
     expect(mainPlaces(moved, 3)).toContain('200,380');
   });
 });
 
+describe('the waypoints', () => {
+  it('go between the two points of the segment they are put on, as quickdraws do', () => {
+    const wall = threeLines();
+    const onSegment = { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) };
+    const added = withLinePointAdded(wall, 'waypoint', { x: 215, y: 410 }, FRAMED, onSegment);
+    expect(mainPlaces(added, 2)).toEqual(['200,500', '200,440', '215,410', '200,380', '200,320', '200,260', `200,${ANCHOR_ROW}`]);
+    expect(pointById(added, idAt(added, 215, 410))!.kind).toBe('waypoint');
+  });
+
+  it('start a line of their own elsewhere, and join another line where they make it the least longer', () => {
+    const wall = threeLines();
+    const added = withLinePointAdded(wall, 'waypoint', { x: 100, y: 540 }, FRAMED);
+    expect(mainPlaces(added, 4)).toEqual(['100,540']);
+    const moved = withPointMovedToLine(added, idAt(added, 100, 540), lineNumbered(added, 1).id, FRAMED);
+    expect(moved.lines).toHaveLength(3);
+    expect(mainPlaces(moved, 1)).toEqual(['100,540', ...columnPlaces(100)]);
+  });
+
+  it('change kind on their paths: a quickdraw made a waypoint and back stays where it was', () => {
+    const wall = threeLines();
+    const id = idAt(wall, 200, 380);
+    const waypoint = withKindChanged(wall, id, 'waypoint', FRAMED);
+    expect(pointById(waypoint, id)!.kind).toBe('waypoint');
+    expect(mainPlaces(waypoint, 2)).toEqual(columnPlaces(200));
+    expect(mainPlaces(withKindChanged(waypoint, id, 'quickdraw', FRAMED), 2)).toEqual(columnPlaces(200));
+  });
+
+  it('let a line go on above them: an anchor added above a waypoint at the top ends the line', () => {
+    // No anchor on the wall: no row of anchors, and no anchor proposed.
+    const wall = tracedWall([...column(100, { withAnchor: false }), ...column(400, { withAnchor: false })], FRAMED);
+    const line = lineNumbered(wall, 1);
+    const withWaypoint = extended(wall, line.id, [{ what: 'added', kind: 'waypoint', centre: { x: 110, y: 230 } }]);
+    const ended = withAnchorAdded(withWaypoint, { x: 100, y: ANCHOR_ROW }, FRAMED);
+    expect(mainPlaces(ended, 1)).toEqual([...columnPlaces(100, { withAnchor: false }), '110,230', `100,${ANCHOR_ROW}`]);
+  });
+
+  it('are deleted when the path they are on is deleted, while its quickdraws are linked again', () => {
+    const branch = [shown('quickdraw', 330, 320), shown('quickdraw', 330, 260), shown('anchor', 330, ANCHOR_ROW)];
+    const wall = tracedWall([...column(100), ...column(200), ...column(300), ...branch], FRAMED);
+    const onSegment = { below: idAt(wall, 330, 320), above: idAt(wall, 330, 260) };
+    const added = withLinePointAdded(wall, 'waypoint', { x: 335, y: 290 }, FRAMED, onSegment);
+    const deleted = withPathDeleted(added, lineNumbered(added, 3).id, 1, FRAMED);
+    expect(mainPlaces(deleted, 4)).toEqual(['330,320', '330,260', `330,${ANCHOR_ROW}`]);
+    expect(deleted.points.some(({ kind }) => kind === 'waypoint')).toBe(false);
+  });
+
+  it('left on no line, make no top-rope line with the anchor left alone: a branch of a waypoint up to its anchor, deleted', () => {
+    const wall = threeLines();
+    const following: PathPoint[] = [
+      { what: 'added', kind: 'waypoint', centre: { x: 240, y: 250 } },
+      { what: 'added', kind: 'anchor', centre: { x: 250, y: 150 } },
+    ];
+    const branch = branched(wall, lineNumbered(wall, 2).id, idAt(wall, 200, 320), following);
+    expect(lineNumbered(branch, 2).paths).toHaveLength(2);
+    const deleted = withPathDeleted(branch, lineNumbered(branch, 2).id, 1, FRAMED);
+    expect(deleted.lines).toHaveLength(3);
+    expect(deleted.points.some(({ kind }) => kind === 'waypoint')).toBe(false);
+  });
+
+  it('leave the detection when made of a quickdraw found: no longer found, the waypoint stays, and no quickdraw comes back there', () => {
+    const points = [...column(100), ...column(200), ...column(300)];
+    const wall = tracedWall(points, FRAMED);
+    const id = idAt(wall, 200, 380);
+    const waypoint = withKindChanged(wall, id, 'waypoint', FRAMED);
+    expect(pointById(waypoint, id)!.found).toBeNull();
+    const isThere = ({ centre }: { centre: { x: number; y: number } }) => centre.x === 200 && centre.y === 380;
+    const notFound = adaptedToDetection(waypoint, points.filter((point) => !isThere(point)), FRAMED);
+    expect(mainPlaces(notFound, 2)).toEqual(columnPlaces(200));
+    const stillFound = adaptedToDetection(waypoint, points, FRAMED);
+    expect(stillFound.points.filter(isThere).map(({ kind }) => kind)).toEqual(['waypoint']);
+  });
+
+  it('make a top-rope line that does not go straight up: still a top-rope line, its disc under its lowest waypoint', () => {
+    const wall = topRopeThrough(twoLinesAndTopRope(), 3, { x: 330, y: 300 }, { x: 310, y: 420 });
+    const topRope = lineNumbered(wall, 3);
+    expect(mainPlaces(wall, 3)).toEqual(['310,420', '330,300', `300,${ANCHOR_ROW}`]);
+    const upright = uprightPoints(wall.points, FRAMED);
+    expect(isTopRope(topRope, upright)).toBe(true);
+    expect(discsOf(wall).get(topRope.id)!.x).toBe(upright.get(idAt(wall, 310, 420))!.at.x);
+  });
+
+  it('make a top-rope line that goes lower than the row of discs: its disc stays under its lowest waypoint', () => {
+    const wall = topRopeThrough(twoLinesAndTopRope(), 3, { x: 330, y: 400 }, { x: 310, y: 620 });
+    const lowest = uprightPoints(wall.points, FRAMED).get(idAt(wall, 310, 620))!.at;
+    expect(discsOf(wall).get(lineNumbered(wall, 3).id)!.y).toBeGreaterThan(lowest.y);
+  });
+
+  it('put the disc of a line under them when they are its lowest point, with the gap seen under a quickdraw', () => {
+    const wall = threeLines();
+    const added = withLinePointAdded(wall, 'waypoint', { x: 100, y: 540 }, FRAMED);
+    const moved = withPointMovedToLine(added, idAt(added, 100, 540), lineNumbered(added, 1).id, FRAMED);
+    const upright = uprightPoints(moved.points, FRAMED);
+    const [lowest, lowestBeside] = [idAt(moved, 100, 540), idAt(moved, 200, 500)].map((id) => upright.get(id)!.at);
+    const [disc, discBeside] = [1, 2].map((number) => discsOf(moved).get(lineNumbered(moved, number).id)!);
+    expect(disc!.x).toBe(lowest!.x);
+    // The frame of a quickdraw reaches half its height, 13 pixels, below its centre; a waypoint is a dot.
+    expect(disc!.y - lowest!.y).toBeCloseTo(discBeside!.y - lowestBeside!.y - 13);
+  });
+
+  it('put the disc under the quickdraw above them when its frame reaches lower: the gap under the frame stays', () => {
+    const wall = threeLines();
+    const under = withLinePointAdded(wall, 'waypoint', { x: 100, y: 505 }, FRAMED, { below: null, above: idAt(wall, 100, 500) });
+    expect(mainPlaces(under, 1)[0]).toBe('100,505');
+    const [disc, discBeside] = [1, 2].map((number) => discsOf(under).get(lineNumbered(under, number).id)!);
+    expect(disc!.y).toBeCloseTo(discBeside!.y);
+  });
+});
+
 describe('the paths', () => {
   it('adds a detour by the quickdraws of the next line, which keep their line', () => {
-    const wall = threeLines();
-    const detour = branched(wall, lineNumbered(wall, 1).id, idAt(wall, 100, 380), clicked(idAt(wall, 200, 320), idAt(wall, 200, 260), idAt(wall, 200, ANCHOR_ROW)));
+    const detour = withDetourUp200(threeLines(), 1, 100);
     expect(pathPlaces(detour, lineNumbered(detour, 1))[1]).toEqual(['100,500', '100,440', '100,380', '200,320', '200,260', `200,${ANCHOR_ROW}`]);
     expect(mainPlaces(detour, 2)).toEqual(columnPlaces(200));
   });
@@ -154,7 +275,7 @@ describe('the paths', () => {
     // No anchor on the wall: no row of anchors, and no anchor proposed.
     const wall = tracedWall([...column(100, { withAnchor: false }), ...column(300, { withAnchor: false, rows: QUICKDRAW_ROWS.slice(2) })], FRAMED);
     const line = wall.lines.find((other) => other.paths[0]![0] === idAt(wall, 300, 500))!;
-    const added = withQuickdrawAdded(wall, { x: 302, y: 320 }, FRAMED);
+    const added = withLinePointAdded(wall, 'quickdraw', { x: 302, y: 320 }, FRAMED);
     expect(added.lines).toHaveLength(wall.lines.length + 1);
     const linked = extended(added, line.id, clicked(idAt(added, 302, 320)));
     expect(linked.lines).toHaveLength(wall.lines.length);
@@ -179,17 +300,23 @@ describe('the paths', () => {
 
 describe('linking down from an anchor', () => {
   it('makes a top-rope line go down, point after point: it keeps its number, and takes in a quickdraw alone', () => {
-    const wall = tracedWall([...column(100), ...column(200), shown('anchor', 300, ANCHOR_ROW)], FRAMED);
+    const wall = twoLinesAndTopRope();
     const topRope = lineNumbered(wall, 3);
     expect(mainPlaces(wall, 3)).toEqual([`300,${ANCHOR_ROW}`]);
     const anchorId = idAt(wall, 300, ANCHOR_ROW);
     const once = withLinkedBelow(wall, topRope.id, anchorId, { what: 'added', kind: 'quickdraw', centre: { x: 300, y: 260 } }, FRAMED)!.wall;
-    const alone = withQuickdrawAdded(once, { x: 302, y: 320 }, FRAMED);
+    const alone = withLinePointAdded(once, 'quickdraw', { x: 302, y: 320 }, FRAMED);
     expect(alone.lines).toHaveLength(4);
     const twice = withLinkedBelow(alone, topRope.id, anchorId, { what: 'point', id: idAt(alone, 302, 320) }, FRAMED)!.wall;
     expect(twice.lines).toHaveLength(3);
     expect(mainPlaces(twice, 3)).toEqual(['302,320', '300,260', `300,${ANCHOR_ROW}`]);
     expect(withLinkedBelow(twice, topRope.id, anchorId, { what: 'point', id: idAt(twice, 300, 260) }, FRAMED)).toBeNull();
+  });
+
+  it('goes on down the top-rope line of an anchor, with a single path, but no other line up to it', () => {
+    const wall = topRopeThrough(twoLinesAndTopRope(), 3, { x: 320, y: 350 });
+    expect(topRopeLineOf(wall, idAt(wall, 300, ANCHOR_ROW), FRAMED)?.id).toBe(lineNumbered(wall, 3).id);
+    expect(topRopeLineOf(wall, idAt(wall, 200, ANCHOR_ROW), FRAMED)).toBeUndefined();
   });
 
   it('starts a line of its own down from an anchor on no line, numbered after the others', () => {
@@ -200,7 +327,7 @@ describe('linking down from an anchor', () => {
   });
 
   it('makes the points linked down from an anchor a branch of the line it reaches', () => {
-    const wall = tracedWall([...column(100), ...column(200), shown('anchor', 300, ANCHOR_ROW)], FRAMED);
+    const wall = twoLinesAndTopRope();
     const topRope = lineNumbered(wall, 3);
     const linked = withLinkedBelow(wall, topRope.id, idAt(wall, 300, ANCHOR_ROW), { what: 'added', kind: 'quickdraw', centre: { x: 300, y: 260 } }, FRAMED)!.wall;
     const reached = branched(linked, lineNumbered(linked, 2).id, idAt(linked, 200, 380), clicked(...lineNumbered(linked, 3).paths[0]!));

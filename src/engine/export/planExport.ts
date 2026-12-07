@@ -1,10 +1,9 @@
-import type { PointKind } from '../detection/detection';
 import { pixelCrop } from '../framing/framing';
 import { rectangleContains, type Point, type Size } from '../geometry';
 import { anchorNames } from '../lines/anchorNames';
 import { measuresWithDiscs } from '../lines/discs';
 import { hasNumberOfAnother, topsWithoutAnchor } from '../lines/suspects';
-import { isProposed, isTopRope, type FramedImage, type Line, type Wall } from '../lines/wall';
+import { isProposed, isTopRope, type FramedImage, type Line, type LinePointKind, type Wall } from '../lines/wall';
 import { byAngle, chosenProfiles, type WallProfiles } from '../profiles/profiles';
 import { keysOfPath } from '../profiles/stretches';
 import type { Project } from '../project/project';
@@ -40,7 +39,7 @@ export interface ExportedPlan {
   profiles: ExportedProfile[];
   /** The lines, by their numbers. */
   lines: ExportedLine[];
-  /** The disc of each line, and each quickdraw and anchor of the lines once, numbered from 1 in the order the lines go through them. */
+  /** The disc of each line, and each quickdraw, waypoint and anchor of the lines once, numbered from 1 in the order the lines go through them. */
   points: ExportedPoint[];
 }
 
@@ -53,7 +52,7 @@ export interface ExportedProfile {
 
 export interface ExportedLine {
   number: number;
-  /** A top-rope line: its anchor alone, with no quickdraw. */
+  /** A top-rope line: no quickdraw under its anchor, which is alone or has waypoints. */
   topRope: boolean;
   /** Its main path first, then its branches and detours. */
   paths: ExportedPath[];
@@ -61,19 +60,22 @@ export interface ExportedLine {
 
 export interface ExportedPath {
   /**
-   * Its points, by their ids: the disc of its line, then its quickdraws from the bottom up, then its
-   * anchor. Each two points next to each other on it make a stretch: a stretch that several paths
-   * go through has the same two ids in each, and that from the disc is of its line alone.
+   * Its points, by their ids: the disc of its line, then its quickdraws and waypoints from the bottom
+   * up, then its anchor. Each two points next to each other on it make a stretch: a stretch that
+   * several paths go through has the same two ids in each, and that from the disc is of its line alone.
    */
   points: number[];
   /** The profile of each of its stretches, from the disc up, by its id; null for a stretch without one. */
   profiles: (number | null)[];
 }
 
-/** A disc, a quickdraw, or an anchor, with its name; numbered in the plan. */
+/**
+ * A disc, a quickdraw, a waypoint, or an anchor, with its name; numbered in the plan. A waypoint is
+ * where the routes go with no quickdraw: the site draws them through it, and draws nothing of it.
+ */
 export type ExportedPoint = { id: number } & PlanPoint;
 type PlanPoint =
-  | { kind: Exclude<PointKind, 'anchor'> | 'disc'; at: ExportedPlace }
+  | { kind: LinePointKind | 'disc'; at: ExportedPlace }
   | {
       kind: 'anchor';
       /** The name the list of the routes writes: the number of a line, or that number and a letter for a branch (24b). */

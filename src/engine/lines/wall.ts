@@ -1,14 +1,27 @@
 import { boxOf, type PointBox, type PointKind } from '../detection/detection';
 import { toUpright, turnSize, type Framing } from '../framing/framing';
-import type { Point, Size } from '../geometry';
+import type { CentredBox, Point, Size } from '../geometry';
 import { median, typicalSpacing, type Placed } from './columns';
 
 /**
- * A quickdraw or an anchor of the wall, kept once whatever the number of lines it serves. Its centre
- * and size are in pixels of the image as opened, like the points of the detection.
+ * The kinds of the points of the wall: those the detection finds, and the waypoints, placed by hand
+ * where the routes go with no quickdraw, a line that bends, or a top-rope line that does not go
+ * straight up.
  */
-export interface WallPoint extends PointBox {
+export type WallPointKind = PointKind | 'waypoint';
+/** The points a line goes through under its anchor. */
+export type LinePointKind = Exclude<WallPointKind, 'anchor'>;
+/** In the order of the menus: a quickdraw first, the one taken by Enter. */
+export const LINE_POINT_KINDS: LinePointKind[] = ['quickdraw', 'waypoint'];
+export const WALL_POINT_KINDS: WallPointKind[] = [...LINE_POINT_KINDS, 'anchor'];
+
+/**
+ * A quickdraw, an anchor or a waypoint of the wall, kept once whatever the number of lines it
+ * serves. Its centre and size are in pixels of the image as opened, like the points of the detection.
+ */
+export interface WallPoint extends CentredBox {
   id: number;
+  kind: WallPointKind;
   /** The point of the detection it comes from, as found; null when placed by hand or proposed by the tracing. */
   found: PointBox | null;
   /** Worth a look: doubtful in the detection, or an anchor proposed by the tracing. */
@@ -59,7 +72,7 @@ export interface FramedImage {
 }
 
 /** A point of the wall as the detection found it. */
-export function foundPoint(id: number, box: PointBox, isDoubtful: boolean): WallPoint {
+export function foundPoint(id: number, box: PointBox, isDoubtful: boolean): WallPoint & { found: PointBox } {
   const found = boxOf(box);
   return { id, ...found, found, isDoubtful };
 }
@@ -77,7 +90,7 @@ export function isUntraced({ points, removedFound, setAside }: Wall): boolean {
 /** A point of the wall, placed in the upright image, and its size there. */
 export interface UprightPoint {
   id: number;
-  kind: PointKind;
+  kind: WallPointKind;
   at: Point;
   size: Size;
 }
@@ -106,9 +119,13 @@ export function measuresOf(points: WallPoint[], framed: FramedImage): Measures {
  */
 export function wallSpacing(points: Iterable<UprightPoint>): number | null {
   const all = [...points];
-  const quickdraws = all.filter(({ kind }) => kind === 'quickdraw');
-  const pointHeight = median((quickdraws.length > 0 ? quickdraws : all).map(({ size }) => size.height));
-  return pointHeight === null ? null : typicalSpacing(quickdraws.map(({ at }) => at), pointHeight);
+  const pointHeight = quickdrawHeight(all) ?? median(all.map(({ size }) => size.height));
+  return pointHeight === null ? null : typicalSpacing(all.filter(({ kind }) => kind === 'quickdraw').map(({ at }) => at), pointHeight);
+}
+
+/** The usual height of a quickdraw, in pixels of the upright image; null on a wall with no quickdraw. */
+export function quickdrawHeight(points: Iterable<UprightPoint>): number | null {
+  return median([...points].filter(({ kind }) => kind === 'quickdraw').map(({ size }) => size.height));
 }
 
 /** An anchor proposed by the tracing, not looked at yet: put by no one, and doubtful until validated. */
@@ -129,10 +146,16 @@ export function pointById(wall: Wall, id: number): WallPoint | undefined {
   return wall.points.find((point) => point.id === id);
 }
 
-/** Whether a line is a top-rope line: an anchor, with no quickdraw under it. */
+/** Whether a path goes up to an anchor, where its routes end. */
+export function endsAtAnchor(path: number[], points: Map<number, UprightPoint>): boolean {
+  const top = path.at(-1);
+  return top !== undefined && points.get(top)?.kind === 'anchor';
+}
+
+/** Whether a line is a top-rope line: its main path goes up to an anchor, with no quickdraw under it, the anchor alone or with waypoints. */
 export function isTopRope(line: Line, points: Map<number, UprightPoint>): boolean {
   const main = mainPath(line);
-  return main.length > 0 && main.every((id) => points.get(id)?.kind === 'anchor');
+  return endsAtAnchor(main, points) && main.every((id) => points.get(id)?.kind !== 'quickdraw');
 }
 
 /** The links of a path: each two points next to each other on it, from the bottom up. */
@@ -151,13 +174,18 @@ export function linesOfPoint(wall: Wall, pointId: number): Line[] {
   return wall.lines.filter((line) => line.paths.some((path) => path.includes(pointId)));
 }
 
+/** The points on lines, by their ids, whatever their paths. */
+export function idsOnLines(lines: Line[]): Set<number> {
+  return new Set(lines.flatMap((line) => line.paths.flat()));
+}
+
 /** The number a new line gets: one more than the highest, so that it is never taken already. */
 export function nextNumber(lines: Line[]): number {
   return Math.max(0, ...lines.map((line) => line.number)) + 1;
 }
 
 /** The points of a kind, by their id and place in the upright image. */
-export function placedOfKind(upright: Map<number, UprightPoint>, kind: PointKind): Placed[] {
+export function placedOfKind(upright: Map<number, UprightPoint>, kind: WallPointKind): Placed[] {
   return [...upright.values()].filter((point) => point.kind === kind).map(({ id, at }) => ({ id, at }));
 }
 

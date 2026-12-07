@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHOR_ROW, column, discsOf, FRAMED, IMAGE, lineNumbered, QUICKDRAW_ROWS, wallWithEveryKindOfPath, withLineOneWithoutAnchor } from '../lines/testWalls';
+import { withLinePointAdded } from '../lines/corrections';
+import {
+  ANCHOR_ROW,
+  column,
+  discsOf,
+  FRAMED,
+  idAt,
+  IMAGE,
+  lineNumbered,
+  QUICKDRAW_ROWS,
+  threeLines,
+  topRopeThrough,
+  wallWithEveryKindOfPath,
+  withLineOneWithoutAnchor,
+} from '../lines/testWalls';
 import type { Rectangle } from '../geometry';
 import { tracedWall } from '../lines/trace';
 import { mainPath, type FramedImage, type Wall } from '../lines/wall';
@@ -76,6 +90,21 @@ describe('the plan exported', () => {
     expect(path.profiles).toHaveLength(path.points.length - 1);
   });
 
+  it('gives the waypoints of the paths, a stretch up to each, and a line of an anchor and waypoints as a top-rope line', () => {
+    const wall = wallWithEveryKindOfPath();
+    const onSegment = { below: idAt(wall, 100, 440), above: idAt(wall, 100, 380) };
+    const bent = withLinePointAdded(wall, 'waypoint', { x: 115, y: 410 }, FRAMED, onSegment);
+    const withWaypoints = topRopeThrough(bent, 5, { x: 520, y: 320 });
+    expect(exportBlocks(withWaypoints, FRAMED)).toEqual([]);
+    const plan = exportedPlan(withWaypoints, initialProfiles(), FRAMED);
+    const kindOf = new Map(plan.points.map(({ id, kind }) => [id, kind]));
+    const lineOf = (number: number) => plan.lines.find((line) => line.number === number)!;
+    expect(lineOf(1).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
+    expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null, null]);
+    expect(lineOf(5)).toMatchObject({ topRope: true });
+    expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'waypoint', 'anchor']);
+  });
+
   it('is written as JSON, a profile, a line or a point on each line of text', () => {
     const plan = exportedPlan(wallWithEveryKindOfPath(), initialProfiles(), FRAMED);
     const text = planText(plan);
@@ -92,7 +121,7 @@ describe('what keeps a wall from being exported', () => {
 
   it('is a wall with no line, lines without an anchor, or numbers that several lines have', () => {
     expect(exportBlocks(null, FRAMED)).toEqual([{ kind: 'noLines' }]);
-    const traced = tracedWall([...column(100), ...column(200), ...column(300)], FRAMED);
+    const traced = threeLines();
     // Line 2 stops under its anchor; line 3 takes the number of line 1.
     const lines = traced.lines.map((line) => {
       if (line.number === 2) return { ...line, paths: [mainPath(line).slice(0, -1)] };
@@ -114,7 +143,7 @@ describe('what keeps a wall from being exported', () => {
   });
 
   it('is lines whose disc or a point is out of the image exported: the site would not draw them', () => {
-    const wall = tracedWall([...column(100), ...column(200), ...column(300)], FRAMED);
+    const wall = threeLines();
     const framedIn = (crop: Partial<Rectangle>): FramedImage => ({ ...FRAMED, framing: { ...FRAMED.framing, crop: { ...FRAMED.framing.crop, ...crop } } });
     // The frame leaves out the column of line 1, at 100 pixels from the left of the image.
     const left = 150 - IMAGE.width / 2;

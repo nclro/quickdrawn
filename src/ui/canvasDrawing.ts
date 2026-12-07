@@ -40,6 +40,14 @@ export function strokeBox(context: CanvasRenderingContext2D, box: Rectangle, col
   context.strokeRect(box.left, box.top, box.width, box.height);
 }
 
+export function strokeCircle(context: CanvasRenderingContext2D, centre: Point, radius: number, colour: string, lineWidth: number): void {
+  context.beginPath();
+  context.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
+  context.strokeStyle = colour;
+  context.lineWidth = lineWidth;
+  context.stroke();
+}
+
 /** Marks what a menu is about, or the box being drawn. */
 export function strokeMarkedBox(context: CanvasRenderingContext2D, box: Rectangle): void {
   context.setLineDash(MARKED_DASH);

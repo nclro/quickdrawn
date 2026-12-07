@@ -17,17 +17,18 @@ Format **version 1**, décidé le 06/12/2026.
 
 Un exemple complet est dans le dépôt : `output/plan.json`, `output/plan.webp` et
 `output/routes.json`, le contenu de l'archive exportée du projet `input/plan.quickdrawn` (un mur
-inventé, avec une branche, un relais commun à deux lignes et une moulinette), avec sa liste des
-voies `input/plan.routes.json`.
+inventé, avec une branche, un relais commun à deux lignes, une moulinette et des jalons), avec sa
+liste des voies `input/plan.routes.json`.
 
 ## Ce qu'il contient, et ce qu'il ne contient pas
 
 Le plan contient ce qui change rarement : les lignes, leurs chemins et les profils de leurs
-tronçons. **Les voies n'y sont pas** : elles changent à chaque renouvellement, et elles sont dans
-`routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des lignes.
-Il n'y a pas non plus de tailles : le site les déduit de l'écart entre les disques, qu'il mesure,
-et, comme QuickDrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
-`projet.md`, « Les voies »).
+tronçons. Les profils sont facultatifs : un mur sans profil s'exporte, avec une liste `profiles`
+vide et `null` pour chaque tronçon. **Les voies n'y sont pas** : elles changent à chaque
+renouvellement, et elles sont dans `routes.json`, que QuickDrawn ne transforme pas ; le site les
+dessine lui-même le long des lignes. Il n'y a pas non plus de tailles : le site les déduit de
+l'écart entre les disques, qu'il mesure, et, comme QuickDrawn, ne dessine jamais un disque plus
+grand qu'une taille fixe à l'écran (voir `projet.md`, « Les voies »).
 
 L'export est refusé pour une erreur des lignes : aucune ligne tracée, une ligne sans relais, une
 ligne qui finit sur un relais proposé par le tracé et pas encore validé, deux lignes du même
@@ -92,8 +93,8 @@ facilement, et deux exports d'un même mur se comparent ligne à ligne.
 
 Une place s'écrit `[x, y]` : en pixels de l'image exportée (le `.webp`), depuis son coin en haut à
 gauche, x vers la droite et y vers le bas, en nombres entiers. C'est le centre de ce qui est placé :
-la dégaine, le relais ou le disque. Toutes les places sont dans l'image, bords compris : sinon,
-l'export est refusé.
+la dégaine, le jalon, le relais ou le disque. Toutes les places sont dans l'image, bords compris :
+sinon, l'export est refusé.
 
 ## Le contenu
 
@@ -106,7 +107,7 @@ l'export est refusé.
 | `image` | l'image du mur, à côté du plan dans l'archive : son nom (`file`, toujours `"plan.webp"`), sa largeur (`width`) et sa hauteur (`height`) en pixels |
 | `profiles` | les profils du mur |
 | `lines` | les lignes |
-| `points` | les disques, les dégaines et les relais des lignes |
+| `points` | les disques, les dégaines, les jalons et les relais des lignes |
 
 ### `image` : l'image du mur
 
@@ -116,7 +117,8 @@ les places du fichier s'y rapportent.
 
 ### `profiles` : les profils
 
-Les profils créés à l'étape « Profils », du moins raide au plus raide :
+Les profils créés à l'étape « Profils », du moins raide au plus raide ; la liste est vide pour un
+mur sans profil :
 
 | Champ | Contenu |
 |---|---|
@@ -131,7 +133,7 @@ Les lignes, dans l'ordre de leurs numéros :
 | Champ | Contenu |
 |---|---|
 | `number` | le numéro de la ligne, celui de son disque : `24` |
-| `topRope` | `true` pour une moulinette (un relais seul, sans dégaine dessous), sinon `false` |
+| `topRope` | `true` pour une moulinette (un relais sans dégaine dessous : seul, ou avec des jalons), sinon `false` |
 | `paths` | ses chemins : d'abord le chemin principal, puis ses branches et ses détours, dans l'ordre où ils ont été tracés |
 
 Une ligne a toujours au moins un chemin, et chacun de ses chemins part de son disque et finit sur
@@ -140,16 +142,17 @@ le site écrit son numéro.
 
 ### `paths` : les chemins d'une ligne
 
-Un chemin est le trait que suit une voie : du disque de sa ligne, par les dégaines qu'elle clippe,
-jusqu'à son relais.
+Un chemin est le trait que suit une voie : du disque de sa ligne, par les dégaines qu'elle clippe
+et par ses jalons, jusqu'à son relais.
 
 | Champ | Contenu |
 |---|---|
-| `points` | ses points, par leur numéro (`id` dans `points`) : le disque de sa ligne, puis ses dégaines du bas vers le haut, puis son relais |
+| `points` | ses points, par leur numéro (`id` dans `points`) : le disque de sa ligne, puis ses dégaines et ses jalons du bas vers le haut, puis son relais |
 | `profiles` | le profil de chacun de ses tronçons, du bas vers le haut, par son numéro (`id` dans `profiles`), ou `null` pour un tronçon sans profil |
 
-Un tronçon va d'un point du chemin au suivant : le premier part du disque. `profiles` a donc un
-élément de moins que `points`. Une moulinette n'a qu'un tronçon, de son disque à son relais.
+Un tronçon va d'un point du chemin au suivant, dégaine, jalon ou relais : le premier part du
+disque. `profiles` a donc un élément de moins que `points`. Une moulinette sans jalon n'a qu'un
+tronçon, de son disque à son relais.
 
 Les tronçons communs se reconnaissent sans calcul : deux chemins qui ont les deux mêmes numéros
 l'un après l'autre ont ce tronçon en commun, et le site dessine leurs voies côte à côte. Cela vaut
@@ -160,18 +163,22 @@ les chemins qui le partagent.
 Le site déduit le profil d'une voie des profils des tronçons de son chemin (par exemple
 « vertical - dévers » pour un chemin qui passe de l'un à l'autre).
 
-### `points` : les disques, les dégaines et les relais
+### `points` : les disques, les dégaines, les jalons et les relais
 
-Le disque de chaque ligne, et chaque dégaine et chaque relais des lignes, une seule fois, même quand
-plusieurs chemins y passent. Les points que la détection a trouvés mais qu'aucune ligne n'utilise ne
-sont pas exportés.
+Le disque de chaque ligne, et chaque dégaine, chaque jalon et chaque relais des lignes, une seule
+fois, même quand plusieurs chemins y passent. Les points que la détection a trouvés mais qu'aucune
+ligne n'utilise ne sont pas exportés.
 
 | Champ | Contenu |
 |---|---|
 | `id` | son numéro, de 1 au nombre de points, dans l'ordre où les lignes passent par eux, chacune depuis son disque |
-| `kind` | `"disc"` pour un disque, `"quickdraw"` pour une dégaine, `"anchor"` pour un relais |
+| `kind` | `"disc"` pour un disque, `"quickdraw"` pour une dégaine, `"waypoint"` pour un jalon, `"anchor"` pour un relais |
 | `name` | pour un relais seulement : son nom (voir plus bas), `"24"` ou `"24b"`. Un numéro de point et un nom de relais n'ont rien à voir : dans l'exemple, le relais `"2"` est le point 12 |
 | `at` | sa place |
+
+Un **jalon** est un point par où passe le trait des voies, là où il n'y a pas de dégaine : une ligne
+qui tourne entre deux dégaines, une moulinette qui ne monte pas droit. Le site ne le dessine pas,
+mais fait passer le trait par lui.
 
 Les numéros des points ne durent que le temps d'un export : un autre export du même mur, après une
 correction des lignes, peut les changer. Le site ne doit pas les garder d'un export à l'autre.
