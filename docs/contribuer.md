@@ -13,6 +13,9 @@ Lire, dans cet ordre :
   (le nom de chaque chose en français et dans le code) et les choix techniques ;
 - `docs/projet.md` : l'avancement, le rangement des dossiers, les commandes, et le fonctionnement de
   chaque étape ;
+- `docs/a-faire.md` et `docs/anomalies.md` : ce qui reste à faire, et les défauts connus. Un défaut
+  constaté et pas corrigé tout de suite s'y ajoute, avec sa date ; ce qui est fait ou corrigé en
+  sort ;
 - `docs/format-voies.md` et `docs/format-plan.md` : les fichiers que QuickDrawn lit et écrit.
 
 ## Installer
