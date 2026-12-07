@@ -1,13 +1,13 @@
 # Le projet en détail
 
 Où en est QuickDrawn, le rangement de ses dossiers, ses commandes, et son fonctionnement : les
-méthodes, les réglages et les mesures. Ce qu'il doit faire, et pourquoi, est dans **`BESOINS.md`** ;
+méthodes, les réglages et les mesures. Ce qu'il doit faire, et pourquoi, est dans **`besoins.md`** ;
 les fichiers qu'il lit et écrit, dans `format-voies.md` (la liste des voies) et `format-plan.md`
 (l'export pour le site).
 
 ## Où en est le projet
 
-Démarré le 04/12/2026. Les sept étapes de `BESOINS.md` sont faites, chacune avec son historique
+Démarré le 04/12/2026. Les sept étapes de `besoins.md` sont faites, chacune avec son historique
 d'annulation :
 
 | Étape | Faite le | Reste à faire |
@@ -20,7 +20,7 @@ d'annulation :
 | 6. Voies | 06/12/2026, avec le modèle de fichier | des essais sur d'autres murs |
 | 7. Enregistrement et export | 06/12/2026 | — |
 
-Restent aussi les photos (voir « Les images d'essai » dans `BESOINS.md`), la façon de lancer
+Restent aussi les photos (voir « Les images d'essai » dans `besoins.md`), la façon de lancer
 QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dépôt.
 
 ## Le rangement
@@ -30,7 +30,6 @@ QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dé
 | Fichier | Contenu |
 |---|---|
 | `README.md`, `README.fr.md` | la présentation courte, en anglais et en français : les deux disent la même chose |
-| `BESOINS.md` | ce que doit faire QuickDrawn, et pourquoi |
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
 | `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |
@@ -39,13 +38,11 @@ QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dé
 | Dossier | Contenu |
 |---|---|
 | `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes et leurs corrections), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux lignes, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
-| `docs/` | ce fichier, `format-voies.md` et `format-plan.md` |
-| `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py _essais/plans-inventes`) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
+| `docs/` | la documentation : `besoins.md`, ce que doit faire QuickDrawn, et pourquoi ; ce fichier ; `format-voies.md` et `format-plan.md`, les fichiers que QuickDrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur QuickDrawn |
+| `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
 | `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22 |
 | `output/` | ce que QuickDrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json`, la référence pour mesurer la détection. Chaque image est décrite dans `_exemples/LISEZMOI.md` |
-| `_existant/` | l'ancien outil de tracé des lignes, la maquette de la page du topo et son module d'affichage, copiés du site du club, avec leur mode d'emploi dans `_existant/LISEZMOI.md` |
-| `_essais/` | les sorties des outils et les images de contrôle, à refaire à la demande |
 | `_dist/` | QuickDrawn construit, par `npm run build` |
 
 Les dossiers dont le nom commence par `_` restent sur l'ordinateur : ils ne sont pas dans git et ne
@@ -309,7 +306,7 @@ le cadre et la détection actuels), les profils, les voies, et l'étape affiché
 ## D'où il vient
 
 Le site du club a déjà une page de topo qui affiche le plan de son mur avec ses lignes de voies. Le
-tracé de ces lignes est fait par un outil, copié dans `_existant/` :
+tracé de ces lignes est fait par un outil du site :
 
 - il repère les dégaines comme de petites taches sombres, plus hautes que larges ;
 - mais les relais, les pieds de ligne et les points de passage des lignes courbes sont donnés à la

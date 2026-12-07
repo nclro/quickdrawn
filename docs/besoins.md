@@ -1,10 +1,10 @@
 # Besoins
 
-Ce que doit faire QuickDrawn, et pourquoi. Les décisions ont été prises avec l'utilisateur du 04 au
-06/12/2026 ; l'historique de leurs changements est dans git. Le fonctionnement en détail (méthodes,
-réglages, mesures) et l'avancement sont dans `docs/projet.md`, les fichiers que QuickDrawn lit et
-écrit dans `docs/format-voies.md` et `docs/format-plan.md`. Ce qui reste à décider est à la fin,
-dans « Questions ouvertes ».
+Ce que doit faire QuickDrawn, et pourquoi. Les décisions ont été prises du 04 au 06/12/2026 ;
+l'historique de leurs changements est dans git. Le fonctionnement en détail (méthodes, réglages,
+mesures) et l'avancement sont dans `projet.md`, les fichiers que QuickDrawn lit et écrit dans
+`format-voies.md` et `format-plan.md`. Ce qui reste à décider est à la fin, dans « Questions
+ouvertes ».
 
 ## Le but
 
@@ -108,7 +108,7 @@ ne le défasse pas.
 ## Les voies
 
 **La liste des voies dit tout, QuickDrawn vérifie.** L'utilisateur écrit la liste des voies de
-chaque mur, un fichier JSON au format de `docs/format-voies.md`, avec tout ce que donne le CSV
+chaque mur, un fichier JSON au format de `format-voies.md`, avec tout ce que donne le CSV
 actuel du site (que `tools/csv_to_routes.py` convertit). Une fois les lignes tracées, leurs numéros
 et les noms des relais sont connus : la liste les reprend, et la charger ne sert qu'à la vérifier
 et à montrer les voies sur le plan. Rien ne se règle voie par voie dans QuickDrawn : pour changer
@@ -124,7 +124,7 @@ une voie, on change la liste, puis on la charge de nouveau.
   des noms : le projet retient ceux du moment où la liste est chargée, et un nom qui ne désigne
   plus le même relais est une erreur, qui donne son nouveau nom. C'est plus simple que de figer les
   noms une fois donnés, qu'il faudrait tenir à jour à chaque correction des lignes. Les règles
-  exactes sont dans `docs/format-voies.md`.
+  exactes sont dans `format-voies.md`.
 - **Une voie est reconnue par sa ligne et sa couleur** : une seule voie d'une couleur sur une
   ligne, comme sur le site.
 - **La couleur** est un nom de la palette du mur (« rouge »), un code (« #d22027 »), ou deux couleurs
@@ -163,9 +163,8 @@ une voie, on change la liste, puis on la charge de nouveau.
 - **des traits un peu plus fins que sur le site, séparés par un léger vide**, là où le site fait se
   chevaucher leurs liserés : l'extension du site devra dessiner de même.
 
-**L'extension du site sera adaptée** par l'utilisateur, dans le dossier du site, pour lire l'export
-de QuickDrawn : c'est elle qui dessine les voies sur le plan, d'après les lignes. QuickDrawn
-n'exporte pas aux formats actuels du site.
+**L'extension du site sera adaptée** pour lire l'export de QuickDrawn : c'est elle qui dessine les
+voies sur le plan, d'après les lignes. QuickDrawn n'exporte pas aux formats actuels du site.
 
 ## Les étapes
 
@@ -363,7 +362,7 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
   oublié est une erreur, pour qu'il ne parte pas sur le site. Le nom du mur, la palette et les
   consignes des lignes viennent de la liste déjà chargée, celle du renouvellement précédent ; pour
   un mur nouveau, le nom de l'image et une palette d'exemple. Les exemples suivent la langue de
-  l'écran. Le détail est dans `docs/format-voies.md`.
+  l'écran. Le détail est dans `format-voies.md`.
 
 ### 7. Enregistrement et export
 
@@ -388,7 +387,7 @@ moment) et l'étape affichée.
   la détection.
 
 **L'export pour le site** produit une seule archive `.zip`, au nom de l'image, décrite dans
-`docs/format-plan.md` :
+`format-plan.md` :
 
 - `plan.json`, le plan : chaque disque, dégaine et relais une fois, numéroté ; chaque ligne, avec
   ses chemins, la suite des numéros de leurs points ; les profils de chaque tronçon. Deux chemins
@@ -451,9 +450,9 @@ pour l'afficher dans la salle, ne sera pas fait.
 - **Licence GPL version 3** : n'importe qui peut réutiliser le code, mais une version modifiée et
   diffusée doit rester libre, sous la même licence. Le fichier `LICENSE` sera ajouté à la
   publication.
-- **Tout dossier hors git a un nom qui commence par `_`.** Les images d'essai (`_exemples/`) et le
-  code venu du site du club (`_existant/`) ne sont pas publiés, ni leur description : ils restent
-  seulement sur cet ordinateur, sans historique ni sauvegarde.
+- **Tout dossier hors git a un nom qui commence par `_`.** Les images d'essai (`_exemples/`) ne sont pas
+  publiées, ni leur description : elles restent seulement sur cet ordinateur, sans historique ni
+  sauvegarde.
 
 ## Les images d'essai
 

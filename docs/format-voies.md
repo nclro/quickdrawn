@@ -95,7 +95,8 @@ Règles :
 
 - **Une seule voie d'une couleur donnée sur une ligne** : c'est la ligne et la couleur qui
   reconnaissent une voie.
-- **Pas de profil** : il se règle dans QuickDrawn, sur la ligne ou sur la voie.
+- **Pas de profil** : il se règle dans QuickDrawn, sur la ligne, tronçon par tronçon ; une voie prend
+  celui des tronçons où elle passe.
 - **L'ordre des voies d'une ligne compte** : la première écrite est dessinée à gauche, et sa couleur
   vient en premier autour du disque, en partant du haut. Pour une ligne avec une branche, écrire
   d'abord les voies du côté gauche : quand la branche part à droite, celles qui continuent tout
@@ -190,5 +191,5 @@ python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json --wall "Gra
 | Date (`08/2026`) | `date` (`"2026-08"`) |
 | Consignes (séparées par « / ») | `instructions` (liste) |
 | Consigne de la ligne | `instructions` de la ligne, dans `lines` |
-| Profil (`vertical - dévers+`) | rien : le profil se règle dans QuickDrawn, sur la ligne ou sur la voie |
+| Profil (`vertical - dévers+`) | rien : le profil se règle dans QuickDrawn, sur la ligne, tronçon par tronçon |
 | Relais | `anchor`, quand ce n'est pas le numéro de la ligne : `"24b"` |

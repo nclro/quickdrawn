@@ -18,7 +18,7 @@ its profile (slab, vertical, overhang…), panel by panel; finally loading the l
 template to fill in is downloaded from the lines), to see them side by side and in colour as on the site, with the alerts to correct. The work is kept in the
 browser on its own, and can be downloaded as a `.quickdrawn` file that opens again on another
 computer. The plan and its lines are exported for the club's site, with the image of the wall
-and the list of routes. The requirements are written in `BESOINS.md`.
+and the list of routes. The requirements are written in `docs/besoins.md`.
 
 ## Installation
 
@@ -33,10 +33,12 @@ npm run dev      # starts QuickDrawn: open the address shown (http://localhost:5
 
 ## Documentation (in French)
 
-- `BESOINS.md`: what QuickDrawn must do, and why: its steps and its technical choices;
+- `docs/besoins.md`: what QuickDrawn must do, and why: its steps and its technical choices;
 - `docs/projet.md`: the project in detail (progress, folders, commands, how it works);
 - `docs/format-voies.md`: the routes file to write for each wall;
-- `docs/format-plan.md`: the plan exported for the club's site.
+- `docs/format-plan.md`: the plan exported for the club's site;
+- `docs/contribuer.md`: the rules for working on QuickDrawn (checks, how the code is written, what
+  must never be published).
 
 ## License
 
