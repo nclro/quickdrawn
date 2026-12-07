@@ -2,23 +2,16 @@
 
 **English** | [Français](README.fr.md)
 
-From a picture of a climbing wall, plan or photo (PDF included), QuickDrawn automatically finds the
-quickdraws and the anchors, groups them into lines and draws the path of each route. Everything can
-be fixed by hand, then exported for the club's website.
+From a picture of a climbing wall (plan or photo, PDF included) or a photo of a cliff, QuickDrawn
+automatically finds the quickdraws and the anchors, and groups them into lines, multi-pitch ones
+included. You then give a profile (slab, vertical, overhang…) to each part of a line, and load the
+list of routes to see them drawn on the plan. Everything can be fixed by hand.
 
-The name plays on *quickdraw* and *quick-drawn*.
+The result is a `.zip` archive that contains:
 
-## Status
-
-Started on 4 December 2026 for a climbing club. The first six steps work: opening an image or a
-PDF and choosing the image of the wall in it; turning it, straightening it and keeping only the wall;
-showing a few quickdraws and anchors, so that QuickDrawn finds all the others; then seeing them
-grouped into numbered lines, and correcting everything with a click; giving each part of a line
-its profile (slab, vertical, overhang…), panel by panel; finally loading the list of routes (a
-template to fill in is downloaded from the lines), to see them side by side and in colour as on the site, with the alerts to correct. The work is kept in the
-browser on its own, and can be downloaded as a `.quickdrawn` file that opens again on another
-computer. The plan and its lines are exported for the club's site, with the image of the wall
-and the list of routes. The requirements are written in `docs/besoins.md`.
+- `plan.webp`: the picture of the wall, in WebP format;
+- `plan.json`: all the lines, with their points and their profiles;
+- `routes.json`: the details of the routes on these lines (grade, colour, setter…).
 
 ## Installation
 
