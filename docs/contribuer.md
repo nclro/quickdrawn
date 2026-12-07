@@ -74,6 +74,10 @@ La langue se choisit dans le `user.js` de ce profil (`intl.accept_languages`). P
 (choisir un fichier, cliquer), Firefox se pilote par Marionette (`--marionette`). Un deuxième
 `npm run dev`, à côté d'un premier déjà ouvert, demande `--bypass-lock`.
 
+Après un changement visible de l'interface, refaire les captures de `docs/screenshots.md` avec
+`tools/screenshots.py`, qui pilote Firefox de cette façon (la commande est à la fin de
+`docs/screenshots.md`).
+
 ## Écrire le code
 
 - **Clair** : des noms complets qui disent ce qu'ils désignent (`quickdraws`, `anchorOfLine`,

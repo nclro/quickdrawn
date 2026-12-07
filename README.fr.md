@@ -7,6 +7,10 @@ QuickDrawn repère automatiquement les dégaines et les relais, et les regroupe 
 voies comprises. Vous donnez ensuite un profil (dalle, vertical, dévers…) à chaque portion de ligne,
 puis vous chargez la liste des voies pour les voir dessinées sur le plan. Tout se corrige à la main.
 
+<img src="docs/screenshots/routes.fr.webp" width="700" alt="L'onglet Voies de QuickDrawn, sur un mur inventé">
+
+Les écrans, onglet par onglet : [captures d'écran](docs/screenshots.md).
+
 En sortie, vous obtenez une archive `.zip` qui contient :
 
 - `plan.webp` : l'image du mur, au format WebP ;

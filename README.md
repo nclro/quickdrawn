@@ -7,6 +7,11 @@ automatically finds the quickdraws and the anchors, and groups them into lines, 
 included. You then give a profile (slab, vertical, overhang…) to each part of a line, and load the
 list of routes to see them drawn on the plan. Everything can be fixed by hand.
 
+<img src="docs/screenshots/routes.en.webp" width="700" alt="The Routes tab of QuickDrawn, on an invented wall">
+
+The screens, tab by tab: [screenshots](docs/screenshots.md) (page in French, each screenshot
+also in English).
+
 The result is a `.zip` archive that contains:
 
 - `plan.webp`: the picture of the wall, in WebP format;
