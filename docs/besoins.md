@@ -55,7 +55,9 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 - Le **disque** n'est pas cherché dans l'image : il est posé automatiquement sous la dégaine la plus
   basse, comme sur le site, et se déplace à la main.
 - Une **moulinette** est une ligne sans dégaine : un relais et un disque, et parfois des jalons.
-  Ses voies sont dessinées en tirets, en ligne droite ou par ses jalons.
+  Ses voies sont dessinées en tirets, en ligne droite ou par ses jalons. Si une branche part d'elle
+  par une dégaine, les voies de cette branche sont en trait plein : chaque voie suit la règle de
+  son chemin.
 - Un **jalon** est un point par où passe le trait des voies, là où il n'y a pas de dégaine : pour
   suivre une ligne qui tourne entre deux dégaines, ou tracer une moulinette qui ne monte pas droit.
   Il se place à la main sur la ligne, comme une dégaine. Le site ne le dessine pas : il y fait

@@ -19,7 +19,7 @@ describe('the scene of the routes', () => {
       { route: route('1 right', 1), places: [{ x: 103, y: 500 }, { x: 103, y: 200 }] },
     ];
     const discs = [{ lineId: 1, number: 1, centre: { x: 100, y: 560 }, routes: [['#d22027'], ['#d22027']] }];
-    const scene = routesSceneOf({ traits, paths: [], discs, anchors: [], topRopeLines: new Set(), sizes: SIZES }, INITIAL_VIEW, '1 right', null);
+    const scene = routesSceneOf({ traits, paths: [], discs, anchors: [], topRopeRoutes: new Set(), sizes: SIZES }, INITIAL_VIEW, '1 right', null);
     expect(clickedAt(scene, { x: 110, y: 570 })).toEqual({ kind: 'disc', lineId: 1 });
     expect(clickedAt(scene, { x: 101, y: 300 })).toEqual({ kind: 'route', routeKey: '1 right', lineId: 1 });
     expect(clickedAt(scene, { x: 96, y: 300 })).toEqual({ kind: 'route', routeKey: '1 left', lineId: 1 });
@@ -31,7 +31,7 @@ describe('the scene of the routes', () => {
   });
 
   it('draw a disc at the scale of the view, but never larger than at the other steps, and scale the traits', () => {
-    const drawing = { traits: [], paths: [], discs: [], anchors: [], topRopeLines: new Set<number>(), sizes: SIZES };
+    const drawing = { traits: [], paths: [], discs: [], anchors: [], topRopeRoutes: new Set<string>(), sizes: SIZES };
     const close = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 4 }, null, null);
     const far = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 0.25 }, null, null);
     expect(close.discSizes).toEqual(discSizesAround(DISC_RADIUS));
@@ -45,7 +45,7 @@ describe('the scene of the routes', () => {
       places: [{ x: 100 + offset, y: 560 }, { x: 100 + offset, y: 200 }],
     }));
     const discs = [{ lineId: 1, number: 1, centre: { x: 100, y: 560 }, routes: [['#d22027'], ['#d22027'], ['#d22027']] }];
-    const drawing = { traits, paths: [], discs, anchors: [], topRopeLines: new Set<number>(), sizes: SIZES };
+    const drawing = { traits, paths: [], discs, anchors: [], topRopeRoutes: new Set<string>(), sizes: SIZES };
     const whole = routesSceneOf(drawing, INITIAL_VIEW, null, null);
     expect(whole.traits.map(({ places }) => places[0])).toEqual(traits.map(({ places }) => places[0]));
     const close = routesSceneOf(drawing, { ...INITIAL_VIEW, scale: 4 }, null, null);

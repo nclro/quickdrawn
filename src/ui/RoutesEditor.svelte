@@ -3,7 +3,7 @@
   import { rectangleAround, type Point, type Size } from '../engine/geometry';
   import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
   import { measuresWithDiscs } from '../engine/lines/discs';
-  import { EMPTY_WALL, isTopRope, mainPath, type FramedImage, type Wall } from '../engine/lines/wall';
+  import { EMPTY_WALL, isTopRopePath, mainPath, type FramedImage, type Wall } from '../engine/lines/wall';
   import { sourceBaseName, type WallImage } from '../engine/open/wallImage';
   import { readRouteFile, RouteFileError } from '../engine/routes/routeFile';
   import { routeTemplate } from '../engine/routes/routeTemplate';
@@ -80,14 +80,14 @@
   /** The list of the alerts shows only when there is something to tell: an alert, or a list of routes that could not be loaded. */
   const hasAlerts = $derived(loadFailure !== null || listedAlerts.length > 0);
   const isAlertsShown = $derived(isAlertsOpen && hasAlerts);
-  const topRopeLines = $derived(new Set(current.lines.filter((line) => isTopRope(line, upright)).map(({ id }) => id)));
+  const topRopeRoutes = $derived(new Set(placedNow.placed.filter(({ path }) => isTopRopePath(path, upright)).map(({ key }) => key)));
   // What is drawn, in the upright image: a move or a zoom of the view only puts it on the screen again.
   const drawing: RoutesDrawing = $derived.by(() => {
     const paths = current.lines.flatMap((line) => {
       const disc = discs.get(line.id);
       return line.paths.map((path) => ({
         places: [...(disc === undefined ? [] : [disc]), ...path.flatMap((id) => upright.get(id)?.at ?? [])],
-        isTopRope: topRopeLines.has(line.id),
+        isTopRope: isTopRopePath(path, upright),
       }));
     });
     const sceneDiscs = current.lines.flatMap(({ id, number }) => {
@@ -101,7 +101,7 @@
       return anchor === undefined ? [] : [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name: branchNames.get(id) ?? null }];
     });
     const traits = routeTraits(placedNow.placed, stretches, sizes.traitSpacing);
-    return { traits, paths, discs: sceneDiscs, anchors, topRopeLines, sizes };
+    return { traits, paths, discs: sceneDiscs, anchors, topRopeRoutes, sizes };
   });
   const scene = $derived(routesSceneOf(drawing, view, menuRoute?.key ?? null, alertPlace));
   const statusText = $derived.by(() => {

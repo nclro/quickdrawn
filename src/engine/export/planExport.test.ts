@@ -36,7 +36,7 @@ function routesOn(wall: Wall, lineNumbers: number[]): WallRoutes {
 
 function placesOfPath(plan: ExportedPlan, number: number, pathIndex = 0): [number, number][] {
   const at = new Map(plan.points.map(({ id, at }) => [id, at]));
-  return plan.lines.find((line) => line.number === number)!.paths[pathIndex]!.points.map((id) => at.get(id)!);
+  return plan.lines.find(({ id }) => id === number)!.paths[pathIndex]!.points.map((id) => at.get(id)!);
 }
 
 describe('the plan exported', () => {
@@ -50,11 +50,11 @@ describe('the plan exported', () => {
       const point = pointById.get(id)!;
       return point.kind === 'anchor' ? point.name : null;
     };
-    expect(plan.lines.map(({ number, topRope, paths }) => ({ number, topRope, anchors: paths.map(({ points }) => anchorName(points.at(-1)!)) }))).toEqual([
-      { number: 1, topRope: false, anchors: ['1'] },
-      { number: 2, topRope: false, anchors: ['2'] },
-      { number: 3, topRope: false, anchors: ['3', '3b'] },
-      { number: 5, topRope: true, anchors: ['5'] },
+    expect(plan.lines.map(({ id, paths }) => ({ id, anchors: paths.map(({ points }) => anchorName(points.at(-1)!)) }))).toEqual([
+      { id: 1, anchors: ['1'] },
+      { id: 2, anchors: ['2'] },
+      { id: 3, anchors: ['3', '3b'] },
+      { id: 5, anchors: ['5'] },
     ]);
     const discPlace = (number: number): [number, number] => {
       const disc = discsOf(wall).get(lineNumbered(wall, number).id)!;
@@ -90,7 +90,7 @@ describe('the plan exported', () => {
     expect(path.profiles).toHaveLength(path.points.length - 1);
   });
 
-  it('gives the waypoints of the paths, a stretch up to each, and a line of an anchor and waypoints as a top-rope line', () => {
+  it('gives the waypoints of the paths, a stretch up to each, and those of a top-rope line, which has no quickdraw', () => {
     const wall = wallWithEveryKindOfPath();
     const onSegment = { below: idAt(wall, 100, 440), above: idAt(wall, 100, 380) };
     const bent = withLinePointAdded(wall, 'waypoint', { x: 115, y: 410 }, FRAMED, onSegment);
@@ -98,10 +98,9 @@ describe('the plan exported', () => {
     expect(exportBlocks(withWaypoints, FRAMED)).toEqual([]);
     const plan = exportedPlan(withWaypoints, initialProfiles(), FRAMED);
     const kindOf = new Map(plan.points.map(({ id, kind }) => [id, kind]));
-    const lineOf = (number: number) => plan.lines.find((line) => line.number === number)!;
+    const lineOf = (number: number) => plan.lines.find(({ id }) => id === number)!;
     expect(lineOf(1).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
     expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null, null]);
-    expect(lineOf(5)).toMatchObject({ topRope: true });
     expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'waypoint', 'anchor']);
   });
 
@@ -110,7 +109,7 @@ describe('the plan exported', () => {
     const text = planText(plan);
     expect(JSON.parse(text)).toEqual(plan);
     expect(text).toContain('\n  "profiles": [],\n');
-    expect(text.split('\n').filter((line) => line.startsWith('    {"id":'))).toHaveLength(plan.points.length);
+    expect(text.split('\n').filter((line) => line.startsWith('    {"id":'))).toHaveLength(plan.profiles.length + plan.lines.length + plan.points.length);
   });
 });
 

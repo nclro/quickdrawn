@@ -58,10 +58,10 @@ au même relais, et la ligne 4 est une moulinette.
     {"id":3,"label":"dévers","angle":20}
   ],
   "lines": [
-    {"number":1,"topRope":false,"paths":[{"points":[1,2,3,4,5],"profiles":[2,2,3,3]},{"points":[1,2,3,6,7],"profiles":[2,2,3,null]}]},
-    {"number":2,"topRope":false,"paths":[{"points":[8,9,10,11,12],"profiles":[1,1,2,2]}]},
-    {"number":3,"topRope":false,"paths":[{"points":[13,14,15,16,12],"profiles":[2,2,2,2]}]},
-    {"number":4,"topRope":true,"paths":[{"points":[17,18],"profiles":[2]}]}
+    {"id":1,"paths":[{"points":[1,2,3,4,5],"profiles":[2,2,3,3]},{"points":[1,2,3,6,7],"profiles":[2,2,3,null]}]},
+    {"id":2,"paths":[{"points":[8,9,10,11,12],"profiles":[1,1,2,2]}]},
+    {"id":3,"paths":[{"points":[13,14,15,16,12],"profiles":[2,2,2,2]}]},
+    {"id":4,"paths":[{"points":[17,18],"profiles":[2]}]}
   ],
   "points": [
     {"id":1,"kind":"disc","at":[60,640]},
@@ -132,13 +132,16 @@ Les lignes, dans l'ordre de leurs numéros :
 
 | Champ | Contenu |
 |---|---|
-| `number` | le numéro de la ligne, celui de son disque : `24` |
-| `topRope` | `true` pour une moulinette (un relais sans dégaine dessous : seul, ou avec des jalons), sinon `false` |
+| `id` | le numéro de la ligne, celui de son disque : `24`. C'est lui que les voies donnent (`line` dans `routes.json`) |
 | `paths` | ses chemins : d'abord le chemin principal, puis ses branches et ses détours, dans l'ordre où ils ont été tracés |
 
 Une ligne a toujours au moins un chemin, et chacun de ses chemins part de son disque et finit sur
 un relais. Le disque d'une ligne est donc le premier point de chacun de ses chemins : c'est là que
 le site écrit son numéro.
+
+Les numéros des lignes ne se suivent pas forcément : une ligne supprimée laisse un trou, et un
+numéro peut être donné à la main. Ce ne sont donc pas des places dans la liste, à la différence des
+`id` des profils et des points.
 
 ### `paths` : les chemins d'une ligne
 
@@ -153,6 +156,12 @@ et par ses jalons, jusqu'à son relais.
 Un tronçon va d'un point du chemin au suivant, dégaine, jalon ou relais : le premier part du
 disque. `profiles` a donc un élément de moins que `points`. Une moulinette sans jalon n'a qu'un
 tronçon, de son disque à son relais.
+
+Les voies d'un chemin qui ne passe par aucune dégaine (son relais seul, ou son relais et des
+jalons) se grimpent **en moulinette** : le site les dessine en tirets. Aucun champ ne le dit : le
+site le voit aux genres des points du chemin, chemin par chemin. Une ligne dont le chemin principal
+est ainsi est une moulinette ; si une de ses branches passe par une dégaine, les voies de cette
+branche sont en trait plein. Dans l'exemple, la ligne 4 n'a que son disque et son relais.
 
 Les tronçons communs se reconnaissent sans calcul : deux chemins qui ont les deux mêmes numéros
 l'un après l'autre ont ce tronçon en commun, et le site dessine leurs voies côte à côte. Cela vaut
@@ -198,9 +207,9 @@ QuickDrawn nomme les relais comme à l'étape « Lignes » (voir aussi `format-v
 
 ## Retrouver le chemin d'une voie
 
-Dans `routes.json`, chaque voie donne sa ligne et, quand ce n'est pas celui de sa ligne, le relais
-où elle finit (`line` et `anchor`, voir `format-voies.md`). QuickDrawn retrouve son chemin ainsi,
-et le site peut faire de même :
+Dans `routes.json`, chaque voie donne sa ligne, par son numéro (`id` dans `lines`), et, quand ce
+n'est pas celui de sa ligne, le relais où elle finit (`line` et `anchor`, voir `format-voies.md`).
+QuickDrawn retrouve son chemin ainsi, et le site peut faire de même :
 
 1. une voie **sans relais** suit le premier chemin de sa ligne, le chemin principal ;
 2. une voie **avec un relais** : on cherche le point de ce relais. Le nom se compare sans tenir

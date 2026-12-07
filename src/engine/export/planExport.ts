@@ -3,7 +3,7 @@ import { rectangleContains, type Point, type Size } from '../geometry';
 import { anchorNames } from '../lines/anchorNames';
 import { measuresWithDiscs } from '../lines/discs';
 import { hasNumberOfAnother, topsWithoutAnchor } from '../lines/suspects';
-import { isProposed, isTopRope, type FramedImage, type Line, type LinePointKind, type Wall } from '../lines/wall';
+import { isProposed, type FramedImage, type Line, type LinePointKind, type Wall } from '../lines/wall';
 import { byAngle, chosenProfiles, type WallProfiles } from '../profiles/profiles';
 import { keysOfPath } from '../profiles/stretches';
 import type { Project } from '../project/project';
@@ -50,10 +50,10 @@ export interface ExportedProfile {
   angle: number;
 }
 
+/** A line. A top-rope line has no field of its own: none of its paths goes through a quickdraw. */
 export interface ExportedLine {
-  number: number;
-  /** A top-rope line: no quickdraw under its anchor, which is alone or has waypoints. */
-  topRope: boolean;
+  /** Its number, written on its disc: the routes give it, as their line. */
+  id: number;
   /** Its main path first, then its branches and detours. */
   paths: ExportedPath[];
 }
@@ -191,8 +191,7 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
     .map((line) => {
       const disc = addedId({ kind: 'disc', at: placeOf(discs.get(line.id)!) });
       return {
-        number: line.number,
-        topRope: isTopRope(line, upright),
+        id: line.number,
         paths: line.paths.map((path) => ({
           points: [disc, ...path.map(exportedPointId)],
           profiles: keysOfPath(line.id, path).map((key) => {

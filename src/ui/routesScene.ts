@@ -47,7 +47,7 @@ export interface SceneTrait {
   places: Point[];
   /** One colour code, or two for a two-coloured route. */
   colours: string[];
-  /** Its line has no quickdraw: the trait is dashed. */
+  /** Its path has no quickdraw, climbed top-rope: the trait is dashed. */
   isTopRope: boolean;
   isFaded: boolean;
 }
@@ -61,7 +61,7 @@ export interface SceneDisc {
   routes: string[][];
 }
 
-/** A path of a line, under the routes: thin, and dashed for a line without a quickdraw. */
+/** A path of a line, under the routes: thin, and dashed for a path without a quickdraw. */
 export interface ScenePath {
   places: Point[];
   isTopRope: boolean;
@@ -107,8 +107,8 @@ export interface RoutesDrawing {
   discs: SceneDisc[];
   /** The anchors the paths of the lines go up to. */
   anchors: RouteAnchor[];
-  /** The lines without a quickdraw: their routes are dashed. */
-  topRopeLines: Set<number>;
+  /** The routes, by their keys, whose path has no quickdraw, climbed top-rope: dashed. */
+  topRopeRoutes: Set<string>;
   sizes: RouteSizes;
 }
 
@@ -121,7 +121,7 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
     lineId: route.lineId,
     places: places.map((place) => toScreen(view, place)),
     colours: route.colours.map(({ hex }) => hex),
-    isTopRope: drawing.topRopeLines.has(route.lineId),
+    isTopRope: drawing.topRopeRoutes.has(route.key),
     isFaded: chosenRouteKey !== null && route.key !== chosenRouteKey,
   }));
   return {

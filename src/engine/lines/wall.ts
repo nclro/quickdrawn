@@ -152,10 +152,21 @@ export function endsAtAnchor(path: number[], points: Map<number, UprightPoint>):
   return top !== undefined && points.get(top)?.kind === 'anchor';
 }
 
-/** Whether a line is a top-rope line: its main path goes up to an anchor, with no quickdraw under it, the anchor alone or with waypoints. */
+/**
+ * Whether the routes that follow a path are climbed top-rope: it goes up to an anchor through no
+ * quickdraw, by its anchor alone or by waypoints. They are drawn dashed.
+ */
+export function isTopRopePath(path: number[], points: Map<number, UprightPoint>): boolean {
+  return endsAtAnchor(path, points) && path.every((id) => points.get(id)?.kind !== 'quickdraw');
+}
+
+/**
+ * Whether a line is a top-rope line: its main path is climbed top-rope, and its disc has no
+ * quickdraw to be placed under. A branch or a detour of it may go through quickdraws: the routes
+ * that follow it are not climbed top-rope.
+ */
 export function isTopRope(line: Line, points: Map<number, UprightPoint>): boolean {
-  const main = mainPath(line);
-  return endsAtAnchor(main, points) && main.every((id) => points.get(id)?.kind !== 'quickdraw');
+  return isTopRopePath(mainPath(line), points);
 }
 
 /** The links of a path: each two points next to each other on it, from the bottom up. */

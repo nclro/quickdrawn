@@ -39,7 +39,7 @@ import {
   withDetourUp200,
 } from './testWalls';
 import { tracedWall } from './trace';
-import { isTopRope, lineById, mainPath, pointById, uprightPoints, type Wall } from './wall';
+import { isTopRope, isTopRopePath, lineById, mainPath, pointById, uprightPoints, type Wall } from './wall';
 
 /** The main path of a line goes on from its top. */
 function extended(wall: Wall, lineId: number, following: PathPoint[]): Wall {
@@ -202,6 +202,21 @@ describe('the waypoints', () => {
     const upright = uprightPoints(wall.points, FRAMED);
     expect(isTopRope(topRope, upright)).toBe(true);
     expect(discsOf(wall).get(topRope.id)!.x).toBe(upright.get(idAt(wall, 310, 420))!.at.x);
+  });
+
+  it('make a top-rope line with a branch through a quickdraw: only its routes are not climbed top-rope, and the disc stays in the row', () => {
+    const wall = topRopeThrough(twoLinesAndTopRope(), 3, { x: 320, y: 350 });
+    const following: PathPoint[] = [
+      { what: 'added', kind: 'quickdraw', centre: { x: 360, y: 290 } },
+      { what: 'added', kind: 'anchor', centre: { x: 380, y: ANCHOR_ROW } },
+    ];
+    const withBranch = branched(wall, lineNumbered(wall, 3).id, idAt(wall, 320, 350), following);
+    const line = lineNumbered(withBranch, 3);
+    const upright = uprightPoints(withBranch.points, FRAMED);
+    expect(line.paths.map((path) => isTopRopePath(path, upright))).toEqual([true, false]);
+    expect(isTopRope(line, upright)).toBe(true);
+    const discs = discsOf(withBranch);
+    expect(discs.get(line.id)!.y).toBeCloseTo(discs.get(lineNumbered(withBranch, 2).id)!.y);
   });
 
   it('make a top-rope line that goes lower than the row of discs: its disc stays under its lowest waypoint', () => {
