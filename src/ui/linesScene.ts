@@ -7,6 +7,7 @@ import { isProposed, isTopRope, isTopRopePath, lineById, mainPath, type FramedIm
 import {
   anchorDiamondSquare,
   DISC_RADIUS,
+  DISC_STRING_WIDTH,
   DOUBTFUL_COLOUR,
   drawAnchorDiamond,
   drawAnchorName,
@@ -289,7 +290,6 @@ const EDGE_COLOUR = 'white';
 const EDGE_OPACITY = 0.8;
 const DISC_RING_WIDTH = 1.5;
 const OTHER_PATH_DASH = [6, 4];
-const DISC_STRING_WIDTH = 1.5;
 const QUICKDRAW_LINE_WIDTH = 1.5;
 /** The centre of a point, the place kept for it, is a dot of its colour, ringed with white to show on the dark drawings of the plan. */
 const CENTRE_DOT_RADIUS = 2.5;

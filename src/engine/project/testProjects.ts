@@ -61,7 +61,7 @@ export function sampleProject(): Project {
           { id: 3, label: 'toit', angle: 80 },
         ],
         chosen: [
-          { below: { discOf: wall.lines[0]!.id }, top: 2, profileId: 3 },
+          { below: 1, top: 2, profileId: 3 },
           { below: 2, top: 4, profileId: 1 },
         ],
       },

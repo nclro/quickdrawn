@@ -1,6 +1,6 @@
 import { best, distance, distanceToSegment, type Point, type Rectangle } from '../engine/geometry';
 import { discSizesAround, type DiscSizes, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
-import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
+import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, fillCircle, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -245,13 +245,6 @@ function drawRingedDisc(context: CanvasRenderingContext2D, disc: SceneDisc, size
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(String(disc.number), x, y);
-}
-
-function fillCircle(context: CanvasRenderingContext2D, { x, y }: Point, radius: number, colour: string) {
-  context.beginPath();
-  context.arc(x, y, radius, 0, TURN);
-  context.fillStyle = colour;
-  context.fill();
 }
 
 function drawAlertRing(context: CanvasRenderingContext2D, { x, y }: Point, sizes: DiscSizes) {

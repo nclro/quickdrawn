@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Framing } from '../engine/framing/framing';
-  import { best, distance, rectangleAround, type Point, type Rectangle, type Size } from '../engine/geometry';
+  import { best, distance, rectangleAround, type Point, type Size } from '../engine/geometry';
   import { measuresWithDiscs } from '../engine/lines/discs';
-  import { EMPTY_WALL, type FramedImage, type Wall } from '../engine/lines/wall';
+  import { EMPTY_WALL, endsAtAnchor, mainPath, type FramedImage, type Wall } from '../engine/lines/wall';
   import type { WallImage } from '../engine/open/wallImage';
   import { stretchesBetween, stretchesOfLine, stretchesReachable, stretchOfPlace, type LinePlace } from '../engine/profiles/alongLine';
   import { panelAt, panelsOfStretches, type PanelMap } from '../engine/profiles/panels';
@@ -78,7 +78,7 @@
   const framed: FramedImage = $derived({ image: { width: wallImage.width, height: wallImage.height }, framing: $state.snapshot(framing) });
   const current = $derived(wall ?? EMPTY_WALL);
   const { upright, spacing, discs } = $derived(measuresWithDiscs(current, framed));
-  const stretches = $derived(stretchesOf(current, upright, discs));
+  const stretches = $derived(stretchesOf(current, upright));
   const stretchByKey = $derived(new Map(stretches.map((stretch) => [stretch.key, stretch])));
   const existingKeys = $derived(new Set(stretchByKey.keys()));
   const lineById = $derived(new Map(current.lines.map((line) => [line.id, line])));
@@ -93,18 +93,25 @@
     for (const [key, panel] of panelOf) if (panel !== null) byPanel.set(panel, [...(byPanel.get(panel) ?? []), key]);
     return byPanel;
   });
-  /**
-   * The anchors at the tops of the stretches, in the upright image, each once, with the line of
-   * the first stretch up to it: a click on one gives the whole line.
-   */
+  /** The anchors at the tops of the paths, in the upright image, each once. */
   const anchors = $derived.by(() => {
-    const byPoint = new Map<number, { box: Rectangle; pointId: number; lineId: number }>();
-    for (const { top, lineId } of stretches) {
-      const point = upright.get(top)!;
-      if (point.kind === 'anchor' && !byPoint.has(top)) byPoint.set(top, { box: rectangleAround({ centre: point.at, size: point.size }), pointId: top, lineId });
-    }
-    return [...byPoint.values()];
+    const tops = new Set(current.lines.flatMap(({ paths }) => paths.filter((path) => endsAtAnchor(path, upright)).map((path) => path.at(-1)!)));
+    return [...tops].map((pointId) => {
+      const { at, size } = upright.get(pointId)!;
+      return { box: rectangleAround({ centre: at, size }), pointId };
+    });
   });
+  /**
+   * The discs, in the upright image, each hanging from the first point of its line: the view only
+   * puts them on the screen. A top rope up to its anchor alone has no stretch to give a profile to.
+   */
+  const discList = $derived(
+    current.lines.flatMap((line) => {
+      const centre = discs.get(line.id);
+      if (centre === undefined) return [];
+      return [{ centre, number: line.number, lineId: line.id, bottom: upright.get(mainPath(line)[0]!)!.at, hasStretches: keysOfLine.get(line.id)!.length > 0 }];
+    }),
+  );
   const chosen = $derived(chosenProfiles(profiles.current));
   const menuProfiles = $derived(byAngle(profiles.current.list));
   const strokedLine = $derived(stroke === null ? undefined : lineById.get(stroke.lineId));
@@ -162,16 +169,10 @@
     const lineId = stroke?.lineId ?? (menu === null || menu.mode === 'panel' ? undefined : menu.lineId);
     return lineId === undefined ? null : { keys: new Set(keysOfLine.get(lineId) ?? []), panel: null };
   });
-  const scene = $derived.by(() => {
-    const discList = current.lines.flatMap((line) => {
-      const centre = discs.get(line.id);
-      return centre === undefined ? [] : [{ centre, number: line.number, lineId: line.id }];
-    });
-    return profilesSceneOf(stretches, drawn, profiles.current.list, anchors, discList, view, highlighted);
-  });
+  const scene = $derived(profilesSceneOf(stretches, drawn, profiles.current.list, anchors, discList, view, highlighted));
   const statusText = $derived.by(() => {
     const texts = translation.texts.profiles;
-    if (stretches.length === 0) return texts.noLines;
+    if (current.lines.length === 0) return texts.noLines;
     if (stroke !== null) return texts.strokeHint;
     if (selectedPanel !== null) return texts.panelSelected(keysOfPanel.get(selectedPanel)?.length ?? 0);
     if (findingFailure !== null) return texts.findFailed(findingFailure);

@@ -205,6 +205,11 @@ la légende et les menus, les profils sont rangés par angle.
 - **Le pan d'un tronçon** est celui qui couvre la plus grande partie de son trait, s'il en couvre au
   moins un tiers ; sinon, le tronçon est « hors pan », et la sélection d'aucun pan ne le prend. Un
   coin de pan frôlé entre deux dégaines est ainsi laissé de côté.
+- **Le disque n'a pas de tronçon** : il montre le numéro de la ligne, et peut être mis n'importe
+  où ; ce n'est pas un point de ses chemins. Un fil gris fin le relie au premier point de sa ligne,
+  sans profil. Une moulinette faite de son seul relais n'a donc aucun tronçon : son disque et son
+  relais ne répondent pas au clic, qui va à ce qu'il y a dessous, et elle n'est pas comptée parmi
+  les lignes sans profil. Un jalon placé à son pied lui donne un tronçon, jusqu'au relais.
 - **Le tracé le long d'une ligne** : chaque chemin d'une ligne est une suite de points, du bas vers
   le haut. Le tracé va de l'endroit cliqué jusqu'au tronçon de la ligne le plus proche de la souris,
   en suivant un chemin qui passe par les deux : vers le haut ou vers le bas, sur le tronc ou sur une
@@ -212,9 +217,7 @@ la légende et les menus, les profils sont rangés par angle.
   un clic, Échap l'abandonne.
 - **Chaque choix est gardé avec les deux bouts de son tronçon** : une ligne corrigée à l'étape
   d'avant garde les choix des tronçons qui restent. L'export ne prend que les tronçons du mur tel
-  qu'il est. Limite acceptée : quand on fusionne deux lignes et que la ligne gardée est celle du
-  haut, le tronçon qui partait du disque de celle du bas perd son profil ; « Il reste … tronçons
-  sans profil » le signale.
+  qu'il est.
 - **Au clavier**, quand le menu est ouvert, les touches 1 à 9 choisissent les profils dans l'ordre
   du menu : celles de la rangée des chiffres (sans Maj sur un clavier AZERTY) ou du pavé numérique.
   Une action qui ne change rien (un profil redonné aux tronçons qui l'ont déjà, un libellé retapé à
@@ -224,9 +227,11 @@ la légende et les menus, les profils sont rangés par angle.
 `<nom>.profiles.json` (la suite des profils de chaque ligne, de bas en haut, comme le site du club
 les donne), `npm test` cherche les pans et vérifie que chaque ligne traverse au moins autant de pans
 que son profil a de parties : un profil ne peut changer qu'en passant d'un pan à un autre. Il échoue
-si moins de 90 % des lignes y arrivent. Sur le plan d'essai, les tronçons des lignes de référence se
-posent sur 17 pans (un seul tronçon est hors pan), et 25 lignes sur 26 y arrivent : la dernière ne
-passe que sur deux pans, pour un profil en trois parties.
+si moins de 90 % des lignes y arrivent. Une moulinette faite de son seul relais n'a aucun tronçon,
+donc rien à mesurer : elle est laissée de côté. Sur le plan d'essai, les tronçons des lignes de
+référence se posent sur 17 pans (un seul tronçon est hors pan), et 24 lignes sur 25 y arrivent : la
+dernière ne passe que sur deux pans, pour un profil en trois parties ; la moulinette n'est pas
+comptée.
 
 ## Les voies
 
@@ -243,7 +248,9 @@ passe que sur deux pans, pour un profil en trois parties.
   lettre sont écrits sur le plan, au-dessus de leur relais : celui d'un relais de ligne est le
   numéro de son disque.
 - **Côte à côte, tronçon par tronçon** : là où le nombre de voies change (une branche qui part), le
-  trait se décale d'un cran au point, s'il ne peut pas tourner en un angle proche du point.
+  trait se décale d'un cran au point, s'il ne peut pas tourner en un angle proche du point. Les
+  traits partent du disque de leur ligne, par un fil jusqu'au premier point de leur chemin, où ils
+  sont côte à côte comme sur un tronçon ; ce fil n'a pas de profil.
 - **Le dessin** : un trait de la couleur de la voie, un peu transparent, sur un liseré sombre plus
   large. Sous les voies, les chemins des lignes en trait gris fin montrent ceux qu'une voie peut
   prendre ; par-dessus le bout des traits, les relais sont des losanges gris.
@@ -257,7 +264,7 @@ passe que sur deux pans, pour un profil en trois parties.
   que le rayon des disques des autres étapes, 11 pixels : l'anneau des couleurs a alors un rayon
   d'environ 16,7 pixels, et le numéro environ 14 pixels de haut. Quand les traits d'une ligne
   s'écartent de plus que le rayon de son disque, moins la moitié de leur liseré, leurs départs se
-  resserrent vers son centre, tous dans la même proportion, sur le premier tronçon.
+  resserrent vers son centre, tous dans la même proportion, sur le fil qui part du disque.
 - **Les chevauchements** : deux tronçons qui n'ont ni point ni voie en commun, plus proches que la
   moitié de leurs largeurs, ou deux disques dont les anneaux de couleurs se touchent à l'échelle du
   mur, aux proportions du site (un rayon de 19 pour un écart de 52 entre les disques). Avec la liste

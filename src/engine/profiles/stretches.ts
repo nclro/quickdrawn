@@ -1,22 +1,16 @@
 import type { Point } from '../geometry';
-import { mainPath, type UprightPoint, type Wall } from '../lines/wall';
-
-/** The disc of a line, by the id of the line: where the paths of the line start from. */
-export interface LineDisc {
-  discOf: number;
-}
+import { pathLinks, pathsMainFirst, type UprightPoint, type Wall } from '../lines/wall';
 
 /**
- * A stretch by its two ends: the point it starts from, or the disc of its line, and the point it
- * goes up to. Two lines up to the same first point, such as two top ropes on the same anchor,
- * have each their own stretch, from their own disc.
+ * A stretch by its two ends: a point of a path, and the next one above it. The disc of a line is
+ * on no path: it shows the number of the line, wherever it is put, and starts no stretch.
  */
 export interface StretchEnds {
-  below: number | LineDisc;
+  below: number;
   top: number;
 }
 
-/** A stretch of a line, from the point below, or from the disc, up to a point. */
+/** A stretch of a line, from a point up to the next one. */
 export interface Stretch extends StretchEnds {
   /** Tells it from any other: made of its two ends. */
   key: string;
@@ -33,41 +27,31 @@ export interface Stretch extends StretchEnds {
  * another one has its own stretch up to them.
  */
 export function stretchKey({ below, top }: StretchEnds): string {
-  return typeof below === 'number' ? `${below}-${top}` : `disc${below.discOf}-${top}`;
-}
-
-/** The stretches along a path of a line, by their ends, from its disc up: the one at the index of a point goes up to it. */
-export function endsOfPath(lineId: number, path: number[]): StretchEnds[] {
-  return path.map((top, index) => ({ below: index === 0 ? { discOf: lineId } : path[index - 1]!, top }));
-}
-
-/** The stretches along a path of a line, by their keys, from its disc up. */
-export function keysOfPath(lineId: number, path: number[]): string[] {
-  return endsOfPath(lineId, path).map(stretchKey);
-}
-
-/** Where a stretch starts, in the upright image: its point below, or the disc of its line; undefined when it is not there. */
-export function placeBelow(below: number | LineDisc, upright: Map<number, UprightPoint>, discs: Map<number, Point>): Point | undefined {
-  return typeof below === 'number' ? upright.get(below)?.at : discs.get(below.discOf);
+  return `${below}-${top}`;
 }
 
 /**
- * The stretches of the lines of a wall, each once: a stretch on several paths belongs to the first
- * of them, the main paths of the lines first. The lowest point of a line without a disc has none:
- * nothing is under it yet.
+ * The stretches along a path, by their ends, from the bottom up: the one at an index starts from
+ * the point at that index. A path of its anchor alone, a top rope without waypoints, has none.
  */
-export function stretchesOf(wall: Wall, upright: Map<number, UprightPoint>, discs: Map<number, Point>): Stretch[] {
-  const mainPathsFirst = [
-    ...wall.lines.map((line) => ({ line, path: mainPath(line) })),
-    ...wall.lines.flatMap((line) => line.paths.slice(1).map((path) => ({ line, path }))),
-  ];
+export function endsOfPath(path: number[]): StretchEnds[] {
+  return pathLinks(path).map(({ below, above }) => ({ below, top: above }));
+}
+
+/** The stretches along a path, by their keys, from the bottom up. */
+export function keysOfPath(path: number[]): string[] {
+  return endsOfPath(path).map(stretchKey);
+}
+
+/** The stretches of the lines of a wall, each once: a stretch on several paths belongs to the first of them, the main paths of the lines first. */
+export function stretchesOf(wall: Wall, upright: Map<number, UprightPoint>): Stretch[] {
   const stretches = new Map<string, Stretch>();
-  for (const { line, path } of mainPathsFirst) {
-    for (const { below, top } of endsOfPath(line.id, path)) {
+  for (const { line, path } of pathsMainFirst(wall.lines)) {
+    for (const { below, top } of endsOfPath(path)) {
       const key = stretchKey({ below, top });
+      const from = upright.get(below)?.at;
       const to = upright.get(top)?.at;
-      const from = placeBelow(below, upright, discs);
-      if (stretches.has(key) || to === undefined || from === undefined) continue;
+      if (stretches.has(key) || from === undefined || to === undefined) continue;
       stretches.set(key, { key, below, top, lineId: line.id, from, to });
     }
   }

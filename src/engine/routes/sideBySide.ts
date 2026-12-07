@@ -1,12 +1,13 @@
 /**
  * The routes drawn as on the site of the club: a trait for each, side by side, and a disc under
- * each line, ringed with the colours of its routes. The traits are side by side stretch by stretch,
- * centred on the number of routes there, whatever their line.
+ * each line, ringed with the colours of its routes. The traits start from the disc, up to the first
+ * point of their path, then go up its stretches; they are side by side on each, centred on the
+ * number of routes there, whatever their line.
  */
 import { best, distance, nearestOnSegment, type Point } from '../geometry';
 import { median } from '../lines/columns';
 import type { UprightPoint } from '../lines/wall';
-import { endsOfPath, placeBelow, stretchKey, type StretchEnds } from '../profiles/stretches';
+import { endsOfPath, stretchKey } from '../profiles/stretches';
 import type { PlacedRoute } from './wallRoutes';
 
 /** The sizes of a disc, ringed with the colours of its routes. */
@@ -92,26 +93,46 @@ export function lineSpacing(discs: Map<number, Point>): number | null {
   return median(fromLeft.slice(1).map((disc, index) => distance(fromLeft[index]!, disc)));
 }
 
-/** A stretch with routes: its ends, in the upright image, and its routes, in the order of their traits from the left. */
-export interface RoutedStretch extends StretchEnds {
+/**
+ * A part of the trait of a route: the string from the disc of its line up to the first point of its
+ * path, then each stretch of the path. The string has no profile: the disc only shows the number of
+ * the line, wherever it is put. Two lines whose paths start from the same point, such as two top
+ * ropes on the same anchor, have each their own string, from their own disc.
+ */
+interface TraitPart {
+  key: string;
+  /** The point it starts from; null for the string, which starts from the disc of the line. */
+  below: number | null;
+  top: number;
+}
+
+function partsOfTrait(lineId: number, path: number[]): TraitPart[] {
+  const string = { key: `disc${lineId}-${path[0]!}`, below: null, top: path[0]! };
+  return [string, ...endsOfPath(path).map((ends) => ({ key: stretchKey(ends), ...ends }))];
+}
+
+/**
+ * A stretch with routes, or the string from a disc with those of its line: its ends, in the
+ * upright image, and its routes, in the order of their traits from the left.
+ */
+export interface RoutedStretch extends TraitPart {
   key: string;
   from: Point;
   to: Point;
   routes: PlacedRoute[];
 }
 
-/** The stretches the routes go over, with their routes in the order they come, from the left. */
+/** The strings from the discs and the stretches the routes go over, with their routes in the order they come, from the left. */
 export function routedStretches(placed: PlacedRoute[], upright: Map<number, UprightPoint>, discs: Map<number, Point>): RoutedStretch[] {
   const stretches = new Map<string, RoutedStretch>();
   for (const route of placed) {
-    for (const { below, top } of endsOfPath(route.lineId, route.path)) {
-      const key = stretchKey({ below, top });
+    for (const { key, below, top } of partsOfTrait(route.lineId, route.path)) {
       const known = stretches.get(key);
       if (known !== undefined) {
         known.routes.push(route);
         continue;
       }
-      const from = placeBelow(below, upright, discs);
+      const from = below === null ? discs.get(route.lineId) : upright.get(below)?.at;
       const to = upright.get(top)?.at;
       if (from !== undefined && to !== undefined) stretches.set(key, { key, below, top, from, to, routes: [route] });
     }
@@ -133,10 +154,10 @@ export interface RouteTrait {
 export function routeTraits(placed: PlacedRoute[], stretches: RoutedStretch[], traitSpacing: number): RouteTrait[] {
   const byKey = new Map(stretches.map((stretch) => [stretch.key, stretch]));
   return placed.flatMap((route) => {
-    const ends = endsOfPath(route.lineId, route.path);
-    const along = ends.flatMap((stretch) => byKey.get(stretchKey(stretch)) ?? []);
+    const parts = partsOfTrait(route.lineId, route.path);
+    const along = parts.flatMap(({ key }) => byKey.get(key) ?? []);
     // A stretch with no place, its point gone, leaves the route undrawn.
-    if (along.length !== ends.length) return [];
+    if (along.length !== parts.length) return [];
     return [{ route, places: offsetPolyline(along.map(({ from, to }) => [from, to]), along.map((stretch) => offsetOn(stretch, route, traitSpacing))) }];
   });
 }
@@ -231,8 +252,13 @@ export function overlaps(stretches: RoutedStretch[], discs: Map<number, Point>, 
 }
 
 function shareAPoint(first: RoutedStretch, second: RoutedStretch): boolean {
-  // Two stretches from discs start from no point.
-  return second.top === first.top || second.top === first.below || (typeof second.below === 'number' && (second.below === first.top || second.below === first.below));
+  const secondPoints = pointsOf(second);
+  return pointsOf(first).some((id) => secondPoints.includes(id));
+}
+
+/** The points a stretch joins; the string from a disc, only the point it goes up to. */
+function pointsOf({ below, top }: RoutedStretch): number[] {
+  return below === null ? [top] : [below, top];
 }
 
 /**

@@ -14,6 +14,8 @@ const MARK_SIDE = 12;
 export const TOP_ROPE_DASH = [3, 4];
 /** The radius of a disc, in screen pixels, at every zoom, like the width of the paths: its number is always read the same. */
 export const DISC_RADIUS = 11;
+/** The string from a disc up to the first point of its line: thinner than the paths, as it is only there to tie the disc to its line. */
+export const DISC_STRING_WIDTH = 1.5;
 const DISC_NUMBER_COLOUR = 'white';
 /** The number of a disc is written this high, as a share of its radius. */
 const DISC_NUMBER_SHARE = 1.1;
@@ -38,6 +40,13 @@ export function strokeBox(context: CanvasRenderingContext2D, box: Rectangle, col
   context.strokeStyle = colour;
   context.lineWidth = lineWidth;
   context.strokeRect(box.left, box.top, box.width, box.height);
+}
+
+export function fillCircle(context: CanvasRenderingContext2D, centre: Point, radius: number, colour: string): void {
+  context.beginPath();
+  context.arc(centre.x, centre.y, radius, 0, 2 * Math.PI);
+  context.fillStyle = colour;
+  context.fill();
 }
 
 export function strokeCircle(context: CanvasRenderingContext2D, centre: Point, radius: number, colour: string, lineWidth: number): void {

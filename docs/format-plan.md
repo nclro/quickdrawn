@@ -58,10 +58,10 @@ au même relais, et la ligne 4 est une moulinette.
     {"id":3,"label":"dévers","angle":20}
   ],
   "lines": [
-    {"id":1,"paths":[{"points":[1,2,3,4,5],"profiles":[2,2,3,3]},{"points":[1,2,3,6,7],"profiles":[2,2,3,null]}]},
-    {"id":2,"paths":[{"points":[8,9,10,11,12],"profiles":[1,1,2,2]}]},
-    {"id":3,"paths":[{"points":[13,14,15,16,12],"profiles":[2,2,2,2]}]},
-    {"id":4,"paths":[{"points":[17,18],"profiles":[2]}]}
+    {"id":1,"disc":1,"paths":[{"points":[2,3,4,5],"profiles":[2,3,3]},{"points":[2,3,6,7],"profiles":[2,3,null]}]},
+    {"id":2,"disc":8,"paths":[{"points":[9,10,11,12],"profiles":[1,2,2]}]},
+    {"id":3,"disc":13,"paths":[{"points":[14,15,16,12],"profiles":[2,2,2]}]},
+    {"id":4,"disc":17,"paths":[{"points":[18],"profiles":[]}]}
   ],
   "points": [
     {"id":1,"kind":"disc","at":[60,640]},
@@ -133,11 +133,16 @@ Les lignes, dans l'ordre de leurs numéros :
 | Champ | Contenu |
 |---|---|
 | `id` | le numéro de la ligne, celui de son disque : `24`. C'est lui que les voies donnent (`line` dans `routes.json`) |
+| `disc` | son disque, par son numéro (`id` dans `points`) : c'est là que le site écrit le numéro de la ligne |
 | `paths` | ses chemins : d'abord le chemin principal, puis ses branches et ses détours, dans l'ordre où ils ont été tracés |
 
-Une ligne a toujours au moins un chemin, et chacun de ses chemins part de son disque et finit sur
-un relais. Le disque d'une ligne est donc le premier point de chacun de ses chemins : c'est là que
-le site écrit son numéro.
+Une ligne a toujours au moins un chemin, et chacun de ses chemins finit sur un relais.
+
+**Le disque n'est qu'un repère** : il montre le numéro de la ligne, entouré des couleurs de ses
+voies. QuickDrawn le pose sous la ligne, mais il peut être mis n'importe où, par exemple à côté
+quand la place manque au pied du mur. Ce n'est donc pas le départ des voies : il n'est sur aucun
+chemin, et n'a pas de profil. Le site dessine quand même le trait de chaque voie à partir du disque
+de sa ligne : un fil du disque au premier point du chemin de la voie, puis le long du chemin.
 
 Les numéros des lignes ne se suivent pas forcément : une ligne supprimée laisse un trou, et un
 numéro peut être donné à la main. Ce ne sont donc pas des places dans la liste, à la différence des
@@ -145,29 +150,31 @@ numéro peut être donné à la main. Ce ne sont donc pas des places dans la lis
 
 ### `paths` : les chemins d'une ligne
 
-Un chemin est le trait que suit une voie : du disque de sa ligne, par les dégaines qu'elle clippe
-et par ses jalons, jusqu'à son relais.
+Un chemin est le trait que suit une voie : de son premier point, par les dégaines qu'elle clippe et
+par ses jalons, jusqu'à son relais.
 
 | Champ | Contenu |
 |---|---|
-| `points` | ses points, par leur numéro (`id` dans `points`) : le disque de sa ligne, puis ses dégaines et ses jalons du bas vers le haut, puis son relais |
+| `points` | ses points, par leur numéro (`id` dans `points`) : ses dégaines et ses jalons du bas vers le haut, puis son relais. Le premier est donc une dégaine, un jalon, ou le relais, pour une moulinette qui n'a que lui |
 | `profiles` | le profil de chacun de ses tronçons, du bas vers le haut, par son numéro (`id` dans `profiles`), ou `null` pour un tronçon sans profil |
 
-Un tronçon va d'un point du chemin au suivant, dégaine, jalon ou relais : le premier part du
-disque. `profiles` a donc un élément de moins que `points`. Une moulinette sans jalon n'a qu'un
-tronçon, de son disque à son relais.
+Un tronçon va d'un point du chemin au suivant, dégaine, jalon ou relais. `profiles` a donc un
+élément de moins que `points`. Le fil qui va du disque au premier point n'est pas un tronçon : il
+n'a pas de profil. Une moulinette sans jalon, dont le chemin n'a que son relais, n'a aucun tronçon :
+sa liste `profiles` est vide, et ses voies n'ont pas de profil. Pour lui en donner un, placer un
+jalon à son pied, à l'étape « Lignes » : le tronçon du jalon au relais prend un profil.
 
 Les voies d'un chemin qui ne passe par aucune dégaine (son relais seul, ou son relais et des
 jalons) se grimpent **en moulinette** : le site les dessine en tirets. Aucun champ ne le dit : le
 site le voit aux genres des points du chemin, chemin par chemin. Une ligne dont le chemin principal
 est ainsi est une moulinette ; si une de ses branches passe par une dégaine, les voies de cette
-branche sont en trait plein. Dans l'exemple, la ligne 4 n'a que son disque et son relais.
+branche sont en trait plein. Dans l'exemple, la ligne 4 n'a que son relais.
 
 Les tronçons communs se reconnaissent sans calcul : deux chemins qui ont les deux mêmes numéros
-l'un après l'autre ont ce tronçon en commun, et le site dessine leurs voies côte à côte. Cela vaut
-aussi pour le tronçon qui part du disque : les chemins d'une ligne partent tous de son disque, et
-deux lignes qui montent au même relais ont chacune le sien. Un tronçon a le même profil dans tous
-les chemins qui le partagent.
+l'un après l'autre ont ce tronçon en commun, et le site dessine leurs voies côte à côte. Un tronçon
+a le même profil dans tous les chemins qui le partagent. Le fil qui part d'un disque est propre à sa
+ligne : les voies de la ligne y sont côte à côte, et deux lignes dont les chemins partent du même
+point (deux moulinettes au même relais) ont chacune le leur, depuis leur propre disque.
 
 Le site déduit le profil d'une voie des profils des tronçons de son chemin (par exemple
 « vertical - dévers » pour un chemin qui passe de l'un à l'autre).
@@ -180,7 +187,7 @@ ligne n'utilise ne sont pas exportés.
 
 | Champ | Contenu |
 |---|---|
-| `id` | son numéro, de 1 au nombre de points, dans l'ordre où les lignes passent par eux, chacune depuis son disque |
+| `id` | son numéro, de 1 au nombre de points, ligne par ligne : son disque, puis les points de ses chemins dans l'ordre où ils passent par eux |
 | `kind` | `"disc"` pour un disque, `"quickdraw"` pour une dégaine, `"waypoint"` pour un jalon, `"anchor"` pour un relais |
 | `name` | pour un relais seulement : son nom (voir plus bas), `"24"` ou `"24b"`. Un numéro de point et un nom de relais n'ont rien à voir : dans l'exemple, le relais `"2"` est le point 12 |
 | `at` | sa place |

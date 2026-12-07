@@ -229,7 +229,7 @@ export const fr = {
       close: 'Fermer',
     },
     help: [
-      "**Chaque tronçon** d'une ligne, d'un point au suivant (dégaine, relais ou jalon), prend **la couleur de son profil** ; un **trait gris en pointillés** n'a pas encore de profil.",
+      "**Chaque tronçon** d'une ligne, d'un point au suivant (dégaine, relais ou jalon), prend **la couleur de son profil** ; un **trait gris en pointillés** n'a pas encore de profil. Le **fil fin** qui part du disque n'est pas un tronçon : le disque ne fait que montrer le numéro de la ligne.",
       "**Clic sur un disque ou un relais** : choisir le profil de toute la ligne (**1**, **2**…).",
       "**Clic sur un point ou un tronçon** : le profil choisi part de là et suit la souris le long de la ligne, vers le haut ou vers le bas ; **clic** ou **Entrée** pour finir, **Échap** pour annuler.",
       "**Clic sur un pan**, hors des lignes : ses tronçons sont choisis ; **clic sur l'un d'eux** : choisir leur profil à tous ; nouveau clic sur le pan : les laisser.",

@@ -146,6 +146,11 @@ export function pointById(wall: Wall, id: number): WallPoint | undefined {
   return wall.points.find((point) => point.id === id);
 }
 
+/** The paths of lines, all the main paths first: what several paths share goes to the main path of a line before any branch or detour. */
+export function pathsMainFirst(lines: Line[]): { line: Line; path: number[] }[] {
+  return [...lines.map((line) => ({ line, path: mainPath(line) })), ...lines.flatMap((line) => line.paths.slice(1).map((path) => ({ line, path })))];
+}
+
 /** Whether a path goes up to an anchor, where its routes end. */
 export function endsAtAnchor(path: number[], points: Map<number, UprightPoint>): boolean {
   const top = path.at(-1);

@@ -4,7 +4,7 @@ import type { Point, Rectangle, Size } from '../geometry';
 import { WALL_POINT_KINDS, type DismissedSuspect, type Line, type Wall, type WallPoint, type WallPointKind } from '../lines/wall';
 import type { ImageSource } from '../open/wallImage';
 import { MAX_PROFILE_ANGLE, type ChosenProfile, type Profile, type WallProfiles } from '../profiles/profiles';
-import { stretchKey, type LineDisc } from '../profiles/stretches';
+import { stretchKey } from '../profiles/stretches';
 import { readRouteFile, RouteFileError } from '../routes/routeFile';
 import type { AnchorName, LoadedRouteFile, WallRoutes } from '../routes/wallRoutes';
 import {
@@ -143,14 +143,11 @@ const readWall: Reader<Wall> = (value, place) => {
   return wall;
 };
 
-const readLineDisc = readFields<LineDisc>({ discOf: readInteger });
-/** Where a stretch starts: a point, by its id, or the disc of a line. */
-const readStretchStart: Reader<number | LineDisc> = (value, place) => (typeof value === 'number' ? readInteger(value, place) : readLineDisc(value, place));
 const readProfile = readFields<Profile>({ id: readInteger, label: readString, angle: readWhere(readNumber, (angle) => Math.abs(angle) <= MAX_PROFILE_ANGLE) });
 const readProfilesFields = readFields<WallProfiles>({
   // Each id once.
   list: readWhere(readArray(readProfile), (list) => new Set(list.map(({ id }) => id)).size === list.length),
-  chosen: readArray(readFields<ChosenProfile>({ below: readStretchStart, top: readInteger, profileId: readInteger })),
+  chosen: readArray(readFields<ChosenProfile>({ below: readInteger, top: readInteger, profileId: readInteger })),
 });
 
 /** Profiles of a wall, and each stretch chosen once, for a profile of the list. */

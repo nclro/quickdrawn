@@ -15,8 +15,9 @@ For each wall, the script writes in the output folder, as QuickDrawn's tests rea
 - <name>.examples.json, the frame and the examples a user would give: 3 quickdraws, 3 anchors;
 - <name>.profiles.json, the profiles of each line from the bottom up (dalle, vertical, dévers,
   dévers+, toit), from the angles of the panels under it: in `lines`, each change once, as the
-  site gives them; in `stretches`, the profile of each stretch of each path, from the disc up, by
-  the number of its line, followed by b for its branch (24, 24b).
+  site gives them; in `stretches`, the profile of each stretch of each path, from its first
+  quickdraw up, by the number of its line, followed by b for its branch (24, 24b). As in QuickDrawn,
+  no stretch starts from the disc: a top rope, its anchor alone, has none, and no profile.
 
 Usage:
     python3 tools/invent_plan.py <folder>   (the folder is created if missing)
@@ -329,9 +330,9 @@ class LinePath:
     """A path of a line on the wall: its quickdraws from the bottom, and its anchor."""
     quickdraws: list[Vector]
     anchor: Vector
-    # The triangle of the wall under the middle of each stretch, from the disc up: it tells its profile.
+    # The triangle of the wall under the middle of each stretch, from the first quickdraw up: it tells its profile.
     stretch_facets: list[Facet]
-    # Where the ends of its stretches are, from the disc up to its anchor: x and rise on the wall.
+    # Where the ends of its stretches are, from its first quickdraw up to its anchor: x and rise on the wall.
     stretch_ends: list[tuple[float, float]]
 
 
@@ -426,11 +427,14 @@ def nearest_line(starts: list[float], place: float, left_out: set[int]) -> int:
 
 def path_along(walk: LineWalk, places: list[float], jitters: list[float], anchor_along: float) -> LinePath:
     quickdraws = [walk.point(along, jitter)[0] for along, jitter in zip(places, jitters)]
-    return walked_path(walk, quickdraws, [DISC_ALONG, *places, anchor_along])
+    return walked_path(walk, quickdraws, [*places, anchor_along])
 
 
 def walked_path(walk: LineWalk, quickdraws: list[Vector], ends: list[float]) -> LinePath:
-    """A path along a way, with its quickdraws: its stretches go between the places along it at ends, from the disc up to its anchor."""
+    """
+    A path along a way, with its quickdraws: its stretches go between the places along it at ends, from its first
+    quickdraw up to its anchor. A top rope, its anchor alone, has none.
+    """
     facets = [walk.point((below + above) / 2)[1] for below, above in zip(ends, ends[1:])]
     rises = [walk.rise_at(along) for along in ends]
     return LinePath(quickdraws, walk.point(ends[-1])[0], facets, [(walk.x_at_rise(rise), rise) for rise in rises])
@@ -459,7 +463,7 @@ def bent_path(wall: Wall, walk: LineWalk, start: float, lean: float, places: lis
     kept = [walk.point(along, jitter)[0] for along, jitter in zip(places[:leaves_at + 1], jitters)]
     own_points = [bent_walk.point(along, randomness.uniform(-POINT_JITTER, POINT_JITTER))[0] for along in own]
     # Up to where it leaves, the bent way is that of the line: the places along both are the same.
-    return walked_path(bent_walk, kept + own_points, [DISC_ALONG, *places[:leaves_at + 1], *own, anchor_along])
+    return walked_path(bent_walk, kept + own_points, [*places[:leaves_at + 1], *own, anchor_along])
 
 
 class Canvas:
@@ -634,7 +638,7 @@ def profile_name(angle: float) -> str:
 
 
 def stretch_profile_names(path: LinePath) -> list[str]:
-    """The profile of each stretch of a path, from the disc up: that of the panel under its middle."""
+    """The profile of each stretch of a path, from its first quickdraw up: that of the panel under its middle."""
     return [profile_name(facet.angle()) for facet in path.stretch_facets]
 
 

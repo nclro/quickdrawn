@@ -26,13 +26,15 @@ function isHole(x: number, y: number): boolean {
   return x % 6 === 3 && y % 6 === 3;
 }
 
-/** A stretch from the disc of a line, known by its top point alone. */
+/** The point that all the stretches of these tests start from: each is known by its top point alone. */
+const BOTTOM = 0;
+
 function stretch(top: number, fromX: number, fromY: number, toX: number, toY: number): Stretch {
-  return { key: keyOf(top), below: { discOf: 1 }, top, lineId: 1, from: { x: fromX, y: fromY }, to: { x: toX, y: toY } };
+  return { key: keyOf(top), below: BOTTOM, top, lineId: 1, from: { x: fromX, y: fromY }, to: { x: toX, y: toY } };
 }
 
 function keyOf(top: number): string {
-  return stretchKey({ below: { discOf: 1 }, top });
+  return stretchKey({ below: BOTTOM, top });
 }
 
 describe('panels', () => {

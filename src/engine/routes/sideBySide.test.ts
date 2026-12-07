@@ -59,7 +59,7 @@ describe('routes side by side', () => {
     const joined = byKey.get(stretchKey({ below: second[2]!, top: second[3]! }))!;
     expect(joined.routes).toEqual([white, black]);
     expect(offsetOn(byKey.get(stretchKey({ below: first[1]!, top: first[2]! }))!, red!, SPACING)).toBe(0);
-    expect(stretches.find(({ below, top }) => typeof below !== 'number' && top === first[0])!.from).toEqual(discs.get(lineNumbered(wall, 1).id));
+    expect(stretches.find(({ below, top }) => below === null && top === first[0])!.from).toEqual(discs.get(lineNumbered(wall, 1).id));
     const disc = discs.get(lineNumbered(wall, 1).id)!;
     const anchor = upright.get(second.at(-1)!)!.at;
     const ends = routeTraits(routes, stretches, SPACING).map(({ places }) => [places[0], places.at(-1)]);

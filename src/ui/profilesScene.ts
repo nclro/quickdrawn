@@ -3,13 +3,14 @@ import type { LinePlace } from '../engine/profiles/alongLine';
 import type { PanelMap } from '../engine/profiles/panels';
 import type { Profile } from '../engine/profiles/profiles';
 import type { Stretch } from '../engine/profiles/stretches';
-import { anchorDiamondSquare, DISC_RADIUS, drawAnchorDiamond, drawNumberedDisc, markedSquare, strokeLine, strokeMarkedBox } from './canvasDrawing';
+import { anchorDiamondSquare, DISC_RADIUS, DISC_STRING_WIDTH, drawAnchorDiamond, drawNumberedDisc, fillCircle, markedSquare, strokeLine, strokeMarkedBox } from './canvasDrawing';
 import { mixedColour, type Rgb } from './colourMixing';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
  * The step of the profiles as drawn on the canvas, in its pixels: each stretch in the colour of its
- * profile, and the discs of the lines, to tell them apart. It is what is drawn and what answers the clicks.
+ * profile, and the discs of the lines, to tell them apart, each hanging from the first point of its
+ * line by a string, which has no profile. It is what is drawn and what answers the clicks.
  */
 
 /** A colour of the scale of the profiles, and the angle it stands for, in degrees. */
@@ -38,6 +39,7 @@ const PANEL_TINT = [255, 255, 255, 110];
 
 export interface SceneStretch {
   key: string;
+  below: number;
   top: number;
   lineId: number;
   start: Point;
@@ -52,13 +54,30 @@ export interface SceneDisc {
   centre: Point;
   number: number;
   lineId: number;
+  /** The first point of the main path of its line, where its string goes up to. */
+  bottom: Point;
+  /** Its line has stretches to give a profile to. A top rope up to its anchor alone has none: a click goes through its disc. */
+  hasStretches: boolean;
 }
 
-/** The anchor at the top of a path of a line, drawn as a diamond in the square given. */
+/**
+ * The anchor at the top of a path of a line, drawn as a diamond in the square given. A click on it
+ * gives the line of the stretches up to it, as near it; an anchor that is the top of none goes
+ * through.
+ */
 export interface SceneAnchor {
   square: Rectangle;
   pointId: number;
+  isFaded: boolean;
+}
+
+/** A point at an end of stretches, each once: that a click along a line starts from. */
+export interface ScenePoint {
+  pointId: number;
+  /** The line of its first stretch not faded, or else of its first stretch. */
   lineId: number;
+  at: Point;
+  /** All its stretches fade. */
   isFaded: boolean;
 }
 
@@ -75,6 +94,7 @@ export interface PanelTint {
 export interface ProfilesScene {
   /** Those highlighted last: drawn over the others, and found first. */
   stretches: SceneStretch[];
+  points: ScenePoint[];
   anchors: SceneAnchor[];
   discs: SceneDisc[];
   /** The panel highlighted, tinted over the image: where its profile applies. */
@@ -99,7 +119,8 @@ export function profilesSceneOf(
   /** The profile drawn on each stretch that has one, by its key. */
   drawn: Map<string, number>,
   list: Profile[],
-  anchors: { box: Rectangle; pointId: number; lineId: number }[],
+  /** The anchors at the tops of the paths, each once, in the upright image. */
+  anchors: { box: Rectangle; pointId: number }[],
   discs: SceneDisc[],
   view: View,
   /** In the upright image. */
@@ -107,24 +128,25 @@ export function profilesSceneOf(
 ): ProfilesScene {
   // The colour of a profile follows its angle, and changes with it alone.
   const colours = new Map(list.map(({ id, angle }) => [id, colourOfAngle(angle)]));
-  const sceneStretches = stretches.map(({ key, top, lineId, from, to }) => {
+  const sceneStretches = stretches.map(({ key, below, top, lineId, from, to }) => {
     const profileId = drawn.get(key);
     const colour = profileId === undefined ? null : colours.get(profileId)!;
     const isFaded = highlighted !== null && !highlighted.keys.has(key);
-    return { key, top, lineId, start: toScreen(view, from), end: toScreen(view, to), colour, isFaded };
+    return { key, below, top, lineId, start: toScreen(view, from), end: toScreen(view, to), colour, isFaded };
   });
-  // An anchor is the top of the stretches up to it: it fades with them.
-  const shownTops = new Set(sceneStretches.filter(({ isFaded }) => !isFaded).map(({ top }) => top));
+  const points = pointsOf(sceneStretches);
+  const pointById = new Map(points.map((point) => [point.pointId, point]));
   const panel = highlighted?.panel ?? null;
   return {
     stretches: sceneStretches.sort((first, second) => Number(second.isFaded) - Number(first.isFaded)),
-    anchors: anchors.map(({ box, pointId, lineId }) => ({
+    points,
+    // An anchor fades with the stretches up to it, or, with none, whenever something is highlighted.
+    anchors: anchors.map(({ box, pointId }) => ({
       square: anchorDiamondSquare(rectangleToScreen(view, box)),
       pointId,
-      lineId,
-      isFaded: highlighted !== null && !shownTops.has(pointId),
+      isFaded: pointById.get(pointId)?.isFaded ?? highlighted !== null,
     })),
-    discs: discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre) })),
+    discs: discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre), bottom: toScreen(view, disc.bottom) })),
     panel: panel === null ? null : { mask: panel.mask, rectangle: rectangleToScreen(view, panel.rectangle) },
   };
 }
@@ -143,19 +165,19 @@ export function panelMask(map: PanelMap, panel: number): PanelTint {
 }
 
 /**
- * What of a line is under a place of the canvas: a disc or an anchor, for the whole line; else a
- * quickdraw, the top of a stretch, else a stretch, for a place along it. The nearest, those of
- * what is highlighted first.
+ * What of a line is under a place of the canvas: a disc or an anchor, for the whole line, if it has
+ * stretches; else a point at an end of a stretch, else a stretch, for a place along it. The
+ * nearest, those of what is highlighted first.
  */
 export function lineAt(scene: ProfilesScene, place: Point): ClickedLine | null {
-  const disc = scene.discs.find(({ centre }) => distance(place, centre) <= DISC_RADIUS);
+  const disc = scene.discs.find(({ centre, hasStretches }) => hasStretches && distance(place, centre) <= DISC_RADIUS);
   if (disc !== undefined) return { kind: 'line', lineId: disc.lineId };
   const anchor = scene.anchors.find(({ square }) => rectangleContains(square, place));
-  if (anchor !== undefined) return { kind: 'line', lineId: anchor.lineId };
-  const anchorIds = new Set(scene.anchors.map(({ pointId }) => pointId));
-  const point = nearest(scene.stretches, (stretch) => distance(place, stretch.end));
-  if (point !== null && anchorIds.has(point.top)) return { kind: 'line', lineId: point.lineId };
-  if (point !== null) return { kind: 'along', lineId: point.lineId, place: { kind: 'point', pointId: point.top } };
+  const anchorPoint = anchor === undefined ? undefined : scene.points.find(({ pointId }) => pointId === anchor.pointId);
+  if (anchorPoint !== undefined) return { kind: 'line', lineId: anchorPoint.lineId };
+  const point = nearest(scene.points, ({ at }) => distance(place, at));
+  if (point !== null && scene.anchors.some(({ pointId }) => pointId === point.pointId)) return { kind: 'line', lineId: point.lineId };
+  if (point !== null) return { kind: 'along', lineId: point.lineId, place: { kind: 'point', pointId: point.pointId } };
   const stretch = stretchWithin(scene, place, null);
   return stretch === null ? null : { kind: 'along', lineId: stretch.lineId, place: { kind: 'stretch', key: stretch.key } };
 }
@@ -171,13 +193,28 @@ export function nearestStretch(stretches: Stretch[], place: Point, keys: Set<str
   return best(stretches, ({ key, from, to }) => (keys.has(key) ? distanceToSegment(place, from, to) : null))?.candidate.key ?? null;
 }
 
-/** The stretch within reach of a click by a distance, the nearest, those not faded first. */
-function nearest(stretches: SceneStretch[], distanceTo: (stretch: SceneStretch) => number): SceneStretch | null {
-  const near = stretches
-    .map((stretch) => ({ stretch, distance: distanceTo(stretch) }))
+/** The stretch or the point within reach of a click by a distance, the nearest, those not faded first. */
+function nearest<Candidate extends { isFaded: boolean }>(candidates: Candidate[], distanceTo: (candidate: Candidate) => number): Candidate | null {
+  const near = candidates
+    .map((candidate) => ({ candidate, distance: distanceTo(candidate) }))
     .filter(({ distance }) => distance <= HIT_DISTANCE)
-    .sort((first, second) => Number(first.stretch.isFaded) - Number(second.stretch.isFaded) || first.distance - second.distance);
-  return near[0]?.stretch ?? null;
+    .sort((first, second) => Number(first.candidate.isFaded) - Number(second.candidate.isFaded) || first.distance - second.distance);
+  return near[0]?.candidate ?? null;
+}
+
+/** The points at the ends of the stretches, each once: the lowest point of a line is the top of none. */
+function pointsOf(stretches: SceneStretch[]): ScenePoint[] {
+  const points = new Map<number, ScenePoint>();
+  for (const { below, top, start, end, lineId, isFaded } of stretches) {
+    for (const [pointId, at] of [
+      [below, start],
+      [top, end],
+    ] as const) {
+      const known = points.get(pointId);
+      if (known === undefined || (known.isFaded && !isFaded)) points.set(pointId, { pointId, lineId, at, isFaded });
+    }
+  }
+  return [...points.values()];
 }
 
 const STRETCH_WIDTH = 5;
@@ -190,9 +227,11 @@ const UNSET_WIDTH = 2;
 const UNSET_EDGE_WIDTH = 5;
 const UNSET_DASH = [6, 5];
 const FADED_OPACITY = 0.3;
-/** The top of each stretch, where the next one starts. */
+/** The ends of the stretches, the points of the lines. */
 const JOINT_RADIUS = 3;
 const JOINT_COLOUR = '#263238';
+/** The string from a disc up to its line is in the colour of the disc, as it has no profile; on a white edge, as the stretches. */
+const DISC_STRING_EDGE_WIDTH = 4.5;
 
 export function drawProfilesScene(context: CanvasRenderingContext2D, scene: ProfilesScene, marked: Point | null): void {
   if (scene.panel !== null) {
@@ -200,6 +239,12 @@ export function drawProfilesScene(context: CanvasRenderingContext2D, scene: Prof
     context.drawImage(mask, rectangle.left, rectangle.top, rectangle.width, rectangle.height);
   }
   context.lineCap = 'round';
+  context.setLineDash([]);
+  for (const { centre, bottom } of scene.discs) {
+    const ends = [centre, bottom];
+    strokeLine(context, ends, 'white', DISC_STRING_EDGE_WIDTH, EDGE_OPACITY);
+    strokeLine(context, ends, LINE_END_COLOUR, DISC_STRING_WIDTH, 1);
+  }
   for (const stretch of scene.stretches) {
     const opacity = stretch.isFaded ? FADED_OPACITY : 1;
     const ends = [stretch.start, stretch.end];
@@ -214,12 +259,9 @@ export function drawProfilesScene(context: CanvasRenderingContext2D, scene: Prof
   }
   context.setLineDash([]);
   context.lineCap = 'butt';
-  for (const stretch of scene.stretches) {
-    context.globalAlpha = stretch.isFaded ? FADED_OPACITY : 1;
-    context.beginPath();
-    context.arc(stretch.end.x, stretch.end.y, JOINT_RADIUS, 0, 2 * Math.PI);
-    context.fillStyle = JOINT_COLOUR;
-    context.fill();
+  for (const { at, isFaded } of scene.points) {
+    context.globalAlpha = isFaded ? FADED_OPACITY : 1;
+    fillCircle(context, at, JOINT_RADIUS, JOINT_COLOUR);
   }
   for (const { square, isFaded } of scene.anchors) drawAnchorDiamond(context, square, LINE_END_COLOUR, isFaded ? FADED_OPACITY : 1);
   context.globalAlpha = 1;

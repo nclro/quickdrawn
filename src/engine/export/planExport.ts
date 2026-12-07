@@ -39,7 +39,7 @@ export interface ExportedPlan {
   profiles: ExportedProfile[];
   /** The lines, by their numbers. */
   lines: ExportedLine[];
-  /** The disc of each line, and each quickdraw, waypoint and anchor of the lines once, numbered from 1 in the order the lines go through them. */
+  /** The disc of each line, and each quickdraw, waypoint and anchor of the lines once, numbered from 1: line by line, its disc, then the points of its paths in the order they go through them. */
   points: ExportedPoint[];
 }
 
@@ -54,18 +54,23 @@ export interface ExportedProfile {
 export interface ExportedLine {
   /** Its number, written on its disc: the routes give it, as their line. */
   id: number;
+  /**
+   * Its disc, by its id: where its number is shown, wherever it was put, on none of its paths. The
+   * traits of its routes start from it, up to the first point of their path.
+   */
+  disc: number;
   /** Its main path first, then its branches and detours. */
   paths: ExportedPath[];
 }
 
 export interface ExportedPath {
   /**
-   * Its points, by their ids: the disc of its line, then its quickdraws and waypoints from the bottom
-   * up, then its anchor. Each two points next to each other on it make a stretch: a stretch that
-   * several paths go through has the same two ids in each, and that from the disc is of its line alone.
+   * Its points, by their ids: its quickdraws and waypoints from the bottom up, then its anchor. Each
+   * two points next to each other on it make a stretch: a stretch that several paths go through has
+   * the same two ids in each.
    */
   points: number[];
-  /** The profile of each of its stretches, from the disc up, by its id; null for a stretch without one. */
+  /** The profile of each of its stretches, from the bottom up, by its id; null for a stretch without one. None for a path of its anchor alone. */
   profiles: (number | null)[];
 }
 
@@ -192,9 +197,10 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
       const disc = addedId({ kind: 'disc', at: placeOf(discs.get(line.id)!) });
       return {
         id: line.number,
+        disc,
         paths: line.paths.map((path) => ({
-          points: [disc, ...path.map(exportedPointId)],
-          profiles: keysOfPath(line.id, path).map((key) => {
+          points: path.map(exportedPointId),
+          profiles: keysOfPath(path).map((key) => {
             const profileId = chosen.get(key);
             return profileId === undefined ? null : exportedProfileId.get(profileId)!;
           }),

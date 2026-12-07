@@ -40,7 +40,7 @@ function placesOfPath(plan: ExportedPlan, number: number, pathIndex = 0): [numbe
 }
 
 describe('the plan exported', () => {
-  it('gives each line its paths, from its disc up to an anchor with its name, and each point once, in the places of the image', () => {
+  it('gives each line its disc, apart from its paths, and its paths up to an anchor with its name, each point once, in the places of the image', () => {
     // The framing of FRAMED keeps the whole image: the places exported are those of the image.
     const wall = wallWithEveryKindOfPath();
     const plan = exportedPlan(wall, initialProfiles(), FRAMED);
@@ -60,11 +60,13 @@ describe('the plan exported', () => {
       const disc = discsOf(wall).get(lineNumbered(wall, number).id)!;
       return [Math.round(disc.x + IMAGE.width / 2), Math.round(disc.y + IMAGE.height / 2)];
     };
-    expect(placesOfPath(plan, 1)).toEqual([discPlace(1), ...QUICKDRAW_ROWS.map((y): [number, number] => [100, y]).reverse(), [100, ANCHOR_ROW]]);
-    expect(placesOfPath(plan, 3, 1)).toEqual([discPlace(3), [300, 500], [300, 440], [400, 380], [400, 320], [400, 260], [400, ANCHOR_ROW]]);
-    expect(placesOfPath(plan, 5)).toEqual([discPlace(5), [500, ANCHOR_ROW]]);
-    // The paths of a line start at the same disc.
-    expect(new Set(plan.lines[2]!.paths.map(({ points }) => points[0])).size).toBe(1);
+    expect(placesOfPath(plan, 1)).toEqual([...QUICKDRAW_ROWS.map((y): [number, number] => [100, y]).reverse(), [100, ANCHOR_ROW]]);
+    expect(placesOfPath(plan, 3, 1)).toEqual([[300, 500], [300, 440], [400, 380], [400, 320], [400, 260], [400, ANCHOR_ROW]]);
+    expect(placesOfPath(plan, 5)).toEqual([[500, ANCHOR_ROW]]);
+    expect(plan.lines.map(({ id, disc }) => ({ id, disc: pointById.get(disc) }))).toEqual(
+      [1, 2, 3, 5].map((id) => ({ id, disc: { id: expect.any(Number), kind: 'disc', at: discPlace(id) } })),
+    );
+    expect(plan.lines.flatMap(({ paths }) => paths.flatMap(({ points }) => points)).map((id) => pointById.get(id)!.kind)).not.toContain('disc');
     // Lines 1 to 3 have a disc and 6 points each, the branch 4 more, the top rope a disc and its
     // anchor: the points the branch shares with its line are given once, the two lowest of the
     // fourth column, on no path, not at all.
@@ -73,12 +75,12 @@ describe('the plan exported', () => {
     expect(plan.points.filter((point) => 'name' in point).map(({ kind }) => kind)).toEqual(['anchor', 'anchor', 'anchor', 'anchor', 'anchor']);
   });
 
-  it('gives each path the profile of each of its stretches, from the disc up, numbered from the least steep', () => {
+  it('gives each path the profile of each of its stretches, from the bottom up, numbered from the least steep', () => {
     const wall = wallWithEveryKindOfPath();
     const first = lineNumbered(wall, 1);
     let profiles = withProfileAdded(withProfileAdded(initialProfiles(), 'vertical', 0), 'dalle', -10);
-    const [discStretch, , third] = endsOfPath(first.id, mainPath(first));
-    profiles = withProfileChosen(profiles, [discStretch!], 1);
+    const [lowest, , third] = endsOfPath(mainPath(first));
+    profiles = withProfileChosen(profiles, [lowest!], 1);
     profiles = withProfileChosen(profiles, [third!], 2);
     const plan = exportedPlan(wall, profiles, FRAMED);
     expect(plan.profiles).toEqual([
@@ -86,8 +88,9 @@ describe('the plan exported', () => {
       { id: 2, label: 'vertical', angle: 0 },
     ]);
     const path = plan.lines[0]!.paths[0]!;
-    expect(path.profiles).toEqual([2, null, 1, null, null, null]);
+    expect(path.profiles).toEqual([2, null, 1, null, null]);
     expect(path.profiles).toHaveLength(path.points.length - 1);
+    expect(plan.lines.find(({ id }) => id === 5)!.paths[0]!.profiles).toEqual([]);
   });
 
   it('gives the waypoints of the paths, a stretch up to each, and those of a top-rope line, which has no quickdraw', () => {
@@ -99,9 +102,10 @@ describe('the plan exported', () => {
     const plan = exportedPlan(withWaypoints, initialProfiles(), FRAMED);
     const kindOf = new Map(plan.points.map(({ id, kind }) => [id, kind]));
     const lineOf = (number: number) => plan.lines.find(({ id }) => id === number)!;
-    expect(lineOf(1).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
-    expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null, null]);
-    expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['disc', 'waypoint', 'anchor']);
+    expect(lineOf(1).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['quickdraw', 'quickdraw', 'waypoint', 'quickdraw', 'quickdraw', 'quickdraw', 'anchor']);
+    expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null]);
+    expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['waypoint', 'anchor']);
+    expect(lineOf(5).paths[0]!.profiles).toEqual([null]);
   });
 
   it('is written as JSON, a profile, a line or a point on each line of text', () => {

@@ -223,7 +223,7 @@ export const en: Texts = {
       close: 'Close',
     },
     help: [
-      '**Each stretch** of a line, from a point to the next (quickdraw, anchor or waypoint), takes **the colour of its profile**; a **grey dashed trace** has no profile yet.',
+      '**Each stretch** of a line, from a point to the next (quickdraw, anchor or waypoint), takes **the colour of its profile**; a **grey dashed trace** has no profile yet. The **thin string** from the disc is no stretch: the disc only shows the number of the line.',
       '**Click a disc or an anchor**: choose the profile of the whole line (**1**, **2**…).',
       '**Click a point or a stretch**: the profile chosen starts from there and follows the mouse along the line, up or down; **click** or **Enter** to finish, **Escape** to cancel.',
       '**Click a panel**, away from the lines: its stretches are selected; **click one of them**: choose their profile, for all of them; click the panel again: let them go.',

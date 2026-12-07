@@ -74,7 +74,7 @@ describe('written project', () => {
     expect(await readingFailureOf(damaged)).toEqual({ reason: 'damagedProject', place: 'routes.file.text' });
   });
 
-  it('reads profiles without any, and refuses a profile given twice, a stretch chosen twice, a choice of a profile the wall does not have, or a stretch from no point nor disc', async () => {
+  it('reads profiles without any, and refuses a profile given twice, a stretch chosen twice, a choice of a profile the wall does not have, or a stretch from no point', async () => {
     expect(readWrittenProject({ ...written(), profiles: initialProfiles() }).work.profiles).toEqual(initialProfiles());
     const twice = written();
     twice.profiles.list[1]!.id = twice.profiles.list[0]!.id;

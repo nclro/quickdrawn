@@ -30,14 +30,14 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 | Français | Anglais (code) | Sens |
 |---|---|---|
 | mur | wall | ce que montre l'image |
-| ligne | line | une colonne de dégaines, du disque au relais ; elle porte une ou plusieurs voies |
+| ligne | line | une colonne de dégaines, jusqu'au relais, repérée par son disque ; elle porte une ou plusieurs voies |
 | voie | route | un itinéraire d'escalade sur une ligne (cotation, couleur, ouvreur…) |
 | dégaine | quickdraw | un point d'assurage le long de la ligne |
 | relais | anchor | le point en haut, où finit la voie |
 | jalon | waypoint | un point par où passe le trait des voies, là où il n'y a pas de dégaine |
-| disque | disc | le repère numéroté placé sous la ligne |
+| disque | disc | le repère numéroté de la ligne, posé sous elle ou ailleurs ; il n'est sur aucun de ses chemins |
 | branche | branch | le chemin d'une ligne vers un deuxième relais |
-| chemin | path | la suite de points que suit une voie, du disque à son relais |
+| chemin | path | la suite de points que suit une voie, de son premier point (dégaine, jalon, ou le relais seul d'une moulinette) à son relais |
 | cotation | grade | la difficulté d'une voie (« 6a+ ») |
 | couleur | color | la couleur des prises d'une voie |
 | ouvreur | setter | celui qui a ouvert la voie |
@@ -50,10 +50,12 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 
 ## Ce qu'on décrit
 
-- Une **ligne** part d'un **disque**, le repère numéroté au pied du mur, monte de dégaine en
-  dégaine et finit sur un **relais**. Elle porte une ou plusieurs **voies**.
+- Une **ligne** monte de dégaine en dégaine et finit sur un **relais**. Elle porte une ou plusieurs
+  **voies**. Son **disque**, le repère numéroté au pied du mur, montre son numéro.
 - Le **disque** n'est pas cherché dans l'image : il est posé automatiquement sous la dégaine la plus
-  basse, comme sur le site, et se déplace à la main.
+  basse, comme sur le site, et se déplace à la main. Ce n'est qu'un repère pour l'affichage, pas le
+  départ des voies : on peut le mettre n'importe où, il n'est sur aucun chemin et n'a pas de profil.
+  Les traits des voies partent quand même de lui, par un fil jusqu'au premier point de leur chemin.
 - Une **moulinette** est une ligne sans dégaine : un relais et un disque, et parfois des jalons.
   Ses voies sont dessinées en tirets, en ligne droite ou par ses jalons. Si une branche part d'elle
   par une dégaine, les voies de cette branche sont en trait plein : chaque voie suit la règle de
@@ -62,7 +64,7 @@ Le code est en anglais. Les mots retenus pour chaque notion :
   suivre une ligne qui tourne entre deux dégaines, ou tracer une moulinette qui ne monte pas droit.
   Il se place à la main sur la ligne, comme une dégaine. Le site ne le dessine pas : il y fait
   passer le trait.
-- Une ligne peut avoir plusieurs **chemins**, chacun une suite de points du disque à un relais. Le
+- Une ligne peut avoir plusieurs **chemins**, chacun une suite de points jusqu'à un relais. Le
   premier, le chemin principal, finit au relais de la ligne. Les autres sont :
   - une **branche** : des voies de la ligne finissent sur un relais voisin, par quelques dégaines à
     elles (la ligne 24 et son relais 24b) ;
@@ -73,10 +75,11 @@ Le code est en anglais. Les mots retenus pour chaque notion :
 - Les lignes sont **numérotées de gauche à droite à partir de 1**, comme dans la salle du club. Le
   sens et le premier numéro (27 pour un deuxième mur qui suit) se règlent sur les disques.
 - Le **profil** (dalle, vertical, dévers…) appartient au mur, pas à la voie : chaque ligne est
-  découpée en **tronçons**, d'un point au suivant, et chaque tronçon a son profil. Une voie en
-  hérite le long de son chemin, branche ou détour compris, et peut changer de profil en montant
-  (dévers – vertical – dévers+). Un jalon coupe la ligne en tronçons comme une dégaine : le profil
-  peut y changer. Dans la salle du club, les voies d'une ligne ont toujours le même profil.
+  découpée en **tronçons**, d'un point au suivant, et chaque tronçon a son profil ; du disque au
+  premier point, il n'y en a pas. Une voie en hérite le long de son chemin, branche ou détour
+  compris, et peut changer de profil en montant (dévers – vertical – dévers+). Un jalon coupe la
+  ligne en tronçons comme une dégaine : le profil peut y changer. Dans la salle du club, les voies
+  d'une ligne ont toujours le même profil.
 - **Les profils sont propres à chaque mur** : une salle en a un seul, une autre cinq. Chacun a un
   libellé, dans la langue de la salle, et un angle (sur le site : dalle −18°, vertical 0°,
   dévers 16°, dévers+ 42°). L'angle sert au petit dessin du profil et à ranger les profils du moins
@@ -351,8 +354,10 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
   lignes qui en ont.
 - **Un tronçon est connu par ses deux bouts** : quand la ligne 5 fait un détour par les dégaines de
   la ligne 6, son tronçon A3–B4, qui rejoint la ligne 6, a son propre profil, et les tronçons
-  communs au-dessus ne comptent qu'une fois. Le tronçon qui part d'un disque est celui de sa ligne :
-  deux moulinettes au même relais ont chacune le leur.
+  communs au-dessus ne comptent qu'une fois.
+- **Le disque n'a pas de tronçon** : un fil gris le relie au premier point de sa ligne, sans
+  profil. Une moulinette faite de son seul relais n'a donc aucun tronçon, ni profil : un jalon placé
+  à son pied lui en donne un.
 - **Un choix reste attaché à son tronçon** : si une correction des lignes le fait disparaître, puis
   est annulée, le tronçon revient avec son profil.
 - **La liste des profils se règle ici** : on en ajoute au moment où on les rencontre (« Nouveau

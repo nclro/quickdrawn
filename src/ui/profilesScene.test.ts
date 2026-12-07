@@ -1,5 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { colourOfAngle } from './profilesScene';
+import type { Point } from '../engine/geometry';
+import { stretchKey, type Stretch } from '../engine/profiles/stretches';
+import { colourOfAngle, lineAt, profilesSceneOf, type ProfilesScene } from './profilesScene';
+import { INITIAL_VIEW } from './viewTransform';
+
+/** Where each point of the scenes of the clicks is, on the screen. */
+const PLACES = new Map<number, Point>([
+  [1, { x: 100, y: 500 }],
+  [2, { x: 100, y: 400 }],
+  [3, { x: 100, y: 300 }],
+  [7, { x: 160, y: 400 }],
+  [8, { x: 160, y: 300 }],
+  [9, { x: 300, y: 330 }],
+  [10, { x: 300, y: 260 }],
+  [11, { x: 300, y: 295 }],
+]);
+
+function stretchOf(lineId: number, below: number, top: number): Stretch {
+  return { key: stretchKey({ below, top }), below, top, lineId, from: PLACES.get(below)!, to: PLACES.get(top)! };
+}
+
+/**
+ * Line 1, up the points 1 to 3, with a branch from its lowest point, 1, up to 7 and 8; line 3, from
+ * the point 9 up to its anchor 10; and line 2, a top rope up to its anchor 11 alone, put there to be
+ * clicked through: its disc lies over the branch of line 1, and its anchor over the stretch of line 3.
+ */
+function sceneWithTopRope(): ProfilesScene {
+  const stretches = [stretchOf(1, 1, 2), stretchOf(1, 2, 3), stretchOf(1, 1, 7), stretchOf(1, 7, 8), stretchOf(3, 9, 10)];
+  const anchors = [
+    { box: { left: 290, top: 250, width: 20, height: 20 }, pointId: 10 },
+    { box: { left: 290, top: 285, width: 20, height: 20 }, pointId: 11 },
+  ];
+  const discs = [
+    { centre: { x: 130, y: 450 }, number: 1, lineId: 1, bottom: PLACES.get(1)!, hasStretches: true },
+    { centre: { x: 160, y: 350 }, number: 2, lineId: 2, bottom: PLACES.get(11)!, hasStretches: false },
+  ];
+  return profilesSceneOf(stretches, new Map(), [], anchors, discs, INITIAL_VIEW, null);
+}
 
 /**
  * A half degree never changes a channel by more than this, out of 255 (13 at most, from green
@@ -40,5 +77,22 @@ describe('the colours of the profiles', () => {
     expect(lightness(colourOfAngle(-20))).toBeLessThan(lightness(colourOfAngle(-10)));
     expect(lightness(colourOfAngle(40))).toBeLessThan(lightness(colourOfAngle(20)));
     expect(lightness(colourOfAngle(80))).toBeLessThan(lightness(colourOfAngle(50)));
+  });
+});
+
+describe('a click at the step of the profiles', () => {
+  it('finds the lowest point of a line, which is the top of no stretch, to go up any of its paths', () => {
+    expect(lineAt(sceneWithTopRope(), { x: 101, y: 501 })).toEqual({ kind: 'along', lineId: 1, place: { kind: 'point', pointId: 1 } });
+  });
+
+  it('gives the whole line of the stretches up to an anchor, on its diamond', () => {
+    expect(lineAt(sceneWithTopRope(), { x: 305, y: 255 })).toEqual({ kind: 'line', lineId: 3 });
+  });
+
+  it('goes through the disc and the anchor of a line with no stretch, to what is under them', () => {
+    const scene = sceneWithTopRope();
+    expect(lineAt(scene, { x: 160, y: 350 })).toEqual({ kind: 'along', lineId: 1, place: { kind: 'stretch', key: stretchKey({ below: 7, top: 8 }) } });
+    expect(lineAt(scene, { x: 300, y: 295 })).toEqual({ kind: 'along', lineId: 3, place: { kind: 'stretch', key: stretchKey({ below: 9, top: 10 }) } });
+    expect(lineAt(scene, { x: 130, y: 450 })).toEqual({ kind: 'line', lineId: 1 });
   });
 });
