@@ -19,7 +19,7 @@ For each wall, the script writes in the output folder, as QuickDrawn's tests rea
   the number of its line, followed by b for its branch (24, 24b).
 
 Usage:
-    python3 tools/invent_plan.py _essais/plans-inventes
+    python3 tools/invent_plan.py <folder>   (the folder is created if missing)
 """
 import argparse
 import json
