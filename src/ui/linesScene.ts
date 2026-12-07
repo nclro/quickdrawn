@@ -1,6 +1,6 @@
 import type { PointBox } from '../engine/detection/detection';
 import { toUprightBox } from '../engine/framing/framing';
-import { centredBox, distance, distanceToSegment, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
+import { centredBox, distance, distanceToSegment, grown, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
 import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
 import { linesFromLeft } from '../engine/lines/discs';
 import { isProposed, isTopRope, isTopRopePath, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall, type WallPoint, type WallPointKind } from '../engine/lines/wall';
@@ -18,6 +18,7 @@ import {
   strokeMarkedBox,
   TOP_ROPE_DASH,
 } from './canvasDrawing';
+import { drawCommentMarks, fadedFirst, markOnBox, markOnDiamond, markOnRound, type CommentMark } from './commentMarks';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -37,8 +38,8 @@ import { rectangleToScreen, toScreen, type View } from './viewTransform';
 const LINE_COLOURS = ['#1371bf', '#b34353', '#09816b', '#7659b9', '#398227', '#a04990'];
 /** A point on no line. */
 export const LONE_COLOUR = '#9e9e9e';
-/** A point or a segment answers a click this close to it, in screen pixels. */
-const HIT_DISTANCE = 5;
+/** A point or a segment answers a click this close to it, in screen pixels; a comment shows its text as close. */
+export const HIT_DISTANCE = 5;
 /** A trace that goes along another is drawn beside it, this far, in screen pixels: a gap of 4 pixels between two paths. */
 const BESIDE_OFFSET = 7;
 /**
@@ -64,6 +65,7 @@ export interface ScenePoint {
   isProposed: boolean;
   /** The name of the anchor of a branch, written beside it: the list of the routes gives it to the routes that end there. */
   name: string | null;
+  comment: string | null;
   emphasis: Emphasis;
 }
 
@@ -93,6 +95,8 @@ export interface SceneDisc {
   bottom: Point;
   /** Its line is a top-rope line: its string is dashed, the start of its main path. */
   isTopRope: boolean;
+  /** That of its line. */
+  comment: string | null;
   emphasis: Emphasis;
 }
 
@@ -103,6 +107,8 @@ export interface Scene {
   segments: SceneSegment[];
   discs: SceneDisc[];
   setAside: { box: PointBox; rectangle: Rectangle; emphasis: Emphasis }[];
+  /** On the points and the discs, in the order they are drawn and found. */
+  comments: CommentMark[];
 }
 
 /** What a click is on. */
@@ -144,6 +150,7 @@ export function sceneOf(
     isDoubtful: point.isDoubtful,
     isProposed: isProposed(point),
     name: names.get(point.id) ?? null,
+    comment: point.comment,
     emphasis: emphasisOf(highlightedPoints.has(point.id)),
   }));
   const byNumber = [...wall.lines].sort((first, second) => first.number - second.number);
@@ -167,14 +174,34 @@ export function sceneOf(
     const colour = colours.get(line.id)!;
     const emphasis = emphasisOf(line === highlighted);
     const bottom = screenOf(main[0]!);
-    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: isTopRope(line, upright), emphasis }];
+    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: isTopRope(line, upright), comment: line.comment, emphasis }];
   });
   const setAside = wall.setAside.map((box) => ({
     box,
     rectangle: rectangleToScreen(view, toUprightBox(box, framed.framing, framed.image)),
     emphasis: emphasisOf(false),
   }));
-  return { lineColours: colours, points: byEmphasis(points), segments: byEmphasis(sideBySide(segments)), discs: byEmphasis(sceneDiscs), setAside };
+  const sortedPoints = byEmphasis(points);
+  const sortedDiscs = byEmphasis(sceneDiscs);
+  // The bubbles of the points over those of the discs, as a click finds a point first.
+  const comments = fadedFirst([
+    ...sortedDiscs.flatMap(({ comment, centre, radius, emphasis }) => (comment === null ? [] : [markOnRound(comment, centre, radius, EMPHASIS_OPACITY[emphasis])])),
+    ...sortedPoints.flatMap((point) => (point.comment === null ? [] : [commentOnPoint(point.comment, point)])),
+  ]);
+  return { lineColours: colours, points: sortedPoints, segments: byEmphasis(sideBySide(segments)), discs: sortedDiscs, setAside, comments };
+}
+
+/** A comment on a point, its bubble on the edge of the shape of its kind. */
+function commentOnPoint(text: string, { kind, box, emphasis }: ScenePoint): CommentMark {
+  const opacity = EMPHASIS_OPACITY[emphasis];
+  switch (kind) {
+    case 'quickdraw':
+      return markOnBox(text, box, opacity);
+    case 'anchor':
+      return markOnDiamond(text, box, opacity);
+    case 'waypoint':
+      return markOnRound(text, centredBox(box).centre, WAYPOINT_RADIUS, opacity);
+  }
 }
 
 /** Where a point is drawn and clicked, in pixels of the canvas. */
@@ -251,9 +278,9 @@ function movedAcross(start: Point, end: Point, offset: number): [Point, Point] {
  * Among points, discs or segments, the one drawn on top: those of the line highlighted.
  */
 export function targetAt(scene: Scene, place: Point): SceneTarget | null {
-  const point = scene.points.findLast(({ box }) => rectangleContains(grown(box), place));
+  const point = scene.points.findLast(({ box }) => rectangleContains(grown(box, HIT_DISTANCE), place));
   if (point) return { about: 'point', point };
-  const setAside = scene.setAside.find(({ rectangle }) => rectangleContains(grown(rectangle), place));
+  const setAside = scene.setAside.find(({ rectangle }) => rectangleContains(grown(rectangle, HIT_DISTANCE), place));
   if (setAside) return { about: 'setAside', box: setAside.box, rectangle: setAside.rectangle };
   const disc = scene.discs.findLast(({ centre, radius }) => distance(place, centre) <= radius);
   if (disc) return { about: 'disc', disc };
@@ -267,11 +294,6 @@ export function targetAt(scene: Scene, place: Point): SceneTarget | null {
         Number(first.candidate.isOtherPath) - Number(second.candidate.isOtherPath),
     )[0];
   return segment ? { about: 'segment', segment: segment.candidate } : null;
-}
-
-/** A box made a little larger, so that a small point is easy to click. */
-function grown(box: Rectangle): Rectangle {
-  return { left: box.left - HIT_DISTANCE, top: box.top - HIT_DISTANCE, width: box.width + 2 * HIT_DISTANCE, height: box.height + 2 * HIT_DISTANCE };
 }
 
 /** What is drawn over the scene: what the menu is about, the path being linked, the places worth a look. */
@@ -353,6 +375,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene, marks
     strokeCircle(context, disc.centre, disc.radius, EDGE_COLOUR, DISC_RING_WIDTH);
   }
   context.globalAlpha = 1;
+  drawCommentMarks(context, scene.comments);
   for (const { at, isCurrent } of marks.suspects) {
     strokeCircle(context, at, isCurrent ? CURRENT_SUSPECT_RADIUS : SUSPECT_RADIUS, DOUBTFUL_COLOUR, isCurrent ? CURRENT_SUSPECT_LINE_WIDTH : SUSPECT_LINE_WIDTH);
   }

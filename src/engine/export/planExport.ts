@@ -13,9 +13,9 @@ import { zipArchive } from './zipArchive';
 
 /**
  * The plan as QuickDrawn exports it for the site of the club: the lines and the profiles of their
- * stretches, over an image of the wall, in one zip archive with the list of the routes loaded. The
- * plan holds no route: the site draws them along its lines, from the list. The format is described in
- * docs/format-plan.md.
+ * stretches, with the comments written on them, over an image of the wall, in one zip archive with
+ * the list of the routes loaded. The plan holds no route: the site draws them along its lines, from
+ * the list. The format is described in docs/format-plan.md.
  */
 
 /** The name of the format, written first: it tells an exported plan apart from any other file. */
@@ -61,6 +61,8 @@ export interface ExportedLine {
   disc: number;
   /** Its main path first, then its branches and detours. */
   paths: ExportedPath[];
+  /** Written on its disc at the step of the lines; none when it has none. */
+  comment?: string;
 }
 
 export interface ExportedPath {
@@ -79,14 +81,18 @@ export interface ExportedPath {
  * where the routes go with no quickdraw: the site draws them through it, and draws nothing of it.
  */
 export type ExportedPoint = { id: number } & PlanPoint;
-type PlanPoint =
+type PlanPoint = (
   | { kind: LinePointKind | 'disc'; at: ExportedPlace }
   | {
       kind: 'anchor';
       /** The name the list of the routes writes: the number of a line, or that number and a letter for a branch (24b). */
       name: string;
       at: ExportedPlace;
-    };
+    }
+) & {
+  /** Written on it at the step of the lines; none when it has none, nor on a disc, whose comment is that of its line. */
+  comment?: string;
+};
 
 /**
  * The errors of the lines that keep a wall from being exported, in the order they are told: lines
@@ -183,10 +189,12 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
     return id;
   };
   const exportedIdOfWallPoint = new Map<number, number>();
+  const commentOfPoint = new Map(wall.points.map(({ id, comment }) => [id, comment]));
   // An anchor ends the paths that go through it: each one has a name.
   const addedWallPoint = (id: number): number => {
     const { kind, at } = upright.get(id)!;
-    const exportedId = addedId(kind === 'anchor' ? { kind, name: names.get(id)!, at: placeOf(at) } : { kind, at: placeOf(at) });
+    const comment = commentField(commentOfPoint.get(id)!);
+    const exportedId = addedId(kind === 'anchor' ? { kind, name: names.get(id)!, at: placeOf(at), ...comment } : { kind, at: placeOf(at), ...comment });
     exportedIdOfWallPoint.set(id, exportedId);
     return exportedId;
   };
@@ -205,6 +213,7 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
             return profileId === undefined ? null : exportedProfileId.get(profileId)!;
           }),
         })),
+        ...commentField(line.comment),
       };
     });
   return {
@@ -215,6 +224,11 @@ export function exportedPlan(wall: Wall, profiles: WallProfiles, framed: FramedI
     lines,
     points,
   };
+}
+
+/** A comment as the plan writes it, last of its fields: none when there is none. */
+function commentField(comment: string | null): { comment?: string } {
+  return comment === null ? {} : { comment };
 }
 
 /**

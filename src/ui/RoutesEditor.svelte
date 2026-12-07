@@ -3,7 +3,7 @@
   import { rectangleAround, type Point, type Size } from '../engine/geometry';
   import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
   import { measuresWithDiscs } from '../engine/lines/discs';
-  import { EMPTY_WALL, isTopRopePath, mainPath, type FramedImage, type Wall } from '../engine/lines/wall';
+  import { EMPTY_WALL, idsOnLines, isTopRopePath, mainPath, pointById, type FramedImage, type Wall } from '../engine/lines/wall';
   import { sourceBaseName, type WallImage } from '../engine/open/wallImage';
   import { readRouteFile, RouteFileError } from '../engine/routes/routeFile';
   import { routeTemplate } from '../engine/routes/routeTemplate';
@@ -11,12 +11,13 @@
   import { isError, loadedRouteFile, routesOfList, type PlacedRoute, type RouteAlert, type WallRoutes } from '../engine/routes/wallRoutes';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
+  import CommentTip from './CommentTip.svelte';
   import { downloadFile } from './download';
   import PlanMenu from './PlanMenu.svelte';
   import type { ProjectRoutes } from './projectRoutes.svelte';
   import RouteAlerts, { type ListedAlert } from './RouteAlerts.svelte';
   import { colourText, routeDetails, routeFileFailureText, routeText } from './routeTexts';
-  import { clickedAt, drawRoutesScene, routesSceneOf, type RoutesDrawing } from './routesScene';
+  import { clickedAt, drawRoutesScene, HIT_DISTANCE, routesSceneOf, type RoutesDrawing } from './routesScene';
   import RouteSwatch from './RouteSwatch.svelte';
   import UndoButtons from './UndoButtons.svelte';
   import type { UndoHistory } from './undoHistory.svelte';
@@ -89,18 +90,24 @@
         isTopRope: isTopRopePath(path, upright),
       }));
     });
-    const sceneDiscs = current.lines.flatMap(({ id, number }) => {
+    const sceneDiscs = current.lines.flatMap(({ id, number, comment }) => {
       const centre = discs.get(id);
       const lineRoutes = placedNow.placed.filter(({ lineId }) => lineId === id);
-      return centre === undefined ? [] : [{ lineId: id, number, centre, routes: lineRoutes.map(({ colours }) => colours.map(({ hex }) => hex)) }];
+      return centre === undefined ? [] : [{ lineId: id, number, centre, routes: lineRoutes.map(({ colours }) => colours.map(({ hex }) => hex)), comment }];
     });
     const branchNames = branchAnchorNames(current.lines, names);
     const anchors = [...names.keys()].flatMap((id) => {
       const anchor = upright.get(id);
-      return anchor === undefined ? [] : [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name: branchNames.get(id) ?? null }];
+      if (anchor === undefined) return [];
+      return [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name: branchNames.get(id) ?? null, comment: pointById(current, id)?.comment ?? null }];
+    });
+    const onLines = idsOnLines(current.lines);
+    const commentedPoints = current.points.flatMap(({ id, comment }) => {
+      const at = upright.get(id)?.at;
+      return comment === null || at === undefined || !onLines.has(id) || names.has(id) ? [] : [{ at, comment }];
     });
     const traits = routeTraits(placedNow.placed, stretches, sizes.traitSpacing).map((trait) => ({ ...trait, isTopRope: isTopRopePath(trait.route.path, upright) }));
-    return { traits, paths, discs: sceneDiscs, anchors, sizes };
+    return { traits, paths, discs: sceneDiscs, anchors, commentedPoints, sizes };
   });
   const scene = $derived(routesSceneOf(drawing, view, menuRoute?.key ?? null, alertPlace));
   const statusText = $derived.by(() => {
@@ -306,6 +313,7 @@
 
   {#snippet overImage(canvasSize: Size)}
     {@const texts = translation.texts.routes}
+    <CommentTip marks={scene.comments} reach={HIT_DISTANCE} pointer={menu === null ? pointer : null} {canvasSize} />
     {#if menu !== null}
       {@const target = menu}
       {@const line = lineById.get(target.lineId)}

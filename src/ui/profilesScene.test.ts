@@ -32,10 +32,10 @@ function sceneWithTopRope(): ProfilesScene {
     { box: { left: 290, top: 285, width: 20, height: 20 }, pointId: 11 },
   ];
   const discs = [
-    { centre: { x: 130, y: 450 }, number: 1, lineId: 1, bottom: PLACES.get(1)!, hasStretches: true },
-    { centre: { x: 160, y: 350 }, number: 2, lineId: 2, bottom: PLACES.get(11)!, hasStretches: false },
+    { centre: { x: 130, y: 450 }, number: 1, lineId: 1, bottom: PLACES.get(1)!, hasStretches: true, comment: null },
+    { centre: { x: 160, y: 350 }, number: 2, lineId: 2, bottom: PLACES.get(11)!, hasStretches: false, comment: null },
   ];
-  return profilesSceneOf(stretches, new Map(), [], anchors, discs, INITIAL_VIEW, null);
+  return profilesSceneOf(stretches, new Map(), [], anchors, discs, new Map(), INITIAL_VIEW, null);
 }
 
 /**

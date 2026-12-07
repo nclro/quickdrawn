@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withLinePointAdded } from '../lines/corrections';
+import { withLineComment, withLinePointAdded, withPointComment } from '../lines/corrections';
 import {
   ANCHOR_ROW,
   column,
@@ -16,7 +16,7 @@ import {
 } from '../lines/testWalls';
 import type { Rectangle } from '../geometry';
 import { tracedWall } from '../lines/trace';
-import { mainPath, type FramedImage, type Wall } from '../lines/wall';
+import { idsOnLines, mainPath, type FramedImage, type Wall } from '../lines/wall';
 import { initialProfiles, withProfileAdded, withProfileChosen } from '../profiles/profiles';
 import { endsOfPath } from '../profiles/stretches';
 import { newProject, type Project, type ProjectWork } from '../project/project';
@@ -106,6 +106,25 @@ describe('the plan exported', () => {
     expect(lineOf(1).paths[0]!.profiles).toEqual([null, null, null, null, null, null]);
     expect(lineOf(5).paths[0]!.points.map((id) => kindOf.get(id))).toEqual(['waypoint', 'anchor']);
     expect(lineOf(5).paths[0]!.profiles).toEqual([null]);
+  });
+
+  it('gives the comments of the lines and of their points, last of their fields, and none of a point on no line', () => {
+    const wall = wallWithEveryKindOfPath();
+    const anchor = mainPath(lineNumbered(wall, 2)).at(-1)!;
+    const alone = wall.points.find(({ id }) => !idsOnLines(wall.lines).has(id))!.id;
+    const commented = withLineComment(
+      withPointComment(withPointComment(wall, anchor, 'Relais à resserrer'), alone, 'Dégaine seule'),
+      lineNumbered(wall, 3).id,
+      'Voie école',
+    );
+    expect(exportBlocks(commented, FRAMED)).toEqual([]);
+    const plan = exportedPlan(commented, initialProfiles(), FRAMED);
+    expect(plan.lines.filter((line) => 'comment' in line)).toEqual([expect.objectContaining({ id: 3, comment: 'Voie école' })]);
+    expect(Object.keys(plan.lines.find(({ id }) => id === 3)!).at(-1)).toBe('comment');
+    const anchorOfLine2 = plan.lines.find(({ id }) => id === 2)!.paths[0]!.points.at(-1)!;
+    expect(plan.points.filter((point) => 'comment' in point)).toEqual([
+      { id: anchorOfLine2, kind: 'anchor', name: '2', at: expect.any(Array), comment: 'Relais à resserrer' },
+    ]);
   });
 
   it('is written as JSON, a profile, a line or a point on each line of text', () => {

@@ -69,6 +69,11 @@ export function rectangleContains(rectangle: Rectangle, point: Point): boolean {
   );
 }
 
+/** A rectangle made larger by a margin on each side: a small shape is then easy to point at. */
+export function grown({ left, top, width, height }: Rectangle, margin: number): Rectangle {
+  return { left: left - margin, top: top - margin, width: width + 2 * margin, height: height + 2 * margin };
+}
+
 /** The part of a rectangle inside the bounds: of no width or no height when they do not meet. */
 export function rectangleCutTo(rectangle: Rectangle, bounds: Rectangle): Rectangle {
   const left = Math.max(rectangle.left, bounds.left);

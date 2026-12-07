@@ -25,15 +25,19 @@
     if (next !== null) onRestore(next);
   }
 
-  /** Cmd stands for Ctrl on a Mac. */
+  /** Cmd stands for Ctrl on a Mac. In a field typed in, the keys undo the typing, as anywhere else. */
   function handleKeyDown(event: KeyboardEvent) {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isTypedIn(event.target)) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) undo();
     else if (key === 'y' || key === 'z') redo();
     else return;
-    // The browser would undo on its own as well, in a field of the page.
+    // The browser would undo on its own as well, in a field of the page, such as a slider.
     event.preventDefault();
+  }
+
+  function isTypedIn(target: EventTarget | null): boolean {
+    return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && (target.type === 'text' || target.type === 'number'));
   }
 </script>
 

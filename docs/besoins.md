@@ -181,7 +181,8 @@ voies sur le plan, d'après les lignes. QuickDrawn n'exporte pas aux formats act
 **Annuler et rétablir, à chaque étape.** Chaque étape a son historique : on annule toujours ce
 qu'on voit, et revenir à une étape précédente ne défait rien de la suivante. Ctrl+Z annule, Ctrl+Y
 ou Ctrl+Maj+Z rétablit, et les boutons « Annuler » et « Rétablir » ouvrent la barre d'outils de
-chaque étape. Un geste continu compte pour une seule action (glisser un curseur, tirer un bord du
+chaque étape ; dans un champ où l'on écrit (un commentaire, un numéro), Ctrl+Z annule la frappe,
+comme partout. Un geste continu compte pour une seule action (glisser un curseur, tirer un bord du
 cadre) ; le zoom et la place de la vue ne s'annulent pas. Chaque étape garde ses 100 dernières
 actions, tant que l'image reste ouverte : l'historique n'est pas enregistré avec le projet.
 
@@ -271,7 +272,10 @@ main pour le site :
   droit) ou un jalon (pour faire tourner le trait), couper la ligne, supprimer un chemin en plus ;
 - sur un disque : changer le numéro, fusionner avec une autre ligne (pour recoller une colonne
   coupée en deux), supprimer la ligne, remettre le disque à sa place. Un disque glissé propose
-  d'aligner les autres sur lui.
+  d'aligner les autres sur lui ;
+- sur une dégaine, un relais, un jalon ou un disque : écrire un commentaire (« Maillon usé »), en
+  bas du menu, au-dessus de « Fermer ». Celui d'un disque vaut pour sa ligne ; une ligne sans
+  disque le montre dans le menu de ses traits.
 
 Ce qu'on clique met sa ligne en évidence : elle passe par-dessus les autres, qui pâlissent, et ses
 points se prennent avant les leurs, là où les lignes se serrent.
@@ -308,6 +312,18 @@ Ce qui a été décidé :
 - **La numérotation se fait ici**, sur les disques. Changer le numéro du premier ou du dernier disque
   de la rangée propose de renuméroter les autres à partir de lui (27 à gauche donne 28, 29… vers la
   droite). Les lignes sans disque ont un numéro qui ne se voit pas, pris après ceux de la rangée.
+- **Un commentaire se voit sans gêner les lignes** : un point ou un disque commenté porte une bulle
+  sombre en haut à droite, ici (même sur un point qui n'est sur aucune ligne) et aux étapes
+  « Profils » et « Voies ». Elle garde la même taille à l'écran à tous les zooms, assez grande pour
+  se voir sur le mur entier, assez petite pour ne pas cacher les lignes voisines ; le texte n'est
+  pas écrit sur le plan. Le survol le montre (ses trois premières lignes), à chacune de ces étapes ;
+  le menu de l'étape « Lignes », en entier. Le commentaire suit son point quand il change de genre,
+  de ligne ou de place, et disparaît avec lui. Celui d'une ligne suit son disque : une ligne coupée
+  le donne à la partie du haut ; deux lignes fusionnées gardent les deux (une seule fois s'ils sont
+  pareils), comme une ligne reprise entière par un chemin et celle qui la reprend. Il est gardé
+  avec le projet, et exporté pour le site, avec sa ligne ou son point (un point qu'aucune ligne
+  n'utilise ne l'est pas, ni son commentaire). « Retracer toutes les lignes » le perd, comme toute
+  correction.
 - **Les endroits suspects sont signalés** et montrés un par un (« Il reste 15 endroits à
   corriger ») : une ligne sans relais, un grand écart entre deux points (sans doute une dégaine
   manquée), une ligne très courte, un point douteux, deux lignes du même numéro. L'outil du site
@@ -397,8 +413,8 @@ est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
 
 **Le projet** garde tout le travail sur une image, pour le reprendre plus tard : l'image d'origine en
 pleine résolution, le cadre, les exemples et les sensibilités, chaque point avec son origine, les
-lignes et leurs chemins, les profils, la liste des voies chargée (avec les noms des relais à ce
-moment) et l'étape affichée.
+lignes et leurs chemins, les commentaires, les profils, la liste des voies chargée (avec les noms
+des relais à ce moment) et l'étape affichée.
 
 - **Il s'enregistre tout seul dans le navigateur**, peu après chaque changement : on ferme l'onglet,
   on retrouve le travail le lendemain. L'écran de départ liste les projets enregistrés, le plus
@@ -421,8 +437,9 @@ moment) et l'étape affichée.
 - `plan.json`, le plan : chaque disque, dégaine, jalon et relais une fois, numéroté ; chaque ligne,
   avec ses chemins, la suite des numéros de leurs points ; le profil de chaque tronçon, s'il en a
   un. Deux chemins qui passent par le même tronçon ont les deux mêmes numéros : le site trouve les
-  tronçons communs sans calcul. Le nom d'un relais est écrit une fois, sur son point. Pas de
-  tailles : le site les déduit de l'écart entre les disques ;
+  tronçons communs sans calcul. Le nom d'un relais est écrit une fois, sur son point, comme le
+  commentaire d'un point ; celui d'un disque, sur sa ligne. Pas de tailles : le site les déduit de
+  l'écart entre les disques ;
 - `plan.webp`, l'image du mur recadrée et redressée, en pleine largeur, pour rester nette quand on
   l'agrandit sur téléphone ;
 - `routes.json`, **la liste des voies chargée, telle quelle** : QuickDrawn ne transforme pas les

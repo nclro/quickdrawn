@@ -40,6 +40,19 @@ describe('written project', () => {
     expect(await readingFailureOf(value)).toEqual({ reason: 'damagedProject', place: 'detection.examples[0].kind' });
   });
 
+  it('reads the comments of the points and of the discs, none in a project written before them, and refuses an empty one', async () => {
+    const work = readWrittenProject(written()).work;
+    expect(work.wall!.points.map(({ comment }) => comment).filter((comment) => comment !== null)).toEqual(['Maillon usé']);
+    expect(work.wall!.lines.map(({ comment }) => comment)).toEqual(['Voie école', null]);
+    const before = written();
+    for (const part of [...before.wall!.points, ...before.wall!.lines]) delete (part as { comment?: string | null }).comment;
+    const { points, lines } = readWrittenProject(before).work.wall!;
+    expect([...points, ...lines].every(({ comment }) => comment === null)).toBe(true);
+    const empty = written();
+    empty.wall!.lines[1]!.comment = ' ';
+    expect(await readingFailureOf(empty)).toEqual({ reason: 'damagedProject', place: 'wall.lines[1].comment' });
+  });
+
   it('refuses a path through a point the wall does not have', async () => {
     const value = written();
     value.wall!.lines[0]!.paths[0]!.push(value.wall!.nextId + 1);

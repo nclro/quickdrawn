@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { clamp, type Rectangle, type Size } from '../engine/geometry';
+  import type { Rectangle, Size } from '../engine/geometry';
+  import { placeBeside } from './placeBeside';
 
   /**
    * A menu laid over the image, of what can be done with what it is about: under it, or above it
@@ -19,9 +20,6 @@
     children: Snippet;
   } = $props();
 
-  /** Between the menu and what it is about, in screen pixels. */
-  const MENU_GAP = 6;
-
   let width = $state(0);
   let height = $state(0);
 
@@ -30,14 +28,7 @@
     menu.querySelector<HTMLElement>('button, input')?.focus();
   }
 
-  const place = $derived.by(() => {
-    const below = about.top + about.height + MENU_GAP;
-    const top = below + height <= canvasSize.height ? below : about.top - MENU_GAP - height;
-    return {
-      x: clamp(about.left, 0, Math.max(0, canvasSize.width - width)),
-      y: clamp(top, 0, Math.max(0, canvasSize.height - height)),
-    };
-  });
+  const place = $derived(placeBeside(about, { width, height }, canvasSize, 'below'));
 </script>
 
 <div

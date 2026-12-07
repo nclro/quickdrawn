@@ -13,22 +13,24 @@ Réunis dans une archive, ces fichiers ne peuvent pas être séparés, ni renomm
 C'est ce que l'extension du site lit pour afficher le topo. Ce document décrit `plan.json`, pour
 adapter l'extension.
 
-Format **version 1**, décidé le 06/12/2026.
+Format **version 1**, décidé le 06/12/2026 ; les commentaires y sont depuis le 07/12/2026, dans un
+champ facultatif, que le site peut ignorer.
 
 Un exemple complet est dans le dépôt : `output/plan.json`, `output/plan.webp` et
 `output/routes.json`, le contenu de l'archive exportée du projet `input/plan.quickdrawn` (un mur
-inventé, avec une branche, un relais commun à deux lignes, une moulinette et des jalons), avec sa
-liste des voies `input/plan.routes.json`.
+inventé, avec une branche, un relais commun à deux lignes, une moulinette, des jalons et des
+commentaires), avec sa liste des voies `input/plan.routes.json`.
 
 ## Ce qu'il contient, et ce qu'il ne contient pas
 
 Le plan contient ce qui change rarement : les lignes, leurs chemins et les profils de leurs
-tronçons. Les profils sont facultatifs : un mur sans profil s'exporte, avec une liste `profiles`
-vide et `null` pour chaque tronçon. **Les voies n'y sont pas** : elles changent à chaque
-renouvellement, et elles sont dans `routes.json`, que QuickDrawn ne transforme pas ; le site les
-dessine lui-même le long des lignes. Il n'y a pas non plus de tailles : le site les déduit de
-l'écart entre les disques, qu'il mesure, et, comme QuickDrawn, ne dessine jamais un disque plus
-grand qu'une taille fixe à l'écran (voir `projet.md`, « Les voies »).
+tronçons, et les commentaires écrits sur les lignes et sur leurs points. Les profils sont
+facultatifs : un mur sans profil s'exporte, avec une liste `profiles` vide et `null` pour chaque
+tronçon. **Les voies n'y sont pas** : elles changent à chaque renouvellement, et elles sont dans
+`routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des lignes.
+Il n'y a pas non plus de tailles : le site les déduit de l'écart entre les disques, qu'il mesure,
+et, comme QuickDrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
+`projet.md`, « Les voies »).
 
 L'export est refusé pour une erreur des lignes : aucune ligne tracée, une ligne sans relais, une
 ligne qui finit sur un relais proposé par le tracé et pas encore validé, deux lignes du même
@@ -45,7 +47,8 @@ puisse écrire.
 ## Un exemple
 
 Un petit mur de quatre lignes : la ligne 1 a une branche (son relais `1b`), les lignes 2 et 3 montent
-au même relais, et la ligne 4 est une moulinette.
+au même relais, et la ligne 4 est une moulinette. La ligne 4 et une dégaine de la ligne 2 ont un
+commentaire.
 
 ```json
 {
@@ -61,7 +64,7 @@ au même relais, et la ligne 4 est une moulinette.
     {"id":1,"disc":1,"paths":[{"points":[2,3,4,5],"profiles":[2,3,3]},{"points":[2,3,6,7],"profiles":[2,3,null]}]},
     {"id":2,"disc":8,"paths":[{"points":[9,10,11,12],"profiles":[1,2,2]}]},
     {"id":3,"disc":13,"paths":[{"points":[14,15,16,12],"profiles":[2,2,2]}]},
-    {"id":4,"disc":17,"paths":[{"points":[18],"profiles":[]}]}
+    {"id":4,"disc":17,"paths":[{"points":[18],"profiles":[]}],"comment":"Corde en place pour les cours"}
   ],
   "points": [
     {"id":1,"kind":"disc","at":[60,640]},
@@ -73,7 +76,7 @@ au même relais, et la ligne 4 est une moulinette.
     {"id":7,"kind":"anchor","name":"1b","at":[105,85]},
     {"id":8,"kind":"disc","at":[140,642]},
     {"id":9,"kind":"quickdraw","at":[140,560]},
-    {"id":10,"kind":"quickdraw","at":[142,440]},
+    {"id":10,"kind":"quickdraw","at":[142,440],"comment":"Maillon usé, à changer"},
     {"id":11,"kind":"quickdraw","at":[139,320]},
     {"id":12,"kind":"anchor","name":"2","at":[180,95]},
     {"id":13,"kind":"disc","at":[220,640]},
@@ -135,6 +138,7 @@ Les lignes, dans l'ordre de leurs numéros :
 | `id` | le numéro de la ligne, celui de son disque : `24`. C'est lui que les voies donnent (`line` dans `routes.json`) |
 | `disc` | son disque, par son numéro (`id` dans `points`) : c'est là que le site écrit le numéro de la ligne |
 | `paths` | ses chemins : d'abord le chemin principal, puis ses branches et ses détours, dans l'ordre où ils ont été tracés |
+| `comment` | facultatif : le commentaire écrit sur son disque à l'étape « Lignes » (voir plus bas) ; absent quand elle n'en a pas |
 
 Une ligne a toujours au moins un chemin, et chacun de ses chemins finit sur un relais.
 
@@ -183,7 +187,7 @@ Le site déduit le profil d'une voie des profils des tronçons de son chemin (pa
 
 Le disque de chaque ligne, et chaque dégaine, chaque jalon et chaque relais des lignes, une seule
 fois, même quand plusieurs chemins y passent. Les points que la détection a trouvés mais qu'aucune
-ligne n'utilise ne sont pas exportés.
+ligne n'utilise ne sont pas exportés, ni leurs commentaires.
 
 | Champ | Contenu |
 |---|---|
@@ -191,6 +195,7 @@ ligne n'utilise ne sont pas exportés.
 | `kind` | `"disc"` pour un disque, `"quickdraw"` pour une dégaine, `"waypoint"` pour un jalon, `"anchor"` pour un relais |
 | `name` | pour un relais seulement : son nom (voir plus bas), `"24"` ou `"24b"`. Un numéro de point et un nom de relais n'ont rien à voir : dans l'exemple, le relais `"2"` est le point 12 |
 | `at` | sa place |
+| `comment` | facultatif, pour une dégaine, un jalon ou un relais : le commentaire écrit sur lui à l'étape « Lignes » (voir plus bas) ; absent quand il n'en a pas. Un disque n'en a jamais : le commentaire écrit sur lui est celui de sa ligne, dans `lines` |
 
 Un **jalon** est un point par où passe le trait des voies, là où il n'y a pas de dégaine : une ligne
 qui tourne entre deux dégaines, une moulinette qui ne monte pas droit. Le site ne le dessine pas,
@@ -198,6 +203,13 @@ mais fait passer le trait par lui.
 
 Les numéros des points ne durent que le temps d'un export : un autre export du même mur, après une
 correction des lignes, peut les changer. Le site ne doit pas les garder d'un export à l'autre.
+
+## Les commentaires
+
+Un commentaire est un texte libre, écrit à la main à l'étape « Lignes » (« Maillon usé, à
+changer ») : jamais vide, sans espace au début ni à la fin. Il est toujours le dernier champ de sa
+ligne ou de son point. Le site doit l'afficher comme du texte, jamais comme du
+HTML : il peut contenir n'importe quel caractère, `<` et `&` compris.
 
 ## Les noms des relais
 

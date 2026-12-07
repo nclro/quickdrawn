@@ -1,6 +1,7 @@
 import { best, distance, distanceToSegment, type Point, type Rectangle } from '../engine/geometry';
 import { discSizesAround, type DiscSizes, type RouteSizes, type RouteTrait } from '../engine/routes/sideBySide';
 import { anchorDiamondSquare, DISC_RADIUS, DOUBTFUL_COLOUR, drawAnchorDiamond, drawAnchorName, fillCircle, strokeLine, TOP_ROPE_DASH } from './canvasDrawing';
+import { drawCommentMarks, markOnDiamond, markOnRound, type CommentMark } from './commentMarks';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -30,8 +31,8 @@ const DISC_COLOUR = 'white';
 const DISC_SHADOW = 'rgba(0, 0, 0, 0.45)';
 const DISC_SHADOW_BLUR = 3;
 const DISC_NUMBER_COLOUR = '#263238';
-/** A route or a disc answers a click this close to it, in screen pixels, however thin it is drawn. */
-const HIT_DISTANCE = 6;
+/** A route or a disc answers a click this close to it, in screen pixels, however thin it is drawn; a comment shows its text as close. */
+export const HIT_DISTANCE = 6;
 /** The place an alert is about is ringed in orange, as the places worth a look of the step of the lines; at least this large, in screen pixels. */
 const ALERT_RING_MIN_RADIUS = 16;
 /** The ring goes this many times as far out as the edge of the disc, so as to leave the disc seen. */
@@ -40,6 +41,8 @@ const ALERT_RING_WIDTH = 3;
 /** A full turn, in radians; the rings of the discs start at the top, clockwise. */
 const TURN = 2 * Math.PI;
 const TOP_ANGLE = -Math.PI / 2;
+/** A quickdraw or a waypoint is not drawn, only the traits through it: the bubble of its comment is this far from its centre, in screen pixels. */
+const POINT_REACH = 3;
 
 export interface SceneTrait {
   routeKey: string;
@@ -59,6 +62,8 @@ export interface SceneDisc {
   centre: Point;
   /** The colours of each of its routes, in their order around the ring. */
   routes: string[][];
+  /** That of its line. */
+  comment: string | null;
 }
 
 /** A path of a line, under the routes: thin, and dashed for a path without a quickdraw. */
@@ -77,6 +82,8 @@ export interface RoutesScene {
   discSizes: DiscSizes;
   /** The place an alert is about, if one is shown. */
   alertPlace: Point | null;
+  /** On the points, the anchors and the discs, in the order they are drawn and found. */
+  comments: CommentMark[];
 }
 
 /** The widths of the traits, in screen pixels: at the scale of the view. */
@@ -91,12 +98,14 @@ export interface RouteAnchor {
   box: Rectangle;
   /** The name of the anchor of a branch, written over it; none for the anchor of a line, whose number is on its disc. */
   name: string | null;
+  comment: string | null;
 }
 
 /** An anchor on the canvas, by the square of its diamond. */
 export interface SceneAnchor {
   square: Rectangle;
   name: string | null;
+  comment: string | null;
 }
 
 /** What the routes are drawn from, in the upright image. */
@@ -108,6 +117,8 @@ export interface RoutesDrawing {
   discs: SceneDisc[];
   /** The anchors the paths of the lines go up to. */
   anchors: RouteAnchor[];
+  /** The other points of the lines that have a comment: they are not drawn, only the traits through them. */
+  commentedPoints: { at: Point; comment: string }[];
   sizes: RouteSizes;
 }
 
@@ -115,6 +126,7 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
   const traitWidths = { traitWidth: drawing.sizes.traitWidth * view.scale, edgeWidth: drawing.sizes.edgeWidth * view.scale };
   const discSizes = discSizesOnScreen(drawing.sizes, view.scale);
   const discs = drawing.discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre) }));
+  const anchors = drawing.anchors.map(({ box, name, comment }) => ({ square: anchorDiamondSquare(rectangleToScreen(view, box)), name, comment }));
   const traits = drawing.traits.map(({ route, places, isTopRope }) => ({
     routeKey: route.key,
     lineId: route.lineId,
@@ -129,10 +141,16 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
       (first, second) => Number(second.isFaded) - Number(first.isFaded),
     ),
     discs,
-    anchors: drawing.anchors.map(({ box, name }) => ({ square: anchorDiamondSquare(rectangleToScreen(view, box)), name })),
+    anchors,
     traitWidths,
     discSizes,
     alertPlace: alertPlace === null ? null : toScreen(view, alertPlace),
+    // Beside the points, on the edge of the anchors and of the discs, as they are drawn.
+    comments: [
+      ...drawing.commentedPoints.map(({ at, comment }) => markOnRound(comment, toScreen(view, at), POINT_REACH, 1)),
+      ...anchors.flatMap(({ square, comment }) => (comment === null ? [] : [markOnDiamond(comment, square, 1)])),
+      ...discs.flatMap(({ centre, comment }) => (comment === null ? [] : [markOnRound(comment, centre, discSizes.discRadius + discSizes.discEdge, 1)])),
+    ],
   };
 }
 
@@ -185,6 +203,7 @@ export function drawRoutesScene(context: CanvasRenderingContext2D, scene: Routes
   }
   context.globalAlpha = 1;
   for (const disc of scene.discs) drawRingedDisc(context, disc, scene.discSizes);
+  drawCommentMarks(context, scene.comments);
   if (scene.alertPlace !== null) drawAlertRing(context, scene.alertPlace, scene.discSizes);
 }
 

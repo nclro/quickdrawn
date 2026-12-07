@@ -9,6 +9,7 @@ import {
   withKindChanged,
   withLineCut,
   withLineDeleted,
+  withLineComment,
   withLinesMerged,
   withOthersRenumbered,
   withPathContinued,
@@ -16,6 +17,7 @@ import {
   withLinkedBelow,
   withNumber,
   withLinePointAdded,
+  withPointComment,
   withPointDeleted,
   withPointMovedToLine,
   type PathPoint,
@@ -384,6 +386,75 @@ describe('cutting and merging lines', () => {
     const merged = withLinesMerged(cut, lineNumbered(cut, 2).id, lineNumbered(cut, 4).id, FRAMED);
     expect(mainPlaces(merged, 4)).toEqual(columnPlaces(200));
     expect(merged.lines.map(({ number }) => number).sort()).toEqual([1, 3, 4]);
+  });
+});
+
+describe('the comments', () => {
+  it('are written on a point or on the disc of a line, without the spaces around them, and an empty one takes them away', () => {
+    const wall = threeLines();
+    const pointId = idAt(wall, 200, 440);
+    const commented = withPointComment(wall, pointId, '  Maillon usé ');
+    expect(pointById(commented, pointId)!.comment).toBe('Maillon usé');
+    expect(pointById(withPointComment(commented, pointId, '  '), pointId)!.comment).toBeNull();
+    const lineId = lineNumbered(wall, 2).id;
+    expect(lineById(withLineComment(wall, lineId, 'Voie école'), lineId)!.comment).toBe('Voie école');
+  });
+
+  it('leave the wall as it is when they do not change, or are written on nothing: there is nothing to undo', () => {
+    const wall = threeLines();
+    const pointId = idAt(wall, 200, 440);
+    const commented = withPointComment(wall, pointId, 'Maillon usé');
+    expect(withPointComment(commented, pointId, 'Maillon usé ')).toBe(commented);
+    expect(withPointComment(wall, pointId, '')).toBe(wall);
+    expect(withLineComment(wall, lineNumbered(wall, 2).id, ' ')).toBe(wall);
+    expect(withPointComment(wall, wall.nextId, 'Maillon usé')).toBe(wall);
+    expect(withLineComment(wall, wall.nextId, 'Voie école')).toBe(wall);
+  });
+
+  it('stay on a point made of another kind', () => {
+    const wall = threeLines();
+    const pointId = idAt(wall, 200, 440);
+    const changed = withKindChanged(withPointComment(wall, pointId, 'Maillon usé'), pointId, 'waypoint', FRAMED);
+    expect(pointById(changed, pointId)).toMatchObject({ kind: 'waypoint', comment: 'Maillon usé' });
+  });
+
+  it('go with the disc to the part above a cut, which goes up to the anchor', () => {
+    const wall = threeLines();
+    const lineId = lineNumbered(wall, 2).id;
+    const cut = withLineCut(withLineComment(wall, lineId, 'Voie école'), lineId, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
+    expect(lineNumbered(cut, 2).comment).toBeNull();
+    expect(lineNumbered(cut, 4).comment).toBe('Voie école');
+    expect([...discsOf(cut).keys()]).toContain(lineNumbered(cut, 4).id);
+    expect([...discsOf(cut).keys()]).not.toContain(lineId);
+  });
+
+  it('of two lines merged are both kept, the one of the line whose disc stays first, and once when they are the same', () => {
+    const wall = threeLines();
+    const lineId = lineNumbered(wall, 2).id;
+    const cut = withLineCut(withLineComment(wall, lineId, 'Voie école'), lineId, { below: idAt(wall, 200, 440), above: idAt(wall, 200, 380) });
+    const lower = withLineComment(cut, lineId, 'Pied abîmé');
+    expect(lineNumbered(withLinesMerged(lower, lineId, lineNumbered(lower, 4).id, FRAMED), 4).comment).toBe('Voie école / Pied abîmé');
+    const same = withLineComment(cut, lineId, 'Voie école');
+    expect(lineNumbered(withLinesMerged(same, lineId, lineNumbered(same, 4).id, FRAMED), 4).comment).toBe('Voie école');
+  });
+
+  it('of a line taken whole by a path linked go to the line linked to, after its own', () => {
+    // Too far aside to be found as a branch of the line at 300.
+    const high = [shown('quickdraw', 420, 320), shown('quickdraw', 420, 260), shown('anchor', 420, ANCHOR_ROW)];
+    const traced = tracedWall([...column(100), ...column(300, { withAnchor: false, rows: QUICKDRAW_ROWS.slice(2) }), ...high], FRAMED);
+    const highLine = traced.lines.find((line) => line.paths[0]![0] === idAt(traced, 420, 320))!;
+    const lineOf300 = traced.lines.find((line) => line.paths[0]![0] === idAt(traced, 300, 500))!;
+    const wall = withLineComment(withLineComment(traced, highLine.id, 'Branche'), lineOf300.id, 'Pied abîmé');
+    const joined = branched(wall, lineOf300.id, idAt(wall, 300, 380), clicked(...highLine.paths[0]!));
+    expect(lineById(joined, lineOf300.id)!.comment).toBe('Pied abîmé / Branche');
+  });
+
+  it('of a line taken whole linking down from an anchor go to the line made', () => {
+    const withAnchor = withAnchorAdded(threeLines(), { x: 700, y: ANCHOR_ROW }, FRAMED);
+    const alone = withLinePointAdded(withAnchor, 'quickdraw', { x: 700, y: 260 }, FRAMED);
+    const wall = withLineComment(alone, lineNumbered(alone, 4).id, 'Dégaine seule');
+    const linked = withLinkedBelow(wall, null, idAt(wall, 700, ANCHOR_ROW), { what: 'point', id: idAt(wall, 700, 260) }, FRAMED)!;
+    expect(lineById(linked.wall, linked.lineId)!.comment).toBe('Dégaine seule');
   });
 });
 

@@ -26,6 +26,8 @@ export interface WallPoint extends CentredBox {
   found: PointBox | null;
   /** Worth a look: doubtful in the detection, or an anchor proposed by the tracing. */
   isDoubtful: boolean;
+  /** Written by hand at the step of the lines; null for none. */
+  comment: string | null;
 }
 
 /**
@@ -39,6 +41,8 @@ export interface Line {
   paths: number[][];
   /** Where the disc was put by hand, in pixels of the image as opened; null: placed automatically. */
   discPlace: Point | null;
+  /** Written by hand on its disc, at the step of the lines; null for none. */
+  comment: string | null;
 }
 
 /**
@@ -74,7 +78,7 @@ export interface FramedImage {
 /** A point of the wall as the detection found it. */
 export function foundPoint(id: number, box: PointBox, isDoubtful: boolean): WallPoint & { found: PointBox } {
   const found = boxOf(box);
-  return { id, ...found, found, isDoubtful };
+  return { id, ...found, found, isDoubtful, comment: null };
 }
 
 export const EMPTY_WALL: Wall = { points: [], lines: [], removedFound: [], setAside: [], dismissedSuspects: [], nextId: 1 };

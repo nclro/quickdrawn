@@ -1,12 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { withLinePointAdded } from '../engine/lines/corrections';
-import { column, FRAMED, IMAGE, idAt, lineNumbered, threeLines, topRopeThrough, twoLinesAndTopRope, withDetourUp200 } from '../engine/lines/testWalls';
+import { withAnchorAdded, withLineComment, withLinePointAdded, withPointComment } from '../engine/lines/corrections';
+import { column, discsOf, FRAMED, IMAGE, idAt, lineNumbered, threeLines, topRopeThrough, twoLinesAndTopRope, withDetourUp200 } from '../engine/lines/testWalls';
 import { tracedWall } from '../engine/lines/trace';
 import { uprightPoints } from '../engine/lines/wall';
 import { sceneOf, targetAt } from './linesScene';
 import { INITIAL_VIEW, toScreen, type View } from './viewTransform';
 
 describe('the scene of the lines', () => {
+  it('shows the comments of the points, on a line or alone, and of the discs, those that fade under the others', () => {
+    const traced = withAnchorAdded(threeLines(), { x: 700, y: 200 }, FRAMED);
+    const second = lineNumbered(traced, 2);
+    const commented = withLineComment(
+      withPointComment(withPointComment(traced, idAt(traced, 700, 200), 'Relais seul'), idAt(traced, 200, 440), 'Maillon usé'),
+      second.id,
+      'Voie école',
+    );
+    const scene = sceneOf(commented, uprightPoints(commented.points, FRAMED), discsOf(commented), INITIAL_VIEW, FRAMED, second.id);
+    expect(scene.comments.map(({ text, opacity }) => [text, opacity])).toEqual([
+      ['Relais seul', 0.5],
+      ['Voie école', 1],
+      ['Maillon usé', 1],
+    ]);
+  });
+
   it('draws a top-rope line dashed all along, through its waypoints', () => {
     const wall = topRopeThrough(twoLinesAndTopRope(), 3, { x: 320, y: 350 });
     const scene = sceneOf(wall, uprightPoints(wall.points, FRAMED), new Map(), INITIAL_VIEW, FRAMED, null);

@@ -15,7 +15,7 @@ d'annulation :
 | 1. Ouverture du fichier | 04/12/2026 ; les projets `.quickdrawn` le 06/12/2026 | le HEIC et le TIFF (un message demande de convertir l'image) ; l'ouverture d'un `plan.json` du site |
 | 2. Recadrage | 04/12/2026 | — |
 | 3. Réglage de la détection | 04/12/2026 | reprendre les réglages d'un autre projet ; plus tard, lire des lignes déjà dessinées sur un plan |
-| 4. Lignes | 05/12/2026 ; les jalons le 07/12/2026 | des essais sur d'autres murs |
+| 4. Lignes | 05/12/2026 ; les jalons et les commentaires le 07/12/2026 | des essais sur d'autres murs |
 | 5. Profils | 06/12/2026 | des essais sur des photos, où un pan n'est pas d'une teinte unie |
 | 6. Voies | 06/12/2026, avec le modèle de fichier | des essais sur d'autres murs |
 | 7. Enregistrement et export | 06/12/2026 | — |
@@ -40,7 +40,7 @@ QuickDrawn (une question ouverte), le fichier `LICENSE` et la publication du dé
 | `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes et leurs corrections), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux lignes, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
 | `docs/` | la documentation : `besoins.md`, ce que doit faire QuickDrawn, et pourquoi ; ce fichier ; `format-voies.md` et `format-plan.md`, les fichiers que QuickDrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur QuickDrawn |
 | `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test` |
-| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), et le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune) |
+| `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 voies, dont deux jusqu'au relais de la branche 6b), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, quatre commentaires (sur le disque de la moulinette 22, le relais commun aux lignes 19 et 20, une dégaine de la ligne 2 et le jalon de la ligne 10), un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : la branche de la ligne 6, le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), et le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune) |
 | `output/` | ce que QuickDrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json`, la référence pour mesurer la détection. Chaque image est décrite dans `_exemples/LISEZMOI.md` |
 | `_dist/` | QuickDrawn construit, par `npm run build` |
@@ -161,6 +161,21 @@ l'image ni de la salle.
   détection et changée en jalon quitte la détection, qui ne remet plus de dégaine à cet endroit. Une
   moulinette est en tirets sur tout son chemin, jalons compris. À l'écran, un jalon est un rond
   plein d'un rayon de 4 pixels à tous les zooms.
+- **Les commentaires** sont écrits sur un point, ou sur le disque d'une ligne, et gardés avec lui
+  dans le projet ; une ligne sans disque montre le sien dans le menu de ses traits. Les espaces
+  autour du texte sont retirés ; un commentaire vide n'en est pas un, et le supprime. Un commentaire
+  retapé à l'identique n'ajoute rien à annuler. Quand deux lignes fusionnent, la ligne gardée a les
+  deux commentaires, le sien d'abord, séparés par « / » (une seule fois s'ils sont pareils) ; une
+  ligne reprise entière par un chemin, en reliant, donne de même le sien à la ligne qui la reprend.
+  Quand une ligne est coupée, le sien va à la partie du haut, qui monte au relais et prend le
+  disque. À l'écran, la bulle mesure 16 pixels sur 12 à tous les zooms : gris ardoise foncé, avec
+  un liseré blanc et une ombre légère, elle se voit sur les parties claires et sombres d'un plan ou
+  d'une photo, et n'a la couleur d'aucune ligne, d'aucun profil ni d'aucune voie. Elle est dessinée
+  par-dessus les lignes, les points et les disques, et pâlit avec son point ou son disque quand une
+  autre ligne est mise en évidence ; le survol montre le texte de celle du dessus, à la même
+  distance qu'un clic. À l'étape « Lignes », un point seul a la sienne ; aux étapes « Profils » et
+  « Voies », seuls les points des lignes en ont une. Un projet enregistré avant les commentaires
+  s'ouvre sans eux.
 - **Un point que la détection trouve en plus**, en revenant de la détection, rejoint la ligne la
   plus proche, là où il allonge le moins le trait (la hauteur seule tromperait sur une ligne courbe
   ou sur un détour) ; loin de toutes les lignes, il en commence une nouvelle. Un point retrouvé un
@@ -307,7 +322,9 @@ le cadre et la détection actuels), les profils, les voies, et l'étape affiché
   au nom de l'image (`grand-mur.zip`). QuickDrawn l'écrit lui-même, sans compression (l'image l'est
   déjà) et sans outil en plus.
 - **Les numéros des points et des profils** sont donnés à l'export, de 1 à leur nombre : ils ne
-  durent que le temps d'un export. Dans le plan, chaque profil, chaque ligne et chaque point est sur
+  durent que le temps d'un export. Les commentaires y sont, sur les lignes et sur leurs points, dans
+  un champ `comment` qui n'est écrit que quand il y en a un : le plan d'un mur sans commentaire est
+  le même qu'avant eux. Dans le plan, chaque profil, chaque ligne et chaque point est sur
   une ligne de texte, pour comparer deux exports ligne à ligne.
 - **L'image** est l'image d'origine, recadrée et redressée, en pleine largeur, en WebP de qualité
   85 % : environ 410 Ko pour le plan d'essai, de 3788 pixels de large.

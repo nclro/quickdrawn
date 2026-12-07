@@ -17,7 +17,10 @@ const SAMPLE_ROUTES_TEXT = `{
   "routes": [{"line": 1, "color": "rouge"}, {"line": 2, "anchor": "2", "color": "#40e0d0"}]
 }`;
 
-/** A wall traced, with something in each of its parts: a waypoint, a disc placed by hand, points removed or set aside, places found right. */
+/**
+ * A wall traced, with something in each of its parts: a waypoint, a disc placed by hand, comments
+ * on a point and on a disc, points removed or set aside, places found right.
+ */
 function sampleWall(): Wall {
   const column200 = tracedWall([...column(100), ...column(200)], FRAMED);
   const onSegment = { below: idAt(column200, 200, 440), above: idAt(column200, 200, 380) };
@@ -26,7 +29,8 @@ function sampleWall(): Wall {
   const [bottom, above] = firstLine!.paths[0]!;
   return {
     ...traced,
-    lines: [{ ...firstLine!, discPlace: { x: 105, y: 560 } }, secondLine!],
+    points: traced.points.map((point) => (point.id === above ? { ...point, comment: 'Maillon usé' } : point)),
+    lines: [{ ...firstLine!, discPlace: { x: 105, y: 560 }, comment: 'Voie école' }, secondLine!],
     removedFound: [{ kind: 'quickdraw', centre: { x: 400, y: 300 }, size: { width: 10, height: 26 } }],
     setAside: [{ kind: 'anchor', centre: { x: 600, y: 650 }, size: { width: 20, height: 20 } }],
     dismissedSuspects: [

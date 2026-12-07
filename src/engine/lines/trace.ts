@@ -77,7 +77,7 @@ export function tracedWall(found: ShownPoint[], framed: FramedImage, firstId = E
     const id = nextId++;
     column.anchor = { id, at };
     const size = anchorSize ?? sizes.get(column.quickdraws[0]!.id)!;
-    return { id, kind: 'anchor', centre: fromUpright(at, framed.framing, framed.image), size, found: null, isDoubtful: true };
+    return { id, kind: 'anchor', centre: fromUpright(at, framed.framing, framed.image), size, found: null, isDoubtful: true, comment: null };
   });
 
   const turned = new Set(turnedToAnchors.map(({ id }) => id));
@@ -180,7 +180,7 @@ function linesOfColumns(columns: Column[], spacing: number, newId: () => number)
   const reached: ReachedQuickdraw[] = [];
   for (const column of [...columns].sort((first, second) => bottomY(second) - bottomY(first))) {
     const fork = column.anchor !== null && isHigh(column, feet, spacing) ? forkUnder(column.quickdraws[0]!, reached, spacing) : null;
-    const line = fork?.line ?? { id: newId(), number: 0, paths: [], discPlace: null };
+    const line = fork?.line ?? { id: newId(), number: 0, paths: [], discPlace: null, comment: null };
     const start = fork?.path ?? [];
     const path = [...start, ...columnPath(column)];
     if (fork === null) lines.push(line);

@@ -5,6 +5,7 @@ import type { Profile } from '../engine/profiles/profiles';
 import type { Stretch } from '../engine/profiles/stretches';
 import { anchorDiamondSquare, DISC_RADIUS, DISC_STRING_WIDTH, drawAnchorDiamond, drawNumberedDisc, fillCircle, markedSquare, strokeLine, strokeMarkedBox } from './canvasDrawing';
 import { mixedColour, type Rgb } from './colourMixing';
+import { drawCommentMarks, fadedFirst, markOnDiamond, markOnRound, type CommentMark } from './commentMarks';
 import { rectangleToScreen, toScreen, type View } from './viewTransform';
 
 /**
@@ -32,8 +33,8 @@ const COLOUR_STOPS: ColourStop[] = [
 ];
 /** The discs and the anchors only tell the lines apart, and give them whole to a click, in a grey that leaves the colours to the profiles. */
 const LINE_END_COLOUR = '#455a64';
-/** A point or a stretch answers a click this close to it, in screen pixels. */
-const HIT_DISTANCE = 6;
+/** A point or a stretch answers a click this close to it, in screen pixels; a comment shows its text as close. */
+export const HIT_DISTANCE = 6;
 /** Red, green, blue and alpha of a panel highlighted: a white veil, which lightens it under the stretches. */
 const PANEL_TINT = [255, 255, 255, 110];
 
@@ -58,6 +59,8 @@ export interface SceneDisc {
   bottom: Point;
   /** Its line has stretches to give a profile to. A top rope up to its anchor alone has none: a click goes through its disc. */
   hasStretches: boolean;
+  /** That of its line. */
+  comment: string | null;
 }
 
 /**
@@ -99,6 +102,8 @@ export interface ProfilesScene {
   discs: SceneDisc[];
   /** The panel highlighted, tinted over the image: where its profile applies. */
   panel: PanelTint | null;
+  /** On the discs and the points drawn, in the order they are drawn and found. */
+  comments: CommentMark[];
 }
 
 /** The colour of an angle, mixed between the two stops around it, as the eye sees colours; beyond the stops, the last one. */
@@ -122,6 +127,8 @@ export function profilesSceneOf(
   /** The anchors at the tops of the paths, each once, in the upright image. */
   anchors: { box: Rectangle; pointId: number }[],
   discs: SceneDisc[],
+  /** The comments of the points, by their ids. */
+  pointComments: Map<number, string>,
   view: View,
   /** In the upright image. */
   highlighted: { keys: Set<string>; panel: PanelTint | null } | null,
@@ -137,18 +144,41 @@ export function profilesSceneOf(
   const points = pointsOf(sceneStretches);
   const pointById = new Map(points.map((point) => [point.pointId, point]));
   const panel = highlighted?.panel ?? null;
+  // An anchor fades with the stretches up to it, or, with none, whenever something is highlighted.
+  const sceneAnchors = anchors.map(({ box, pointId }) => ({
+    square: anchorDiamondSquare(rectangleToScreen(view, box)),
+    pointId,
+    isFaded: pointById.get(pointId)?.isFaded ?? highlighted !== null,
+  }));
+  const sceneDiscs = discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre), bottom: toScreen(view, disc.bottom) }));
   return {
     stretches: sceneStretches.sort((first, second) => Number(second.isFaded) - Number(first.isFaded)),
     points,
-    // An anchor fades with the stretches up to it, or, with none, whenever something is highlighted.
-    anchors: anchors.map(({ box, pointId }) => ({
-      square: anchorDiamondSquare(rectangleToScreen(view, box)),
-      pointId,
-      isFaded: pointById.get(pointId)?.isFaded ?? highlighted !== null,
-    })),
-    discs: discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre), bottom: toScreen(view, disc.bottom) })),
+    anchors: sceneAnchors,
+    discs: sceneDiscs,
     panel: panel === null ? null : { mask: panel.mask, rectangle: rectangleToScreen(view, panel.rectangle) },
+    comments: commentMarks(points, sceneAnchors, sceneDiscs, pointComments),
   };
+}
+
+/**
+ * The comments on the points, then on the discs, as they are drawn: an anchor is drawn as a
+ * diamond, the other points as the joints of their stretches.
+ */
+function commentMarks(points: ScenePoint[], anchors: SceneAnchor[], discs: SceneDisc[], pointComments: Map<number, string>): CommentMark[] {
+  const anchorIds = new Set(anchors.map(({ pointId }) => pointId));
+  const opacityOf = (isFaded: boolean) => (isFaded ? FADED_OPACITY : 1);
+  return fadedFirst([
+    ...points.flatMap(({ pointId, at, isFaded }) => {
+      const comment = pointComments.get(pointId);
+      return comment === undefined || anchorIds.has(pointId) ? [] : [markOnRound(comment, at, JOINT_RADIUS, opacityOf(isFaded))];
+    }),
+    ...anchors.flatMap(({ pointId, square, isFaded }) => {
+      const comment = pointComments.get(pointId);
+      return comment === undefined ? [] : [markOnDiamond(comment, square, opacityOf(isFaded))];
+    }),
+    ...discs.flatMap(({ comment, centre }) => (comment === null ? [] : [markOnRound(comment, centre, DISC_RADIUS, 1)])),
+  ]);
 }
 
 /** A panel of a map, tinted, and where its map lies in the upright image: laid over the image, it shows where the panel is. */
@@ -266,5 +296,6 @@ export function drawProfilesScene(context: CanvasRenderingContext2D, scene: Prof
   for (const { square, isFaded } of scene.anchors) drawAnchorDiamond(context, square, LINE_END_COLOUR, isFaded ? FADED_OPACITY : 1);
   context.globalAlpha = 1;
   for (const { centre, number } of scene.discs) drawNumberedDisc(context, centre, DISC_RADIUS, LINE_END_COLOUR, number);
+  drawCommentMarks(context, scene.comments);
   if (marked !== null) strokeMarkedBox(context, markedSquare(marked));
 }

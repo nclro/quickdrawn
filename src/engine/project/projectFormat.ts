@@ -15,6 +15,7 @@ import {
   readNullable,
   readNumber,
   readOneOf,
+  readOptional,
   readString,
   readWhere,
   WrongValueError,
@@ -104,6 +105,8 @@ const readShortLine = readFields<Extract<DismissedSuspect, { kind: 'shortLine' }
 const readSuspectKind = readFields<Pick<DismissedSuspect, 'kind'>>({ kind: readOneOf(['gap', 'shortLine']) });
 const readDismissedSuspect: Reader<DismissedSuspect> = (value, place) =>
   readSuspectKind(value, place).kind === 'gap' ? readGap(value, place) : readShortLine(value, place);
+/** A comment of a point or of a disc: never empty, null for none. A project written before the comments has none. */
+const readComment: Reader<string | null> = readOptional(readNullable(readWhere(readString, (text) => text.trim() !== '')));
 
 const readWallFields = readFields<Wall>({
   points: readArray(
@@ -114,9 +117,12 @@ const readWallFields = readFields<Wall>({
       kind: readOneOf<WallPointKind>(WALL_POINT_KINDS),
       found: readNullable(readPointBox),
       isDoubtful: readBoolean,
+      comment: readComment,
     }),
   ),
-  lines: readArray(readFields<Line>({ id: readInteger, number: readInteger, paths: readArray(readArray(readInteger)), discPlace: readNullable(readPoint) })),
+  lines: readArray(
+    readFields<Line>({ id: readInteger, number: readInteger, paths: readArray(readArray(readInteger)), discPlace: readNullable(readPoint), comment: readComment }),
+  ),
   removedFound: readArray(readPointBox),
   setAside: readArray(readPointBox),
   dismissedSuspects: readArray(readDismissedSuspect),

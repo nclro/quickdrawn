@@ -45,6 +45,8 @@ const SAME_POINT_SHARE = 0.5;
 const JOIN_SPACINGS = 0.5;
 /** A point added to a wall with no point yet is this large, as a share of the smaller side of the image. */
 const FIRST_POINT_SHARE_OF_IMAGE = 1 / 60;
+/** Between the comments of two lines merged, both kept. */
+const MERGED_COMMENTS_SEPARATOR = ' / ';
 
 /**
  * Where a quickdraw or a waypoint goes on the paths: between two points next to each other, under
@@ -86,7 +88,7 @@ export function withAnchorAdded(wall: Wall, centre: Point, framed: FramedImage):
 function newPoint(wall: Wall, kind: WallPointKind, centre: Point, framed: FramedImage): WallPoint {
   const ofKind = wall.points.filter((point) => point.kind === kind);
   const size = medianSize((ofKind.length > 0 ? ofKind : wall.points).map(({ size }) => size)) ?? firstPointSize(framed);
-  return { id: wall.nextId, kind, centre, size, found: null, isDoubtful: false };
+  return { id: wall.nextId, kind, centre, size, found: null, isDoubtful: false, comment: null };
 }
 
 function firstPointSize({ image }: FramedImage): Size {
@@ -164,7 +166,7 @@ function lineWithInserted(line: Line, id: number, { below, above }: Insertion): 
 
 /** A new line, numbered after the others, its disc placed automatically. */
 function withNewLine(wall: Wall, path: number[]): Wall {
-  const line: Line = { id: wall.nextId, number: nextNumber(wall.lines), paths: [path], discPlace: null };
+  const line: Line = { id: wall.nextId, number: nextNumber(wall.lines), paths: [path], discPlace: null, comment: null };
   return { ...wall, lines: [...wall.lines, line], nextId: wall.nextId + 1 };
 }
 
@@ -330,12 +332,18 @@ export function withLinkedBelow(wall: Wall, lineId: number | null, anchorId: num
   if (below.what === 'point' && path.includes(below.id)) return null;
   const { wall: withPoint, ids } = withPathPoints(wall, [below], framed);
   const linked = [...ids, ...path];
-  const lines = withoutLinesTakenWhole(withPoint.lines, line?.id, linked);
+  const { lines, takenComment } = withoutLinesTakenWhole(withPoint.lines, line?.id, linked);
   if (line === undefined) {
     const made = withNewLine({ ...withPoint, lines }, linked);
-    return { wall: made, lineId: made.lines.at(-1)!.id, pathIndex: 0, path: linked };
+    const madeId = made.lines.at(-1)!.id;
+    return { wall: withLineChanged(made, madeId, (other) => ({ ...other, comment: takenComment })), lineId: madeId, pathIndex: 0, path: linked };
   }
-  const changed = withLineChanged({ ...withPoint, lines }, line.id, (other) => ({ ...other, paths: [linked], discPlace: null }));
+  const changed = withLineChanged({ ...withPoint, lines }, line.id, (other) => ({
+    ...other,
+    paths: [linked],
+    discPlace: null,
+    comment: mergedComment(other.comment, takenComment),
+  }));
   return { wall: changed, lineId: line.id, pathIndex: 0, path: linked };
 }
 
@@ -350,17 +358,21 @@ function withPathSet(wall: Wall, line: Line, pathIndex: number, start: number[],
   if (ids.length === 0) return null;
   const path = [...start, ...ids];
   const paths = [...line.paths.slice(0, pathIndex), path, ...line.paths.slice(pathIndex + 1)];
-  const lines = withoutLinesTakenWhole(withPoints.lines, line.id, path);
-  return { wall: withLineChanged({ ...withPoints, lines }, line.id, (other) => ({ ...other, paths })), lineId: line.id, pathIndex, path };
+  const { lines, takenComment } = withoutLinesTakenWhole(withPoints.lines, line.id, path);
+  const changed = withLineChanged({ ...withPoints, lines }, line.id, (other) => ({ ...other, paths, comment: mergedComment(other.comment, takenComment) }));
+  return { wall: changed, lineId: line.id, pathIndex, path };
 }
 
 /**
  * The lines but the one linked to that a path linked takes whole are no longer lines: each was a
- * quickdraw or a waypoint alone, or a branch taken for a line, now part of the line linked to.
+ * quickdraw or a waypoint alone, or a branch taken for a line, now part of the line linked to. Their
+ * comments, joined, are for it.
  */
-function withoutLinesTakenWhole(lines: Line[], linkedLineId: number | undefined, path: number[]): Line[] {
+function withoutLinesTakenWhole(lines: Line[], linkedLineId: number | undefined, path: number[]): { lines: Line[]; takenComment: string | null } {
   const onPath = new Set(path);
-  return lines.filter((line) => line.id === linkedLineId || !line.paths.flat().every((id) => onPath.has(id)));
+  const isTaken = (line: Line) => line.id !== linkedLineId && line.paths.flat().every((id) => onPath.has(id));
+  const takenComment = lines.filter(isTaken).reduce<string | null>((joined, { comment }) => mergedComment(joined, comment), null);
+  return { lines: lines.filter((line) => !isTaken(line)), takenComment };
 }
 
 /** The points linked to a path, by their ids: those set aside are kept, those added are placed. */
@@ -401,20 +413,25 @@ export function withLineDeleted(wall: Wall, lineId: number): Wall {
 
 /**
  * Cuts a line between two points next to each other on its main path: the line keeps what is
- * below, with its disc and number; what is above makes a new line, with the paths that go through
- * the cut.
+ * below, with its number; what is above makes a new line, with the paths that go through the cut.
+ * The new line goes up to the anchor, and so has the disc: the comment of the disc goes with it.
  */
 export function withLineCut(wall: Wall, lineId: number, { below, above }: { below: number; above: number }): Wall {
   const line = lineById(wall, lineId);
   if (line === undefined || !hasLink(mainPath(line), below, above)) return wall;
   const main = mainPath(line);
   const goesThrough = (path: number[]) => hasLink(path, below, above);
-  const lower: Line = { ...line, paths: [main.slice(0, main.indexOf(below) + 1), ...line.paths.slice(1).filter((path) => !goesThrough(path))] };
+  const lower: Line = {
+    ...line,
+    paths: [main.slice(0, main.indexOf(below) + 1), ...line.paths.slice(1).filter((path) => !goesThrough(path))],
+    comment: null,
+  };
   const upper: Line = {
     id: wall.nextId,
     number: nextNumber(wall.lines),
     paths: line.paths.filter(goesThrough).map((path) => path.slice(path.indexOf(above))),
     discPlace: null,
+    comment: line.comment,
   };
   const cut = withLineChanged(wall, lineId, () => lower);
   return { ...cut, lines: [...cut.lines, upper], nextId: wall.nextId + 1 };
@@ -423,6 +440,7 @@ export function withLineCut(wall: Wall, lineId: number, { below, above }: { belo
 /**
  * Merges two lines into one, which keeps the number and the disc of the first, unless only the
  * second has a disc: the number seen on the wall stays, the one of a line without disc is unseen.
+ * It keeps the comments of both, the one of the line whose disc it keeps first.
  * The merged line has the quickdraws and waypoints of the lower one, then those of the upper one,
  * up to the anchor of the upper one, or else of the lower one. The other paths of the upper line
  * now start from the bottom of the lower one.
@@ -446,9 +464,36 @@ export function withLinesMerged(wall: Wall, firstId: number, secondId: number, f
   const merged: Line = {
     ...kept,
     paths: [main, ...lower.paths.slice(1), ...upperPaths.slice(1).map((path) => [...lowerUnderAnchor, ...path])],
+    comment: mergedComment(kept.comment, other.comment),
   };
   const withoutOther = { ...wall, lines: wall.lines.filter((line) => line.id !== other.id) };
   return settled(tidied(withLineChanged(withoutOther, kept.id, () => merged)), framed);
+}
+
+/** Writes the comment of a point; an empty one takes it away. */
+export function withPointComment(wall: Wall, id: number, text: string): Wall {
+  const point = pointById(wall, id);
+  const comment = commentOf(text);
+  return point === undefined || point.comment === comment ? wall : withPointChanged(wall, id, (other) => ({ ...other, comment }));
+}
+
+/** Writes the comment of the disc of a line; an empty one takes it away. */
+export function withLineComment(wall: Wall, lineId: number, text: string): Wall {
+  const line = lineById(wall, lineId);
+  const comment = commentOf(text);
+  return line === undefined || line.comment === comment ? wall : withLineChanged(wall, lineId, (other) => ({ ...other, comment }));
+}
+
+/** A comment as kept: without the spaces around it, and none for an empty one. */
+function commentOf(text: string): string | null {
+  const trimmed = text.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/** The comments of two lines made one: both, the one of the line kept first; once when they are the same. */
+function mergedComment(kept: string | null, other: string | null): string | null {
+  if (kept === null || other === null || kept === other) return kept ?? other;
+  return `${kept}${MERGED_COMMENTS_SEPARATOR}${other}`;
 }
 
 /** Gives a line another number. */

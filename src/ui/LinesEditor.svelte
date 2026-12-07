@@ -14,6 +14,7 @@
     withKindChanged,
     withLineCut,
     withLineDeleted,
+    withLineComment,
     withLinePointAdded,
     withLinesMerged,
     withLinkedBelow,
@@ -21,6 +22,7 @@
     withOthersRenumbered,
     withPathContinued,
     withPathDeleted,
+    withPointComment,
     withPointDeleted,
     withPointMoved,
     withPointMovedToLine,
@@ -53,7 +55,8 @@
   import { linesBasis } from '../engine/project/project';
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
-  import { discBox, drawScene, isInSuspectMark, LONE_COLOUR, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
+  import { discBox, drawScene, HIT_DISTANCE, isInSuspectMark, LONE_COLOUR, sceneOf, targetAt, type SceneMarks, type SceneTarget } from './linesScene';
+  import CommentTip from './CommentTip.svelte';
   import PlanMenu from './PlanMenu.svelte';
   import UndoButtons from './UndoButtons.svelte';
   import type { ProjectLines } from './projectLines.svelte';
@@ -94,6 +97,10 @@
     /** Just moved, a disc offers to align the others on it. */
     | { about: 'disc'; lineId: number; isJustMoved: boolean }
     | { about: 'segment'; lineId: number; pathIndex: number; below: number; above: number; at: Point };
+  /** What a comment is written on: a point, or a line, on its disc or, without one, on its traits. */
+  type Commented = { what: 'point'; id: number } | { what: 'line'; lineId: number };
+  /** A field of the menu being typed in: the number of a disc, or a comment. The menu then offers nothing else. */
+  type Draft = { field: 'number'; lineId: number; value: number } | { field: 'comment'; on: Commented; text: string };
   /** What a click does: open a menu, link the next point, or choose a line. */
   type Mode =
     | { name: 'editing' }
@@ -128,8 +135,7 @@
   let menu = $state.raw<MenuTarget | null>(null);
   let mode = $state.raw<Mode>({ name: 'editing' });
   let drag = $state.raw<Drag | null>(null);
-  /** The number being typed for a disc, in its menu. */
-  let numberDraft = $state.raw<{ lineId: number; value: number } | null>(null);
+  let draft = $state.raw<Draft | null>(null);
   /** The place worth a look shown last, by its key: corrected, it is no longer shown. */
   let shownSuspectKey = $state<string | null>(null);
   /** The places worth a look whose circle was clicked to open the menu: it offers to stop telling them. */
@@ -273,7 +279,7 @@
 
   function closeMenu() {
     menu = null;
-    numberDraft = null;
+    draft = null;
     dismissingKey = null;
   }
 
@@ -358,9 +364,9 @@
     if (isLinking(mode)) return linkClicked(target, place);
     if (mode.name === 'choosingLine') return chooseLine(target);
     highlightedLineId = target === null ? null : lineToHighlight(target);
-    numberDraft = null;
-    dismissingKey = null;
-    menu = target === null && shownMenu !== null ? null : menuFor(target, place);
+    const next = target === null && shownMenu !== null ? null : menuFor(target, place);
+    closeMenu();
+    menu = next;
     menuSuspects = menu === null ? [] : suspects.filter(isDismissable).filter(({ at }) => isInSuspectMark(toScreen(view, at), place));
   }
 
@@ -569,6 +575,37 @@
     return Number.isInteger(value) && value >= 1;
   }
 
+  /**
+   * What the menu shows and writes the comment of: its point, or the line of its disc; a line without
+   * disc, up to no anchor yet, on its traits.
+   */
+  function commentedOf(target: MenuTarget): Commented | null {
+    switch (target.about) {
+      case 'point':
+        return { what: 'point', id: target.id };
+      case 'disc':
+        return { what: 'line', lineId: target.lineId };
+      case 'segment':
+        return discs.has(target.lineId) ? null : { what: 'line', lineId: target.lineId };
+      default:
+        return null;
+    }
+  }
+
+  function commentOn(commented: Commented): string | null {
+    return commented.what === 'point' ? pointById(current, commented.id)!.comment : lineById(current, commented.lineId)!.comment;
+  }
+
+  /** Writes the comment of a point or of a line; an empty one takes it away. */
+  function writeComment(commented: Commented, text: string) {
+    choose(() => (commented.what === 'point' ? withPointComment(current, commented.id, text) : withLineComment(current, commented.lineId, text)));
+  }
+
+  function submitComment(event: SubmitEvent, commented: Commented, text: string) {
+    event.preventDefault();
+    writeComment(commented, text);
+  }
+
   /** The lines traced anew have ids never given: what is under way is given up, the line highlighted and the place shown are no longer there. */
   function retrace() {
     const points = detected;
@@ -604,8 +641,8 @@
       else highlightedLineId = null;
     } else if (event.key === 'Backspace' && isLinking(mode)) {
       unlinkLast(mode);
-    } else if (question !== null) {
-      // The question hides the menu: its keys do nothing until it is answered.
+    } else if (question !== null || draft !== null) {
+      // The question hides the menu, a field leaves it nothing else: its keys do nothing until either is done.
       return;
     } else if (event.key === 'Delete' && shownMenu?.about === 'point') {
       const { id } = shownMenu;
@@ -622,7 +659,7 @@
     choose(() => withLinePointAdded(current, kind, fromUpright(at, framed.framing, framed.image), framed, { below, above }));
   }
 
-  /** The field of the number takes the keyboard as soon as it is shown. */
+  /** The field of the number, or of the comment, takes the keyboard as soon as it is shown. */
   function takeFocus(element: HTMLElement) {
     element.focus();
   }
@@ -702,6 +739,8 @@
     {#if bannerText !== null}
       <p class="banner">{bannerText}</p>
     {/if}
+    <!-- Nothing else under way: the menu shows a comment whole. -->
+    <CommentTip marks={scene.comments} reach={HIT_DISTANCE} pointer={shownMenu === null && drag === null && mode.name === 'editing' ? pointer : null} {canvasSize} />
     {#if shownMenu !== null && question !== null}
       {@const { dismissal, others } = question}
       {@const texts = translation.texts.lines}
@@ -717,7 +756,45 @@
       {@const texts = translation.texts.lines}
       {#key target}
         <PlanMenu label={texts.menu} about={markedBox(target)} {canvasSize}>
-          {#if target.about === 'empty'}
+          {#if draft?.field === 'comment'}
+            {@const { on, text } = draft}
+            <form onsubmit={(event) => submitComment(event, on, text)}>
+              <label>
+                {texts.comment}
+                <input
+                  {@attach takeFocus}
+                  class="comment-field"
+                  type="text"
+                  value={text}
+                  oninput={(event) => (draft = { field: 'comment', on, text: event.currentTarget.value })}
+                />
+              </label>
+              <button type="submit">{texts.saveComment}</button>
+              {#if commentOn(on) !== null}
+                <button type="button" onclick={() => writeComment(on, '')}>{texts.removeComment}</button>
+              {/if}
+            </form>
+          {:else if draft?.field === 'number'}
+            {@const { lineId, value } = draft}
+            {@const isAtEnd = numbering.row[0] === lineId || numbering.row.at(-1) === lineId}
+            <form onsubmit={(event) => submitNumber(event, lineId, value)}>
+              <label>
+                {texts.number}
+                <input
+                  {@attach takeFocus}
+                  type="number"
+                  min="1"
+                  step="1"
+                  {value}
+                  oninput={(event) => (draft = { field: 'number', lineId, value: event.currentTarget.valueAsNumber })}
+                />
+              </label>
+              <button type="submit" disabled={!isWholeNumber(value)}>{texts.setNumber}</button>
+              {#if isAtEnd}
+                <button type="button" disabled={!isWholeNumber(value)} onclick={() => setNumber(lineId, value, true)}>{texts.renumberOthers}</button>
+              {/if}
+            </form>
+          {:else if target.about === 'empty'}
             {#each addableKinds as kind (kind)}
               <button onclick={() => add(kind, target.at)}>{texts.add[kind]} ({texts.keys[kind].toUpperCase()})</button>
             {/each}
@@ -748,28 +825,8 @@
             {@const line = lineById(current, target.lineId)!}
             {#if target.isJustMoved}
               <button onclick={() => choose(() => withDiscsAligned(current, line.id, discs, framed))}>{texts.alignDiscs}</button>
-            {:else if numberDraft?.lineId === line.id}
-              {@const draft = numberDraft}
-              {@const isAtEnd = numbering.row[0] === line.id || numbering.row.at(-1) === line.id}
-              <form onsubmit={(event) => submitNumber(event, line.id, draft.value)}>
-                <label>
-                  {texts.number}
-                  <input
-                    {@attach takeFocus}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={draft.value}
-                    oninput={(event) => (numberDraft = { lineId: line.id, value: event.currentTarget.valueAsNumber })}
-                  />
-                </label>
-                <button type="submit" disabled={!isWholeNumber(draft.value)}>{texts.setNumber}</button>
-                {#if isAtEnd}
-                  <button type="button" disabled={!isWholeNumber(draft.value)} onclick={() => setNumber(line.id, draft.value, true)}>{texts.renumberOthers}</button>
-                {/if}
-              </form>
             {:else}
-              <button onclick={() => (numberDraft = { lineId: line.id, value: line.number })}>{texts.changeNumber}</button>
+              <button onclick={() => (draft = { field: 'number', lineId: line.id, value: line.number })}>{texts.changeNumber}</button>
               {#if line.discPlace !== null}
                 <button onclick={() => choose(() => withDiscPlace(current, line.id, null))}>{texts.resetDisc}</button>
                 <button onclick={() => choose(() => withDiscsAligned(current, line.id, discs, framed))}>{texts.alignDiscs}</button>
@@ -792,9 +849,19 @@
               <button title={texts.removeLineTitle} onclick={() => choose(() => withLineDeleted(current, target.lineId))}>{texts.removeLine}</button>
             {/if}
           {/if}
-          {#each menuSuspects as suspect (suspect)}
-            <button onclick={() => dismiss(suspect)}>{texts.dismissSuspect(suspectText(suspect))}</button>
-          {/each}
+          {#if draft === null}
+            {@const commented = commentedOf(target)}
+            {#each menuSuspects as suspect (suspect)}
+              <button onclick={() => dismiss(suspect)}>{texts.dismissSuspect(suspectText(suspect))}</button>
+            {/each}
+            {#if commented !== null}
+              {@const comment = commentOn(commented)}
+              {#if comment !== null}
+                <p class="comment">{comment}</p>
+              {/if}
+              <button onclick={() => (draft = { field: 'comment', on: commented, text: comment ?? '' })}>{comment === null ? texts.addComment : texts.editComment}</button>
+            {/if}
+          {/if}
           <button onclick={closeMenu}>{texts.close}</button>
         </PlanMenu>
       {/key}
@@ -806,6 +873,15 @@
   .question {
     max-width: 22rem;
     margin: 0.3rem 0.8rem;
+  }
+
+  /* The comment written on a point or a disc, in its menu, whole. */
+  .comment {
+    max-width: 22rem;
+    margin: 0.3rem 0.8rem;
+    font-style: italic;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .banner {
@@ -838,6 +914,10 @@
   input {
     width: 5em;
     font: inherit;
+  }
+
+  .comment-field {
+    width: 20em;
   }
 
   /* Its text changes with the reading of the detection and the place shown, its place does not. */

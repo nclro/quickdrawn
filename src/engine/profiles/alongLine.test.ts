@@ -4,7 +4,7 @@ import { stretchesBetween, stretchesOfLine, stretchesReachable, stretchOfPlace }
 import { stretchKey } from './stretches';
 
 /** A line up the points 1 to 5, with a branch from 3 up to 7 and 8. */
-const LINE: Line = { id: 1, number: 1, paths: [[1, 2, 3, 4, 5], [1, 2, 3, 7, 8]], discPlace: null };
+const LINE: Line = { id: 1, number: 1, paths: [[1, 2, 3, 4, 5], [1, 2, 3, 7, 8]], discPlace: null, comment: null };
 
 /** The stretch up to a point, from the one given. */
 function up(below: number, top: number): string {
@@ -52,7 +52,7 @@ describe('the stretches along a line', () => {
     expect(stretchOfPlace(LINE, ALL, { kind: 'point', pointId: 7 })).toBe(S7);
     expect(stretchOfPlace(LINE, ALL, { kind: 'point', pointId: 1 })).toBe(S2);
     expect(stretchOfPlace(LINE, new Set([S2]), { kind: 'point', pointId: 4 })).toBeNull();
-    const topRope: Line = { id: 2, number: 2, paths: [[9]], discPlace: null };
+    const topRope: Line = { id: 2, number: 2, paths: [[9]], discPlace: null, comment: null };
     expect(stretchOfPlace(topRope, ALL, { kind: 'point', pointId: 9 })).toBeNull();
   });
 });

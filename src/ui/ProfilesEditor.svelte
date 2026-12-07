@@ -11,9 +11,10 @@
   import { translation } from '../i18n/translation.svelte';
   import { markedSquare } from './canvasDrawing';
   import ColourSwatch from './ColourSwatch.svelte';
+  import CommentTip from './CommentTip.svelte';
   import PlanMenu from './PlanMenu.svelte';
   import ProfileListEditor from './ProfileListEditor.svelte';
-  import { drawProfilesScene, lineAt, nearestStretch, panelMask, profilesSceneOf, stretchWithin } from './profilesScene';
+  import { drawProfilesScene, HIT_DISTANCE, lineAt, nearestStretch, panelMask, profilesSceneOf, stretchWithin } from './profilesScene';
   import type { ProjectPanels } from './projectPanels';
   import type { ProjectProfiles } from './projectProfiles.svelte';
   import UndoButtons from './UndoButtons.svelte';
@@ -109,7 +110,8 @@
     current.lines.flatMap((line) => {
       const centre = discs.get(line.id);
       if (centre === undefined) return [];
-      return [{ centre, number: line.number, lineId: line.id, bottom: upright.get(mainPath(line)[0]!)!.at, hasStretches: keysOfLine.get(line.id)!.length > 0 }];
+      const bottom = upright.get(mainPath(line)[0]!)!.at;
+      return [{ centre, number: line.number, lineId: line.id, bottom, hasStretches: keysOfLine.get(line.id)!.length > 0, comment: line.comment }];
     }),
   );
   const chosen = $derived(chosenProfiles(profiles.current));
@@ -169,7 +171,8 @@
     const lineId = stroke?.lineId ?? (menu === null || menu.mode === 'panel' ? undefined : menu.lineId);
     return lineId === undefined ? null : { keys: new Set(keysOfLine.get(lineId) ?? []), panel: null };
   });
-  const scene = $derived(profilesSceneOf(stretches, drawn, profiles.current.list, anchors, discList, view, highlighted));
+  const pointComments = $derived(new Map(current.points.flatMap(({ id, comment }): [number, string][] => (comment === null ? [] : [[id, comment]]))));
+  const scene = $derived(profilesSceneOf(stretches, drawn, profiles.current.list, anchors, discList, pointComments, view, highlighted));
   const statusText = $derived.by(() => {
     const texts = translation.texts.profiles;
     if (current.lines.length === 0) return texts.noLines;
@@ -420,6 +423,7 @@
 
   {#snippet overImage(canvasSize: Size)}
     {@const texts = translation.texts.profiles}
+    <CommentTip marks={scene.comments} reach={HIT_DISTANCE} pointer={menu === null && stroke === null ? pointer : null} {canvasSize} />
     {#if menu !== null}
       {@const target = menu}
       {#key target}

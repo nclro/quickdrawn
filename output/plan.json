@@ -31,7 +31,7 @@
     {"id":19,"disc":213,"paths":[{"points":[214,215,216,217,218,219,220,221,222,223],"profiles":[2,2,2,2,2,2,2,2,2]}]},
     {"id":20,"disc":224,"paths":[{"points":[225,226,227,228,229,230,231,232,233,223],"profiles":[2,2,2,2,2,2,2,2,2]}]},
     {"id":21,"disc":234,"paths":[{"points":[235,236,237,238,239,240,241,242,243,244],"profiles":[2,2,2,2,2,2,2,2,2]}]},
-    {"id":22,"disc":245,"paths":[{"points":[246,247,248],"profiles":[2,2]}]}
+    {"id":22,"disc":245,"paths":[{"points":[246,247,248],"profiles":[2,2]}],"comment":"Corde laissée en place pour les cours"}
   ],
   "points": [
     {"id":1,"kind":"disc","at":[54,649]},
@@ -49,7 +49,7 @@
     {"id":13,"kind":"quickdraw","at":[103,581]},
     {"id":14,"kind":"quickdraw","at":[103,531]},
     {"id":15,"kind":"quickdraw","at":[103,479]},
-    {"id":16,"kind":"quickdraw","at":[104,426]},
+    {"id":16,"kind":"quickdraw","at":[104,426],"comment":"Maillon usé, à changer"},
     {"id":17,"kind":"quickdraw","at":[105,374]},
     {"id":18,"kind":"quickdraw","at":[108,318]},
     {"id":19,"kind":"quickdraw","at":[107,260]},
@@ -150,7 +150,7 @@
     {"id":114,"kind":"quickdraw","at":[550,240]},
     {"id":115,"kind":"quickdraw","at":[543,213]},
     {"id":116,"kind":"quickdraw","at":[536,168]},
-    {"id":117,"kind":"waypoint","at":[520,121]},
+    {"id":117,"kind":"waypoint","at":[520,121],"comment":"Le trait sort du toit par la gauche"},
     {"id":118,"kind":"anchor","name":"10","at":[538,79]},
     {"id":119,"kind":"disc","at":[614,648]},
     {"id":120,"kind":"quickdraw","at":[614,583]},
@@ -256,7 +256,7 @@
     {"id":220,"kind":"quickdraw","at":[1133,247]},
     {"id":221,"kind":"quickdraw","at":[1154,195]},
     {"id":222,"kind":"quickdraw","at":[1155,135]},
-    {"id":223,"kind":"anchor","name":"19","at":[1184,88]},
+    {"id":223,"kind":"anchor","name":"19","at":[1184,88],"comment":"Relais commun aux lignes 19 et 20"},
     {"id":224,"kind":"disc","at":[1182,648]},
     {"id":225,"kind":"quickdraw","at":[1185,584]},
     {"id":226,"kind":"quickdraw","at":[1183,531]},
