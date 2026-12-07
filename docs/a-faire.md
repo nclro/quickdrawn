@@ -30,9 +30,6 @@ Elles sont bien plus difficiles que les plans (voir `anomalies.md`). Pistes, dan
 ## La mise à disposition
 
 - Décider comment lancer QuickDrawn sur l'ordinateur (la question ouverte de `besoins.md`).
-- Publier le dépôt sur GitHub. Avant, relancer la recherche des mots interdits sur tout
-  l'historique, pas seulement sur la dernière version (voir « Ce qui ne se publie jamais » dans
-  `contribuer.md`).
 
 ## Le code
 
