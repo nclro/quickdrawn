@@ -101,14 +101,13 @@ export interface SceneAnchor {
 
 /** What the routes are drawn from, in the upright image. */
 export interface RoutesDrawing {
-  traits: RouteTrait[];
+  /** The traits of the routes, dashed for those whose path has no quickdraw, climbed top-rope. */
+  traits: (RouteTrait & { isTopRope: boolean })[];
   /** The paths of the lines, from the disc of each line that has one up to its anchor. */
   paths: ScenePath[];
   discs: SceneDisc[];
   /** The anchors the paths of the lines go up to. */
   anchors: RouteAnchor[];
-  /** The routes, by their keys, whose path has no quickdraw, climbed top-rope: dashed. */
-  topRopeRoutes: Set<string>;
   sizes: RouteSizes;
 }
 
@@ -116,12 +115,12 @@ export function routesSceneOf(drawing: RoutesDrawing, view: View, chosenRouteKey
   const traitWidths = { traitWidth: drawing.sizes.traitWidth * view.scale, edgeWidth: drawing.sizes.edgeWidth * view.scale };
   const discSizes = discSizesOnScreen(drawing.sizes, view.scale);
   const discs = drawing.discs.map((disc) => ({ ...disc, centre: toScreen(view, disc.centre) }));
-  const traits = drawing.traits.map(({ route, places }) => ({
+  const traits = drawing.traits.map(({ route, places, isTopRope }) => ({
     routeKey: route.key,
     lineId: route.lineId,
     places: places.map((place) => toScreen(view, place)),
     colours: route.colours.map(({ hex }) => hex),
-    isTopRope: drawing.topRopeRoutes.has(route.key),
+    isTopRope,
     isFaded: chosenRouteKey !== null && route.key !== chosenRouteKey,
   }));
   return {

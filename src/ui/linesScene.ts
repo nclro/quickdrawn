@@ -3,7 +3,7 @@ import { toUprightBox } from '../engine/framing/framing';
 import { centredBox, distance, distanceToSegment, rectangleAround, rectangleContains, type Point, type Rectangle } from '../engine/geometry';
 import { anchorNames, branchAnchorNames } from '../engine/lines/anchorNames';
 import { linesFromLeft } from '../engine/lines/discs';
-import { isProposed, isTopRope, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall, type WallPoint, type WallPointKind } from '../engine/lines/wall';
+import { isProposed, isTopRope, isTopRopePath, lineById, mainPath, type FramedImage, type Line, type UprightPoint, type Wall, type WallPoint, type WallPointKind } from '../engine/lines/wall';
 import {
   anchorDiamondSquare,
   DISC_RADIUS,
@@ -77,7 +77,7 @@ export interface SceneSegment {
   colour: string;
   /** On a path other than the main path of its line: a branch or a detour, drawn dashed. */
   isOtherPath: boolean;
-  /** On a top-rope line, through its waypoints: drawn dashed as the string of its disc, as the routes are. */
+  /** On a path climbed top-rope, through waypoints only: drawn dashed, as its routes are. */
   isTopRope: boolean;
   emphasis: Emphasis;
 }
@@ -90,6 +90,7 @@ export interface SceneDisc {
   colour: string;
   /** The point of the line it hangs from: its lowest point. */
   bottom: Point;
+  /** Its line is a top-rope line: its string is dashed, the start of its main path. */
   isTopRope: boolean;
   emphasis: Emphasis;
 }
@@ -144,17 +145,17 @@ export function sceneOf(
     name: names.get(point.id) ?? null,
     emphasis: emphasisOf(highlightedPoints.has(point.id)),
   }));
-  const topRopes = new Set(wall.lines.filter((line) => isTopRope(line, upright)).map(({ id }) => id));
   const byNumber = [...wall.lines].sort((first, second) => first.number - second.number);
   const segments = byNumber.flatMap((line) =>
     line.paths.flatMap((path, pathIndex) => {
       // The other paths are drawn from where they leave the main path: before, they are the same trace.
       const firstOwn = pathIndex === 0 ? 1 : Math.max(1, sharedStartLength(path, mainPath(line)));
+      const topRope = isTopRopePath(path, upright);
       return path.slice(firstOwn).map((above, index) => {
         const below = path[firstOwn + index - 1]!;
         const emphasis = emphasisOf(line === highlighted);
         const colour = colours.get(line.id)!;
-        return { lineId: line.id, pathIndex, below, above, start: screenOf(below), end: screenOf(above), colour, isOtherPath: pathIndex > 0, isTopRope: topRopes.has(line.id), emphasis };
+        return { lineId: line.id, pathIndex, below, above, start: screenOf(below), end: screenOf(above), colour, isOtherPath: pathIndex > 0, isTopRope: topRope, emphasis };
       });
     }),
   );
@@ -165,7 +166,7 @@ export function sceneOf(
     const colour = colours.get(line.id)!;
     const emphasis = emphasisOf(line === highlighted);
     const bottom = screenOf(main[0]!);
-    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: topRopes.has(line.id), emphasis }];
+    return [{ lineId: line.id, number: line.number, centre: toScreen(view, place), radius: DISC_RADIUS, colour, bottom, isTopRope: isTopRope(line, upright), emphasis }];
   });
   const setAside = wall.setAside.map((box) => ({
     box,

@@ -50,7 +50,7 @@ export interface ExportedProfile {
   angle: number;
 }
 
-/** A line. A top-rope line has no field of its own: none of its paths goes through a quickdraw. */
+/** A line. No field tells whether its routes are climbed top-rope: the kinds of the points of their path do. */
 export interface ExportedLine {
   /** Its number, written on its disc: the routes give it, as their line. */
   id: number;

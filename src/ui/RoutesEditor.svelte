@@ -80,7 +80,6 @@
   /** The list of the alerts shows only when there is something to tell: an alert, or a list of routes that could not be loaded. */
   const hasAlerts = $derived(loadFailure !== null || listedAlerts.length > 0);
   const isAlertsShown = $derived(isAlertsOpen && hasAlerts);
-  const topRopeRoutes = $derived(new Set(placedNow.placed.filter(({ path }) => isTopRopePath(path, upright)).map(({ key }) => key)));
   // What is drawn, in the upright image: a move or a zoom of the view only puts it on the screen again.
   const drawing: RoutesDrawing = $derived.by(() => {
     const paths = current.lines.flatMap((line) => {
@@ -100,8 +99,8 @@
       const anchor = upright.get(id);
       return anchor === undefined ? [] : [{ box: rectangleAround({ centre: anchor.at, size: anchor.size }), name: branchNames.get(id) ?? null }];
     });
-    const traits = routeTraits(placedNow.placed, stretches, sizes.traitSpacing);
-    return { traits, paths, discs: sceneDiscs, anchors, topRopeRoutes, sizes };
+    const traits = routeTraits(placedNow.placed, stretches, sizes.traitSpacing).map((trait) => ({ ...trait, isTopRope: isTopRopePath(trait.route.path, upright) }));
+    return { traits, paths, discs: sceneDiscs, anchors, sizes };
   });
   const scene = $derived(routesSceneOf(drawing, view, menuRoute?.key ?? null, alertPlace));
   const statusText = $derived.by(() => {

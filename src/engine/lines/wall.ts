@@ -160,11 +160,7 @@ export function isTopRopePath(path: number[], points: Map<number, UprightPoint>)
   return endsAtAnchor(path, points) && path.every((id) => points.get(id)?.kind !== 'quickdraw');
 }
 
-/**
- * Whether a line is a top-rope line: its main path is climbed top-rope, and its disc has no
- * quickdraw to be placed under. A branch or a detour of it may go through quickdraws: the routes
- * that follow it are not climbed top-rope.
- */
+/** Whether a line is a top-rope line: its main path is climbed top-rope (isTopRopePath), and its disc has no quickdraw to be placed under. */
 export function isTopRope(line: Line, points: Map<number, UprightPoint>): boolean {
   return isTopRopePath(mainPath(line), points);
 }
