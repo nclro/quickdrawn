@@ -30,6 +30,7 @@ Ce qui reste à faire est dans `a-faire.md`, les défauts constatés et pas enco
 | Fichier | Contenu |
 |---|---|
 | `README.md`, `README.fr.md` | la présentation courte, en anglais et en français : les deux disent la même chose |
+| `CLAUDE.md` | les consignes pour Claude Code, l'assistant de code ; celles d'un poste ou d'une personne vont dans `CLAUDE.local.md`, qui reste sur l'ordinateur |
 | `LICENSE` | le texte de la GNU GPL version 3 ; QuickDrawn est sous cette version ou une ultérieure |
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |

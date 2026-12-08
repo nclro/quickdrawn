@@ -131,11 +131,14 @@ dans `besoins.md`).
   vrais noms de voies ou d'ouvreurs. On écrit « le club », « le site du club », « le plan d'essai »,
   et des noms inventés dans les exemples (« Grand mur »).
 - **Avant chaque commit**, `git grep -i -E -f _exemples/mots-interdits.txt` ne doit rien trouver
-  (ajouter `--untracked` pour les fichiers pas encore suivis). Cette liste des mots à ne jamais
-  publier est elle-même hors git.
-- **Les fichiers propres à un poste ou à un outil personnel** (réglages d'éditeur, consignes d'un
-  assistant de code) restent hors de git : chacun les exclut chez soi, dans `.git/info/exclude`, et
-  non dans le `.gitignore` publié.
+  dans le contenu des fichiers (ajouter `--untracked` pour ceux pas encore suivis), ni
+  `git ls-files --cached --others --exclude-standard | grep -i -E -f _exemples/mots-interdits.txt`
+  dans leurs noms. Cette liste des mots à ne jamais publier est elle-même hors git.
+- **Les fichiers propres à un poste ou à un outil personnel** restent hors de git. Le `.gitignore`
+  publié exclut les plus courants (réglages d'IntelliJ IDEA, sauvegardes d'éditeur, consignes
+  privées de Claude Code) ; chacun exclut les autres chez soi, dans `.git/info/exclude`.
+- **Les consignes de Claude Code** : celles qui valent pour tous vont dans `CLAUDE.md`, publié ;
+  celles d'un poste ou d'une personne dans `CLAUDE.local.md`.
 
 ## Git
 
@@ -149,9 +152,10 @@ dans `besoins.md`).
   `+` :
   - `moteur` : `src/engine/` ;
   - `ui` : `src/ui/`, `src/i18n/`, `App.svelte`, `main.ts`, `index.html` ;
-  - `doc` : `docs/`, les README, la licence, l'exemple `input/` et son export `output/` ;
+  - `doc` : `docs/`, les README, `CLAUDE.md`, la licence, l'exemple `input/` et son export
+    `output/` ;
   - `tests` : les `*.test.ts` ;
-  - `outils` : `tools/`, la CI, la configuration de build et les dépendances.
+  - `outils` : `tools/`, la CI, le `.gitignore`, la configuration de build et les dépendances.
 
   Les tests et la doc qui suivent un changement du code vont dans le même commit sans s'ajouter à
   la nature.

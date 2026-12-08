@@ -7,5 +7,7 @@ _*/
 __pycache__/
 # Dépendances installées par npm
 node_modules/
+# Consignes privées de Claude Code
+CLAUDE.local.md
 # Réglages d'IntelliJ IDEA
 /.idea/
