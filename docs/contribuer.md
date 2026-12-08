@@ -141,9 +141,19 @@ dans `besoins.md`).
 
 - Une branche par développement. La personne qui tient le projet regarde le résultat avant qu'il
   entre dans `main`.
-- Les messages de commit sont en français, sous la forme « Partie : ce qui change » (par exemple
-  « Étape des voies : disques jamais plus grands qu'aux autres étapes »). Ils ne nomment pas l'outil
-  qui a aidé à écrire le code : pas de ligne « Co-Authored-By » ou « Generated with » ajoutée
-  automatiquement.
+- Les messages de commit sont en français, sous la forme « [nature] Partie : ce qui change » (par
+  exemple « [moteur+ui] Étape des voies : disques jamais plus grands qu'aux autres étapes »). Ils ne
+  nomment pas l'outil qui a aidé à écrire le code : pas de ligne « Co-Authored-By » ou « Generated
+  with » ajoutée automatiquement.
+- La nature dit ce que le commit modifie, dans cet ordre quand il y en a plusieurs, reliées par
+  `+` :
+  - `moteur` : `src/engine/` ;
+  - `ui` : `src/ui/`, `src/i18n/`, `App.svelte`, `main.ts`, `index.html` ;
+  - `doc` : `docs/`, les README, la licence, l'exemple `input/` et son export `output/` ;
+  - `tests` : les `*.test.ts` ;
+  - `outils` : `tools/`, la CI, la configuration de build et les dépendances.
+
+  Les tests et la doc qui suivent un changement du code vont dans le même commit sans s'ajouter à
+  la nature.
 - L'identité git (`user.name`, `user.email`) se règle dans le dépôt, sans `--global`. Pour ne pas
   publier son adresse, utiliser celle que GitHub fournit (`…@users.noreply.github.com`).
