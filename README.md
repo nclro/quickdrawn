@@ -20,9 +20,11 @@ The result is a `.zip` archive that contains:
 
 ## Installation
 
-QuickDrawn runs on your computer, in the browser, without sending anything over the internet. It
-needs Node.js, in the version given by `.tool-versions` (with asdf:
-`asdf plugin add nodejs`, then `asdf install`).
+QuickDrawn opens online, at <https://nclro.github.io/quickdrawn/>. It runs in the browser,
+without sending anything over the internet.
+
+To run it on your computer, it needs Node.js, in the version given by `.tool-versions` (with
+asdf: `asdf plugin add nodejs`, then `asdf install`).
 
 ```sh
 npm install      # installs the tools, once

@@ -19,7 +19,7 @@ le tout pour le site du club.
   alertes et les voies sur le plan, puis on exporte.
 - **Sur ordinateur** : QuickDrawn est un outil de préparation. C'est le site du club qui affiche le
   résultat sur téléphone.
-- **En local** : tout se fait dans le navigateur, sans connexion ; rien n'est envoyé sur internet,
+- **Dans le navigateur** : tout s'y fait, une fois QuickDrawn ouvert ; rien n'est envoyé sur internet,
   ni l'image, ni la liste des voies, ni le projet. Un plan de constructeur peut être confidentiel,
   une photo peut montrer des personnes.
 
@@ -509,9 +509,10 @@ pour l'afficher dans la salle, ne sera pas fait.
   ressemblent à du HTML et se mettent à jour seuls quand une valeur change ; Vite traduit le tout
   en HTML, CSS et JavaScript ordinaires. QuickDrawn construit n'est fait que de fichiers : aucun
   serveur ne fait tourner de code.
-- **Seulement en local** : QuickDrawn n'est mis en ligne nulle part, ni sur GitHub Pages ni sur le
-  site du club. Le code est sur GitHub, pas l'application : Node.js est installé sur l'ordinateur
-  qui s'en sert (avec asdf), pour le construire et le lancer.
+- **Sur GitHub Pages, et en local** : QuickDrawn construit est publié sur GitHub Pages
+  (`https://nclro.github.io/quickdrawn/`) à chaque envoi sur `main`, pas sur le site du club. Il se
+  lance aussi sur l'ordinateur, avec Node.js (installé avec asdf). Dans les deux cas, il tourne dans
+  le navigateur et n'envoie rien sur internet.
 - **pdf.js**, le lecteur de PDF de Mozilla (licence Apache 2.0, compatible avec la GPL v3), chargé
   seulement à l'ouverture d'un PDF (environ 1 Mo).
 - **La détection écrite en TypeScript** : comparer l'image aux exemples et garder ce qui leur
@@ -519,8 +520,9 @@ pour l'afficher dans la salle, ne sera pas fait.
   OpenCV.js (environ 9 Mo) seulement si les photos l'exigent, et alors chargé seulement pour elles.
 - **Le moteur séparé de l'interface** : la détection, les lignes, les profils, les voies, la lecture
   et l'écriture des fichiers ne savent rien de l'écran ; l'interface affiche et transmet les clics.
-  Le moteur se teste avec Vitest, sur cet ordinateur seulement : les mesures portent sur les images
-  de `_exemples/`, qui ne sont pas publiées. Aucun test ne tourne sur GitHub.
+  Le moteur se teste avec Vitest. Les mesures portent sur les images de `_exemples/`, qui ne sont
+  pas publiées : elles ne tournent que sur cet ordinateur. Les autres tests tournent aussi sur
+  GitHub, à chaque envoi d'une branche, avec la construction (`.github/workflows/ci.yml`).
 - **Les projets dans la base de données du navigateur** (IndexedDB), car l'image pèse plusieurs Mo.
   Le fichier `.quickdrawn` est un texte JSON, avec l'image en base64. Fichier et navigateur passent
   par la même lecture, qui vérifie chaque valeur : un changement de format se traitera à un seul

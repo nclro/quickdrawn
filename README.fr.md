@@ -19,9 +19,11 @@ En sortie, vous obtenez une archive `.zip` qui contient :
 
 ## Installation
 
-QuickDrawn tourne sur votre ordinateur, dans le navigateur, sans rien envoyer sur internet. Il
-demande Node.js, dans la version indiquée par `.tool-versions` (avec asdf :
-`asdf plugin add nodejs`, puis `asdf install`).
+QuickDrawn s'ouvre en ligne, à l'adresse <https://nclro.github.io/quickdrawn/>. Il tourne dans
+le navigateur, sans rien envoyer sur internet.
+
+Pour le lancer sur votre ordinateur, il demande Node.js, dans la version indiquée par
+`.tool-versions` (avec asdf : `asdf plugin add nodejs`, puis `asdf install`).
 
 ```sh
 npm install      # installe les outils, une seule fois

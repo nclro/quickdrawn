@@ -35,6 +35,7 @@ Ce qui reste à faire est dans `a-faire.md`, les défauts constatés et pas enco
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
 | `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |
 | `.tool-versions` | la version de Node.js, pour asdf |
+| `.github/workflows/ci.yml` | ce que GitHub fait à chaque envoi : vérifier, construire et tester ; sur `main`, publier QuickDrawn sur GitHub Pages, à l'adresse `/quickdrawn/` que pdf.js doit connaître pour trouver ses décodeurs |
 
 | Dossier | Contenu |
 |---|---|
@@ -56,7 +57,7 @@ seront pas publiés. `node_modules/` (les outils installés par `npm install`) n
 |---|---|
 | `npm install` | installe les outils, après avoir récupéré le projet ou changé `package.json` |
 | `npm run dev` | lance QuickDrawn pour travailler : la page se recharge à chaque modification du code |
-| `npm run check` | vérifie le code : types, textes oubliés dans une langue, erreurs Svelte |
+| `npm run check` | vérifie le code : types, code inutilisé, textes oubliés dans une langue, erreurs Svelte |
 | `npm test` | lance les tests du moteur ; ceux qui portent sur `_exemples/`, dont les mesures de la détection, des lignes et des pans, ne tournent que sur cet ordinateur |
 | `npm run build` | vérifie, puis construit QuickDrawn dans `_dist/` |
 | `npm run preview` | sert la version construite, pour l'essayer telle quelle |
@@ -313,9 +314,13 @@ le cadre et la détection actuels), les profils, les voies, et l'étape affiché
 - **Dans le navigateur** : QuickDrawn enregistre le projet ouvert une demi-seconde après chaque
   changement, et tout de suite quand on quitte l'onglet ou qu'on ouvre un autre fichier. Un projet
   rouvert sans rien y changer garde sa date. « Reprendre » rouvre un projet à l'étape où on l'a
-  laissé ; « Supprimer » l'efface après confirmation. Le navigateur range ces données par adresse :
-  il ne les retrouve que si QuickDrawn est ouvert à la même adresse (celle de `npm run dev` :
-  `http://localhost:5173`).
+  laissé ; « Supprimer » l'efface après confirmation. Le navigateur range ces données par site (le
+  début de l'adresse, jusqu'au premier « / » après le nom) : les projets de `npm run dev`
+  (`http://localhost:5173`) ne se voient pas sur GitHub Pages, ni l'inverse. Pour passer de l'un à
+  l'autre, télécharger le projet, puis l'ouvrir de l'autre côté. Sur GitHub Pages, le site est
+  `https://nclro.github.io`, commun à toutes les pages publiées par ce compte GitHub : chacune
+  pourrait lire les projets enregistrés par QuickDrawn dans ce navigateur. Ce compte ne doit donc
+  publier sur GitHub Pages que des pages dont on est sûr.
 - **Dans un fichier** : « Télécharger le projet », en haut, produit un fichier `.quickdrawn` qui
   porte le nom de l'image (`plan-p3.quickdrawn` pour la page 3 d'un PDF). On le rouvre comme une
   image, depuis l'écran de départ ; il devient alors un nouveau projet du navigateur, même si ce

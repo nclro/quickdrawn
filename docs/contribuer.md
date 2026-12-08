@@ -51,14 +51,19 @@ comme n'importe quel fichier.
 
 ## Vérifier un changement
 
-Avant de proposer un changement, ces quatre commandes doivent passer sans erreur :
+Avant de proposer un changement, ces trois commandes doivent passer sans erreur :
 
 ```sh
-npm run check   # types, textes oubliés dans une langue, erreurs Svelte
+npm run check   # types, code inutilisé, textes oubliés dans une langue, erreurs Svelte
 npm test        # tests du moteur
-npx tsc --noEmit -p tsconfig.json --noUnusedLocals --noUnusedParameters   # rien d'inutilisé
 npm run build   # construction complète
 ```
+
+GitHub refait ces vérifications à chaque envoi d'une branche (`.github/workflows/ci.yml`), sans
+les mesures sur `_exemples/` ; sur `main`, il publie ensuite QuickDrawn sur GitHub Pages, et
+seulement si elles passent. Le résultat se lit dans l'onglet « Actions » du dépôt. GitHub
+n'empêche pas d'envoyer sur `main` une branche qui échoue : avant de la fusionner, vérifier dans
+cet onglet que ses vérifications sont passées.
 
 Un changement visible se regarde aussi dans le navigateur (`npm run dev`), dans les deux langues.
 
@@ -101,8 +106,8 @@ Après un changement visible de l'interface, refaire les captures de `docs/scree
   l'avoir décidé avec la personne qui tient le projet.
 
 QuickDrawn s'utilise sur ordinateur : il n'est pas adapté au téléphone, c'est le site du club qui
-affiche le résultat. Il ne tourne qu'en local : il n'est mis en ligne nulle part, et aucun test ne
-tourne sur GitHub (voir « Choix techniques » dans `besoins.md`).
+affiche le résultat. Chaque envoi sur `main` le publie sur GitHub Pages (voir « Choix techniques »
+dans `besoins.md`).
 
 ## Les langues
 
