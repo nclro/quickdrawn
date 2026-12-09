@@ -10,7 +10,7 @@ export const fr = {
     button: 'Choisir un fichier',
     dropHint: 'ou le déposer ici',
     formats:
-      'Une image (JPEG, PNG, WebP, AVIF, GIF, BMP), un PDF, ou un projet QuickDrawn (.quickdrawn). Le fichier reste sur cet ordinateur.',
+      'Une image (JPEG, PNG, WebP, AVIF, GIF, BMP), un PDF, ou un projet Quickdrawn (.quickdrawn). Le fichier reste sur cet ordinateur.',
     opening: 'Ouverture du fichier…',
     anotherFile: 'Ouvrir un autre fichier',
   },
@@ -26,7 +26,7 @@ export const fr = {
   },
   project: {
     download: 'Télécharger le projet',
-    downloadTitle: "Un fichier .quickdrawn, avec l'image et tout le travail, à rouvrir dans QuickDrawn sur n'importe quel ordinateur",
+    downloadTitle: "Un fichier .quickdrawn, avec l'image et tout le travail, à rouvrir dans Quickdrawn sur n'importe quel ordinateur",
     export: 'Exporter les fichiers',
     exportTitle: "Pour le site du club, une archive .zip : le plan, avec les lignes et les profils de leurs tronçons (plan.json), l'image du mur (plan.webp), et la liste des voies chargée (routes.json).",
   },
@@ -329,7 +329,7 @@ export const fr = {
       end: 'le fichier s\'arrête trop tôt : un crochet ] ou une accolade } n\'est pas fermé.',
       notRoutes: 'ce fichier n\'est pas une liste de voies : il doit commencer par "format": "quickdrawn-routes".',
       newerVersion: (version: number) =>
-        `cette liste de voies est écrite en version ${version} du format, plus récente que ce QuickDrawn : mettez QuickDrawn à jour.`,
+        `cette liste de voies est écrite en version ${version} du format, plus récente que ce Quickdrawn : mettez Quickdrawn à jour.`,
       missing: (what: string) => `${what} manque. `,
       wrong: (what: string) => `erreur dans ${what}. `,
       unknownField: (field: string, group: string | null, known: string[]) =>
@@ -373,7 +373,7 @@ export const fr = {
     ],
   },
   failures: {
-    unknownFormat: "Ce fichier n'est ni une image, ni un PDF, ni un projet QuickDrawn.",
+    unknownFormat: "Ce fichier n'est ni une image, ni un PDF, ni un projet Quickdrawn.",
     unsupportedFormat: (format: string) =>
       `Le format ${format} n'est pas encore pris en charge : enregistrez l'image en JPEG ou en PNG.`,
     unreadableImage: "Le navigateur n'arrive pas à lire cette image.",
@@ -381,9 +381,9 @@ export const fr = {
     unreadablePdfImage: "Cette image du PDF est illisible : choisissez plutôt « La page entière ».",
     damagedProject: (place: string | null) =>
       place === null
-        ? "Ce projet QuickDrawn est abîmé : il ne peut pas être ouvert."
-        : `Ce projet QuickDrawn est abîmé (valeur fausse : ${place}) : il ne peut pas être ouvert.`,
-    newerProject: "Ce projet vient d'une version plus récente de QuickDrawn : mettez QuickDrawn à jour pour l'ouvrir.",
+        ? "Ce projet Quickdrawn est abîmé : il ne peut pas être ouvert."
+        : `Ce projet Quickdrawn est abîmé (valeur fausse : ${place}) : il ne peut pas être ouvert.`,
+    newerProject: "Ce projet vient d'une version plus récente de Quickdrawn : mettez Quickdrawn à jour pour l'ouvrir.",
     keepFailed: (message: string) =>
       `Ce projet ne peut pas être enregistré dans le navigateur (${message}) : téléchargez-le pour garder votre travail.`,
     saveFailed: (message: string) => `L'enregistrement dans le navigateur a échoué : ${message}`,

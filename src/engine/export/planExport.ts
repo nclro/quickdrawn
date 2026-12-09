@@ -13,7 +13,7 @@ import { fitsWebp } from './planImage';
 import { zipArchive } from './zipArchive';
 
 /**
- * The plan as QuickDrawn exports it for the site of the club: the lines, their pitches and the
+ * The plan as Quickdrawn exports it for the site of the club: the lines, their pitches and the
  * profiles of their stretches, with the comments written on them, over an image of the wall, in one
  * zip archive with the list of the routes loaded. The plan holds no route: the site draws them along
  * their pitches, from the list. The format is described in docs/format-plan.md.

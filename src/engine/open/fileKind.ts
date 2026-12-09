@@ -1,6 +1,6 @@
 import { PROJECT_FILE_START } from '../project/projectFile';
 
-/** The kinds of file QuickDrawn recognises, from their first bytes rather than from their name. */
+/** The kinds of file Quickdrawn recognises, from their first bytes rather than from their name. */
 export type FileKind = 'project' | 'pdf' | 'jpeg' | 'png' | 'gif' | 'webp' | 'bmp' | 'avif' | 'heic' | 'tiff';
 
 /** Number of bytes to read at the start of a file to recognise it: a PDF header may follow some junk. */

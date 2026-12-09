@@ -2,7 +2,7 @@
 
 Consignes pour Claude Code (claude.ai/code) dans ce dépôt.
 
-**QuickDrawn** : à partir de l'image d'un mur d'escalade (plan ou photo), repérer automatiquement
+**Quickdrawn** : à partir de l'image d'un mur d'escalade (plan ou photo), repérer automatiquement
 les dégaines et les relais, dessiner les voies par-dessus et les retoucher.
 
 **Lire d'abord `docs/contribuer.md`** : installation, vérifications, règles d'écriture du code et de

@@ -1,6 +1,6 @@
 # Contribuer
 
-Ce qu'il faut savoir pour reprendre QuickDrawn ou y travailler : comment installer et vérifier,
+Ce qu'il faut savoir pour reprendre Quickdrawn ou y travailler : comment installer et vérifier,
 comment écrire le code et la documentation, et ce qui ne doit jamais être publié. Ces règles valent
 pour tout le monde, qu'on écrive le code soi-même ou avec un assistant de code.
 
@@ -9,14 +9,14 @@ pour tout le monde, qu'on écrive le code soi-même ou avec un assistant de code
 Lire, dans cet ordre :
 
 - `README.fr.md` : la présentation et l'installation ;
-- `docs/besoins.md` : ce que doit faire QuickDrawn, et pourquoi ; on y trouve aussi le vocabulaire
+- `docs/besoins.md` : ce que doit faire Quickdrawn, et pourquoi ; on y trouve aussi le vocabulaire
   (le nom de chaque chose en français et dans le code) et les choix techniques ;
 - `docs/projet.md` : l'avancement, le rangement des dossiers, les commandes, et le fonctionnement de
   chaque étape ;
 - `docs/a-faire.md` et `docs/anomalies.md` : ce qui reste à faire, et les défauts connus. Un défaut
   constaté et pas corrigé tout de suite s'y ajoute, avec sa date ; ce qui est fait ou corrigé en
   sort ;
-- `docs/format-voies.md` et `docs/format-plan.md` : les fichiers que QuickDrawn lit et écrit.
+- `docs/format-voies.md` et `docs/format-plan.md` : les fichiers que Quickdrawn lit et écrit.
 
 ## Installer
 
@@ -46,7 +46,7 @@ et les profils de ses lignes (`<nom>.profiles.json`). Il n'écrit que ces fichie
 qui portent le même nom ; si `_exemples/` existe déjà, lui donner un autre dossier, puis y copier ce
 qui manque.
 
-Pour essayer QuickDrawn sur un projet complet : `input/plan.quickdrawn`, l'exemple publié, s'ouvre
+Pour essayer Quickdrawn sur un projet complet : `input/plan.quickdrawn`, l'exemple publié, s'ouvre
 comme n'importe quel fichier.
 
 ## Vérifier un changement
@@ -60,7 +60,7 @@ npm run build   # construction complète
 ```
 
 GitHub refait ces vérifications à chaque envoi d'une branche (`.github/workflows/ci.yml`), sans
-les mesures sur `_exemples/` ; sur `main`, il publie ensuite QuickDrawn sur GitHub Pages, et
+les mesures sur `_exemples/` ; sur `main`, il publie ensuite Quickdrawn sur GitHub Pages, et
 seulement si elles passent. Le résultat se lit dans l'onglet « Actions » du dépôt. GitHub
 n'empêche pas d'envoyer sur `main` une branche qui échoue : avant de la fusionner, vérifier dans
 cet onglet que ses vérifications sont passées.
@@ -105,7 +105,7 @@ Après un changement visible de l'interface, refaire les captures de `docs/scree
 - **Le format des projets (`.quickdrawn`) est en version 1** : ne pas changer cette version sans
   l'avoir décidé avec la personne qui tient le projet.
 
-QuickDrawn s'utilise sur ordinateur : il n'est pas adapté au téléphone, c'est le site du club qui
+Quickdrawn s'utilise sur ordinateur : il n'est pas adapté au téléphone, c'est le site du club qui
 affiche le résultat. Chaque envoi sur `main` le publie sur GitHub Pages (voir « Choix techniques »
 dans `besoins.md`).
 

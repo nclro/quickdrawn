@@ -1,5 +1,5 @@
 /**
- * The images of _exemples/, for the tests that measure QuickDrawn on them: a folder kept on this
+ * The images of _exemples/, for the tests that measure Quickdrawn on them: a folder kept on this
  * computer only, so that these tests are skipped elsewhere. For each `<name>.examples.json` (the
  * framing and the examples a user would give), `<name>.png` is the image, and `<name>.json` its
  * reference tracing, in the format of the site of the club.

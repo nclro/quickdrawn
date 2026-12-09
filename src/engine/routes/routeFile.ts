@@ -23,7 +23,7 @@ import { JsonSyntaxError, parseJsonWithLines, type JsonSyntaxProblem, type JsonW
 
 /** The name of the format, written first: it tells a list of routes apart from any other file. */
 export const ROUTES_FORMAT = 'quickdrawn-routes';
-/** The version of the format this QuickDrawn reads and writes. */
+/** The version of the format this Quickdrawn reads and writes. */
 export const ROUTES_FORMAT_VERSION = 1;
 
 /** A colour of the palette: its name, as written, and its code, as `#rrggbb` in small letters. */
@@ -106,7 +106,7 @@ export type RouteFilePlace =
 
 /**
  * Why a file cannot be read as a list of routes: it is not JSON; it is not a list of routes; it was
- * written for a newer QuickDrawn; a value is wrong, or missing; or a field is not one of the format,
+ * written for a newer Quickdrawn; a value is wrong, or missing; or a field is not one of the format,
  * misspelt most likely, in a group of the file: a route, a line, or the whole file for null.
  */
 export type RouteFileProblem =

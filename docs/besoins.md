@@ -1,8 +1,8 @@
 # Besoins
 
-Ce que doit faire QuickDrawn, et pourquoi. Les décisions ont été prises du 04 au 06/12/2026 ;
+Ce que doit faire Quickdrawn, et pourquoi. Les décisions ont été prises du 04 au 06/12/2026 ;
 l'historique de leurs changements est dans git. Le fonctionnement en détail (méthodes, réglages,
-mesures) et l'avancement sont dans `projet.md`, les fichiers que QuickDrawn lit et écrit dans
+mesures) et l'avancement sont dans `projet.md`, les fichiers que Quickdrawn lit et écrit dans
 `format-voies.md` et `format-plan.md`. Ce qui reste à décider est à la fin, dans « Questions
 ouvertes ».
 
@@ -17,9 +17,9 @@ le tout pour le site du club.
 - **À chaque renouvellement des voies** : les lignes ne changent presque jamais, les voies tous les
   quelques mois. On rouvre le projet du mur, on charge la nouvelle liste des voies, on regarde les
   alertes et les voies sur le plan, puis on exporte.
-- **Sur ordinateur** : QuickDrawn est un outil de préparation. C'est le site du club qui affiche le
+- **Sur ordinateur** : Quickdrawn est un outil de préparation. C'est le site du club qui affiche le
   résultat sur téléphone.
-- **Dans le navigateur** : tout s'y fait, une fois QuickDrawn ouvert ; rien n'est envoyé sur internet,
+- **Dans le navigateur** : tout s'y fait, une fois Quickdrawn ouvert ; rien n'est envoyé sur internet,
   ni l'image, ni la liste des voies, ni le projet. Un plan de constructeur peut être confidentiel,
   une photo peut montrer des personnes.
 
@@ -128,11 +128,11 @@ ne le défasse pas.
 
 ## Les voies
 
-**La liste des voies dit tout, QuickDrawn vérifie.** L'utilisateur écrit la liste des voies de
+**La liste des voies dit tout, Quickdrawn vérifie.** L'utilisateur écrit la liste des voies de
 chaque mur, un fichier JSON au format de `format-voies.md`, avec tout ce que donne le CSV
 actuel du site (que `tools/csv_to_routes.py` convertit). Une fois les lignes tracées, les noms de
 leurs longueurs sont connus : la liste les reprend, et la charger ne sert qu'à la vérifier et à
-montrer les voies sur le plan. Rien ne se règle voie par voie dans QuickDrawn : pour changer
+montrer les voies sur le plan. Rien ne se règle voie par voie dans Quickdrawn : pour changer
 une voie, on change la liste, puis on la charge de nouveau.
 
 - **La liste donne les voies longueur par longueur** : chaque voie donne le nom de sa longueur
@@ -165,7 +165,7 @@ une voie, on change la liste, puis on la charge de nouveau.
 - **Les consignes** d'une voie vont avec la voie, sur sa longueur ; celles de toute une ligne
   (« Laissez la moulinette ») vont avec la ligne, dans la partie `lines` de la liste.
 - **Pas de profil dans la liste** : il vient des tronçons de la ligne.
-- Les noms des champs sont en anglais, comme le code ; QuickDrawn affiche des libellés en français.
+- Les noms des champs sont en anglais, comme le code ; Quickdrawn affiche des libellés en français.
 
 **Le dessin des voies**, comme sur le site :
 
@@ -194,8 +194,8 @@ une voie, on change la liste, puis on la charge de nouveau.
 - **des traits un peu plus fins que sur le site, séparés par un léger vide**, là où le site fait se
   chevaucher leurs liserés : l'extension du site devra dessiner de même.
 
-**L'extension du site sera adaptée** pour lire l'export de QuickDrawn : c'est elle qui dessine les
-voies sur le plan, d'après les lignes. QuickDrawn n'exporte pas aux formats actuels du site.
+**L'extension du site sera adaptée** pour lire l'export de Quickdrawn : c'est elle qui dessine les
+voies sur le plan, d'après les lignes. Quickdrawn n'exporte pas aux formats actuels du site.
 
 ## Les étapes
 
@@ -227,7 +227,7 @@ menus montrent, et renvoie à la documentation pour le détail (raccourcie le 07
   image telle quelle, à sa pleine résolution, souvent bien plus fine que la page, sans cadre ni
   cartouche ; sinon (un plan dessiné en traits), on dessine la page. La pleine résolution sert à
   la détection.
-- On ouvre aussi un projet QuickDrawn (`.quickdrawn`), pour reprendre son travail, ou un `plan.json`
+- On ouvre aussi un projet Quickdrawn (`.quickdrawn`), pour reprendre son travail, ou un `plan.json`
   du site avec son image, pour repartir du tracé du site sans refaire la détection : ses dégaines,
   ses lignes et ses branches deviendraient des points, des lignes et des chemins.
 
@@ -242,7 +242,7 @@ menus montrent, et renvoie à la documentation pour le détail (raccourcie le 07
 
 ### 3. Réglage de la détection par l'exemple
 
-- On entoure quelques dégaines et relais comme exemples ; QuickDrawn cherche dans l'image tout ce qui
+- On entoure quelques dégaines et relais comme exemples ; Quickdrawn cherche dans l'image tout ce qui
   leur ressemble. Rien n'est écrit en dur sur l'allure d'une dégaine : la même méthode sert pour
   les plans de tous les constructeurs et pour les photos.
 - On choisit Relais ou Dégaine (Relais au départ) : seuls les points et les exemples du genre choisi
@@ -390,9 +390,9 @@ Ce qui a été décidé :
 ### 5. Profils
 
 Le profil se règle sur la ligne, tronçon par tronçon. Deviner l'inclinaison sur une image de face
-est peu fiable : QuickDrawn n'en propose pas, mais il aide à les donner vite.
+est peu fiable : Quickdrawn n'en propose pas, mais il aide à les donner vite.
 
-- **Les pans** : sur un plan, chaque pan plat est d'une teinte unie. QuickDrawn les repère : un
+- **Les pans** : sur un plan, chaque pan plat est d'une teinte unie. Quickdrawn les repère : un
   changement de pan le long d'une ligne est un endroit où le profil peut changer. Une même teinte ne
   dit pas le profil : sur le plan d'essai, le brun est vertical sur une bande et en dévers sur une
   autre.
@@ -459,12 +459,12 @@ des longueurs à ce moment) et l'étape affichée.
   récent en haut, avec une vignette, la date et l'étape où on l'a laissé, pour les reprendre ou les
   supprimer.
 - **Il se télécharge dans un fichier** `.quickdrawn` (quelques Mo, avec l'image), qui se rouvre sur
-  n'importe quel ordinateur où QuickDrawn est installé : le navigateur perd ses données si on les
+  n'importe quel ordinateur où Quickdrawn est installé : le navigateur perd ses données si on les
   efface, et ne les retrouve qu'à la même adresse.
 - Un projet abîmé, ou d'une version plus récente, reste listé comme « Projet illisible », avec la
   raison : il ne cache pas les autres. Si le navigateur refuse d'enregistrer, on travaille quand
   même, et un message invite à télécharger le projet.
-- Le format a un numéro de version, pour que QuickDrawn sache lire les anciens projets si le format
+- Le format a un numéro de version, pour que Quickdrawn sache lire les anciens projets si le format
   change. Il est en version 1.
 - Corrigé à la main, le projet d'une image d'essai peut devenir son tracé de référence, pour mesurer
   la détection.
@@ -480,7 +480,7 @@ des longueurs à ce moment) et l'étape affichée.
   l'écart entre les disques ;
 - `plan.webp`, l'image du mur recadrée et redressée, en pleine largeur, pour rester nette quand on
   l'agrandit sur téléphone ;
-- `routes.json`, **la liste des voies chargée, telle quelle** : QuickDrawn ne transforme pas les
+- `routes.json`, **la liste des voies chargée, telle quelle** : Quickdrawn ne transforme pas les
   voies, c'est le site qui les dessine d'après les lignes. Il reçoit ainsi en une fois des lignes et
   des voies vérifiées ensemble. On refait l'export à chaque renouvellement.
 
@@ -507,9 +507,9 @@ pour l'afficher dans la salle, ne sera pas fait.
 
 - **TypeScript et Svelte, avec Vite**, sans SvelteKit : Svelte écrit l'interface en composants qui
   ressemblent à du HTML et se mettent à jour seuls quand une valeur change ; Vite traduit le tout
-  en HTML, CSS et JavaScript ordinaires. QuickDrawn construit n'est fait que de fichiers : aucun
+  en HTML, CSS et JavaScript ordinaires. Quickdrawn construit n'est fait que de fichiers : aucun
   serveur ne fait tourner de code.
-- **Sur GitHub Pages, et en local** : QuickDrawn construit est publié sur GitHub Pages
+- **Sur GitHub Pages, et en local** : Quickdrawn construit est publié sur GitHub Pages
   (`https://nclro.github.io/quickdrawn/`) à chaque envoi sur `main`, pas sur le site du club. Il se
   lance aussi sur l'ordinateur, avec Node.js (installé avec asdf). Dans les deux cas, il tourne dans
   le navigateur et n'envoie rien sur internet.
@@ -546,7 +546,7 @@ pour l'afficher dans la salle, ne sera pas fait.
 Les essais portent sur des images variées, rangées dans `_exemples/` et décrites dans
 `_exemples/LISEZMOI.md` : un plan de salle en PNG et en PDF, avec son tracé validé, des photos de
 murs de face, de côté, d'en haut, au grand angle, et des captures d'écran. Chaque image corrigée à
-la main dans QuickDrawn peut devenir une nouvelle référence.
+la main dans Quickdrawn peut devenir une nouvelle référence.
 
 **Les photos sont beaucoup plus difficiles que les plans** : les dégaines y font quelques pixels, la
 perspective est forte, et elles se perdent parmi des centaines de prises, des cordes et des
@@ -563,6 +563,6 @@ la perspective.
 
 ## Questions ouvertes
 
-- La façon de lancer QuickDrawn sur l'ordinateur : une commande qui ouvre le navigateur, ou un seul
+- La façon de lancer Quickdrawn sur l'ordinateur : une commande qui ouvre le navigateur, ou un seul
   fichier HTML qu'on ouvre d'un double clic. Elle doit garder la même adresse d'une fois sur
   l'autre, pour que le navigateur retrouve les projets enregistrés.

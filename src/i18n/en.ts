@@ -10,7 +10,7 @@ export const en: Texts = {
     title: 'Open the plan or the photo of the wall',
     button: 'Choose a file',
     dropHint: 'or drop it here',
-    formats: 'An image (JPEG, PNG, WebP, AVIF, GIF, BMP), a PDF, or a QuickDrawn project (.quickdrawn). The file stays on this computer.',
+    formats: 'An image (JPEG, PNG, WebP, AVIF, GIF, BMP), a PDF, or a Quickdrawn project (.quickdrawn). The file stays on this computer.',
     opening: 'Opening the file…',
     anotherFile: 'Open another file',
   },
@@ -26,7 +26,7 @@ export const en: Texts = {
   },
   project: {
     download: 'Download the project',
-    downloadTitle: 'A .quickdrawn file, with the image and all the work, to open again in QuickDrawn on any computer',
+    downloadTitle: 'A .quickdrawn file, with the image and all the work, to open again in Quickdrawn on any computer',
     export: 'Export the files',
     exportTitle: 'For the club’s site, a .zip archive: the plan, with the lines and the profiles of their stretches (plan.json), the image of the wall (plan.webp), and the list of routes loaded (routes.json).',
   },
@@ -316,7 +316,7 @@ export const en: Texts = {
       controlInText: 'a text holds an invisible character, often a tab from a copy and paste: replace it with a space.',
       end: 'the file stops too early: a bracket ] or a brace } is not closed.',
       notRoutes: 'this file is not a list of routes: it must start with "format": "quickdrawn-routes".',
-      newerVersion: (version) => `this list of routes is written in version ${version} of the format, newer than this QuickDrawn: update QuickDrawn.`,
+      newerVersion: (version) => `this list of routes is written in version ${version} of the format, newer than this Quickdrawn: update Quickdrawn.`,
       missing: (what) => `${what} is missing. `,
       wrong: (what) => `${what} is wrongly written. `,
       unknownField: (field, group, known) =>
@@ -360,16 +360,16 @@ export const en: Texts = {
     ],
   },
   failures: {
-    unknownFormat: 'This file is neither an image, a PDF nor a QuickDrawn project.',
+    unknownFormat: 'This file is neither an image, a PDF nor a Quickdrawn project.',
     unsupportedFormat: (format) => `The ${format} format is not supported yet: save the image as JPEG or PNG.`,
     unreadableImage: 'The browser cannot read this image.',
     unreadablePdf: 'This PDF cannot be read, or is protected by a password.',
     unreadablePdfImage: 'This image of the PDF cannot be read: choose “The whole page” instead.',
     damagedProject: (place) =>
       place === null
-        ? 'This QuickDrawn project is damaged: it cannot be opened.'
-        : `This QuickDrawn project is damaged (wrong value: ${place}): it cannot be opened.`,
-    newerProject: 'This project comes from a newer version of QuickDrawn: update QuickDrawn to open it.',
+        ? 'This Quickdrawn project is damaged: it cannot be opened.'
+        : `This Quickdrawn project is damaged (wrong value: ${place}): it cannot be opened.`,
+    newerProject: 'This project comes from a newer version of Quickdrawn: update Quickdrawn to open it.',
     keepFailed: (message) => `This project cannot be kept in the browser (${message}): download it to keep your work.`,
     saveFailed: (message) => `Keeping the project in the browser failed: ${message}`,
     listFailed: (message) => `The projects kept in this browser cannot be read: ${message}`,

@@ -30,10 +30,10 @@ Le plan contient ce qui change rarement : les lignes, leurs longueurs et les pro
 tronçons, et les commentaires écrits sur les lignes et sur leurs points. Les profils sont
 facultatifs : un mur sans profil s'exporte, avec une liste `profiles` vide et `null` pour chaque
 tronçon. **Les voies n'y sont pas** : elles changent à chaque renouvellement, et elles sont dans
-`routes.json`, que QuickDrawn ne transforme pas ; le site les dessine lui-même le long des longueurs,
+`routes.json`, que Quickdrawn ne transforme pas ; le site les dessine lui-même le long des longueurs,
 qui ont le même nom dans les deux fichiers.
 Il n'y a pas non plus de tailles : le site les déduit de l'écart entre les disques, qu'il mesure,
-et, comme QuickDrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
+et, comme Quickdrawn, ne dessine jamais un disque plus grand qu'une taille fixe à l'écran (voir
 `projet.md`, « Les voies »).
 
 L'export est refusé pour une erreur des lignes : aucune ligne tracée, une ligne sans relais, une
@@ -135,7 +135,7 @@ sinon, l'export est refusé.
 
 ### `image` : l'image du mur
 
-L'image ouverte dans QuickDrawn, recadrée et redressée comme à l'étape « Recadrage », à sa pleine
+L'image ouverte dans Quickdrawn, recadrée et redressée comme à l'étape « Recadrage », à sa pleine
 résolution, en WebP de qualité 85 % : elle reste nette quand on l'agrandit sur un téléphone. Toutes
 les places du fichier s'y rapportent.
 
@@ -164,7 +164,7 @@ Les lignes, dans l'ordre de leurs numéros :
 Une ligne a toujours au moins une longueur, et chacune de ses longueurs finit sur un relais.
 
 **Le disque n'est qu'un repère** : il montre le numéro de la ligne, entouré des couleurs de ses
-voies. QuickDrawn le pose sous la ligne, mais il peut être mis n'importe où, par exemple à côté
+voies. Quickdrawn le pose sous la ligne, mais il peut être mis n'importe où, par exemple à côté
 quand la place manque au pied du mur. Ce n'est donc pas le départ des voies : il n'est sur aucune
 longueur, et n'a pas de profil. Le site dessine quand même le trait des voies qui partent du pied à
 partir du disque de leur ligne : un fil du disque au premier point de leur longueur, puis le long de
@@ -268,7 +268,7 @@ Les noms d'une ligne commencent par son numéro : deux lignes n'ont jamais une l
 
 ## Les noms des relais
 
-QuickDrawn nomme les relais comme à l'étape « Lignes ». Le nom est écrit une fois, sur le point du
+Quickdrawn nomme les relais comme à l'étape « Lignes ». Le nom est écrit une fois, sur le point du
 relais (`name`) ; le relais d'une longueur est son dernier point. Tous les relais des lignes ont un
 nom.
 
@@ -289,7 +289,7 @@ nom.
 Dans `routes.json`, chaque voie donne sa longueur par son nom (`pitch`, voir `format-voies.md`) :
 c'est l'`id` d'une longueur de `pitches`. Le nom se compare sans tenir compte des majuscules
 (`"24B"` vaut `"24b"`). Une voie écrite en nombre (`"pitch": 24`) désigne la longueur `"24"`. Une
-voie dont la longueur n'existe pas est une erreur que QuickDrawn signale, et qui empêche l'export :
+voie dont la longueur n'existe pas est une erreur que Quickdrawn signale, et qui empêche l'export :
 le site n'en trouve donc jamais dans un export.
 
 Une grande voie est dans `routes.json` une fois par longueur, de la même couleur : dans l'exemple

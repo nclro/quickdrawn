@@ -1,6 +1,6 @@
 # Captures d'écran
 
-Les écrans de QuickDrawn, onglet par onglet, sur l'exemple publié : le projet `input/plan.quickdrawn`,
+Les écrans de Quickdrawn, onglet par onglet, sur l'exemple publié : le projet `input/plan.quickdrawn`,
 un mur inventé qui ne vient d'aucune vraie salle. Chaque capture existe aussi en anglais : le lien
 est sous l'image.
 
@@ -9,7 +9,7 @@ est sous l'image.
 ![L'écran d'ouverture](screenshots/open.fr.webp)
 
 Avant les onglets : on choisit ou on dépose une image (plan ou photo), un PDF ou un projet
-QuickDrawn (`.quickdrawn`). Le fichier reste sur l'ordinateur.
+Quickdrawn (`.quickdrawn`). Le fichier reste sur l'ordinateur.
 [En anglais](screenshots/open.en.webp)
 
 ## Recadrage
@@ -24,7 +24,7 @@ redresse une image penchée. Ici, le cadre laisse de côté la salle autour du m
 
 ![L'onglet Détection](screenshots/detection.fr.webp)
 
-QuickDrawn cherche les points qui ressemblent aux exemples entourés : les dégaines en bleu, les
+Quickdrawn cherche les points qui ressemblent aux exemples entourés : les dégaines en bleu, les
 relais en violet. Le curseur de sensibilité garde plus ou moins de points, et les points douteux
 sont en orange. Ici : 200 dégaines, 22 relais, aucun douteux.
 [En anglais](screenshots/detection.en.webp)

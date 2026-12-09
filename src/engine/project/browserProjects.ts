@@ -75,7 +75,7 @@ export class BrowserProjects {
 
   /**
    * The projects, the last changed first, then those that cannot be read: one of them, damaged or
-   * written by a newer QuickDrawn, does not hide the others.
+   * written by a newer Quickdrawn, does not hide the others.
    */
   async list(): Promise<BrowserProjectSummary[]> {
     const transaction = (await this.#opened()).transaction([WORKS, IMAGES], 'readonly');

@@ -7,7 +7,7 @@ room (concrete walls, beams, lights, mats) and is seen in perspective. Each wall
 branch; the second one also has two lines up to the same anchor, and a top rope. Nothing is taken
 from a real wall: the images can be shown and published.
 
-For each wall, the script writes in the output folder, as QuickDrawn's tests read them:
+For each wall, the script writes in the output folder, as Quickdrawn's tests read them:
 - <name>.png, the image;
 - <name>.json, its reference tracing, in the format of the site of the club (each line: its
   anchor, then its quickdraws from the top, its disc and its branches), exact since the script
@@ -16,7 +16,7 @@ For each wall, the script writes in the output folder, as QuickDrawn's tests rea
 - <name>.profiles.json, the profiles of each line from the bottom up (dalle, vertical, dévers,
   dévers+, toit), from the angles of the panels under it: in `lines`, each change once, as the
   site gives them; in `stretches`, the profile of each stretch of each path, from its first
-  quickdraw up, by the number of its line, followed by b for its branch (24, 24b). As in QuickDrawn,
+  quickdraw up, by the number of its line, followed by b for its branch (24, 24b). As in Quickdrawn,
   no stretch starts from the disc: a top rope, its anchor alone, has none, and no profile.
 
 Usage:

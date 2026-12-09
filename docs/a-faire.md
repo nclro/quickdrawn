@@ -29,7 +29,7 @@ Elles sont bien plus difficiles que les plans (voir `anomalies.md`). Pistes, dan
 
 ## La mise à disposition
 
-- Décider comment lancer QuickDrawn sur l'ordinateur (la question ouverte de `besoins.md`).
+- Décider comment lancer Quickdrawn sur l'ordinateur (la question ouverte de `besoins.md`).
 
 ## Le code
 

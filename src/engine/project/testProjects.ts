@@ -9,7 +9,7 @@ import { ProjectReadingError, type ProjectReadingFailure } from './projectFormat
 /** The bytes of the image of the sample project: any bytes do, the image is not decoded. */
 export const SAMPLE_IMAGE_BYTES = new Uint8Array([0, 1, 127, 128, 254, 255]);
 
-/** A list of routes, one of them of a colour named in QuickDrawn. */
+/** A list of routes, one of them of a colour named in Quickdrawn. */
 const SAMPLE_ROUTES_TEXT = `{
   "format": "quickdrawn-routes",
   "version": 1,

@@ -2,13 +2,13 @@
 
 Ce fichier décrit les voies d'un mur, longueur par longueur : leur cotation, leur couleur, leur
 nom… C'est vous qui l'écrivez, à chaque renouvellement des voies, une fois les lignes tracées dans
-QuickDrawn, puis vous le chargez dans QuickDrawn. Le fichier dit tout des voies : QuickDrawn le
+Quickdrawn, puis vous le chargez dans Quickdrawn. Le fichier dit tout des voies : Quickdrawn le
 vérifie et dessine chaque voie sur le plan. Pour changer une voie, on modifie le fichier, puis on le
 charge de nouveau.
 
 En salle, une voie n'a qu'une **longueur**, de son pied à son relais. Une **grande voie** en a
 plusieurs : de son pied à un premier relais, puis de relais en relais jusqu'en haut. Le fichier
-donne les voies de chaque longueur, que QuickDrawn nomme d'après les lignes tracées (voir « Les noms
+donne les voies de chaque longueur, que Quickdrawn nomme d'après les lignes tracées (voir « Les noms
 des longueurs ») ; le plan exporté décrit les mêmes longueurs, sous les mêmes noms
 (`format-plan.md`) : le site rapproche les deux fichiers par ces noms.
 
@@ -59,7 +59,7 @@ cotée 6a dans son ensemble. La ligne 26, une moulinette, a deux voies.
 - Pas de tabulation à l'intérieur d'un texte (elle arrive souvent par un copier-coller) : une espace
   à la place.
 - Un éditeur qui connaît le JSON (VS Code, par exemple) signale les erreurs pendant qu'on écrit.
-  QuickDrawn les signale aussi au chargement, avec le numéro de la ligne fautive.
+  Quickdrawn les signale aussi au chargement, avec le numéro de la ligne fautive.
 - Seuls les champs décrits ci-dessous sont acceptés : un champ mal orthographié (`"colour"` pour
   `"color"`) est refusé au chargement, avec la liste des champs possibles à cet endroit, plutôt
   que d'être oublié sans rien dire.
@@ -117,7 +117,7 @@ Règles :
 - **Une section commune à deux lignes**, une longueur qui sert à deux grandes voies, est une
   longueur de chacune, avec son propre nom (`"20.2"` et `"21.2"`) : chaque voie y est décrite sur la
   longueur de sa ligne.
-- **Pas de profil** : il se règle dans QuickDrawn, sur la ligne, tronçon par tronçon ; une voie prend
+- **Pas de profil** : il se règle dans Quickdrawn, sur la ligne, tronçon par tronçon ; une voie prend
   celui des tronçons où elle passe.
 - **L'ordre des voies d'une longueur compte** : la première écrite est dessinée à gauche, et la
   couleur des voies qui partent du pied vient dans cet ordre autour du disque, en partant du haut.
@@ -128,16 +128,16 @@ Règles :
 - Pour reconnaître une couleur, les majuscules et les accents ne comptent pas : `"Gris foncé"` et
   `"gris fonce"` désignent la même couleur.
 - Une couleur donnée par son seul code hexadécimal, absente de la palette, n'a pas de nom :
-  QuickDrawn le signale, pour que vous l'ajoutiez à la palette avec son nom.
+  Quickdrawn le signale, pour que vous l'ajoutiez à la palette avec son nom.
 - **Un texte entre crochets** (`"[Nom de la voie]"`) est un exemple du modèle de fichier (voir plus
-  bas), resté à sa place : QuickDrawn le signale comme une erreur, qui empêche l'export. Cela vaut
+  bas), resté à sa place : Quickdrawn le signale comme une erreur, qui empêche l'export. Cela vaut
   pour la cotation, le nom, l'ouvreur et les consignes, de la voie comme de la ligne.
 - **Une longueur sans voie** (peut-être en cours d'ouverture) est un avertissement, qui n'empêche
   pas l'export.
 
 ### Les noms des longueurs
 
-QuickDrawn nomme les longueurs lui-même, d'après les lignes tracées, et écrit leurs noms à l'étape
+Quickdrawn nomme les longueurs lui-même, d'après les lignes tracées, et écrit leurs noms à l'étape
 « Voies », à côté de leurs traits, quand le plan ne les montre pas déjà (le numéro du disque, ou le
 nom du relais où finit la longueur) :
 
@@ -157,7 +157,7 @@ nom du relais où finit la longueur) :
 
 Une correction des lignes peut changer des noms : une ligne qui passe désormais par un relais
 intermédiaire a deux longueurs (`24` devient `24.1` et `24.2`), et supprimer une branche décale les
-lettres des branches tracées après elle. QuickDrawn retient les noms au moment où vous chargez le
+lettres des branches tracées après elle. Quickdrawn retient les noms au moment où vous chargez le
 fichier des voies : si un nom écrit dans le fichier ne désigne plus la même longueur, il le signale
 comme une erreur, avec le nouveau nom de l'ancienne longueur. Corrigez alors le fichier, puis
 chargez-le de nouveau. Une longueur reste la même tant qu'elle va du même départ (le pied de sa
@@ -220,7 +220,7 @@ python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json --wall "Gra
   une longueur, deux consignes différentes pour une ligne, un relais qui n'est pas une longueur de
   la ligne). Il relit ce qu'il a écrit et le compare au CSV.
 - Le CSV ne décrit pas les grandes voies : une ligne de plusieurs longueurs se complète à la main.
-- Il signale ce qui n'est pas repris : les profils, qui se règlent dans QuickDrawn.
+- Il signale ce qui n'est pas repris : les profils, qui se règlent dans Quickdrawn.
 
 | Colonne du CSV | Dans le fichier des voies |
 |---|---|
@@ -232,5 +232,5 @@ python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json --wall "Gra
 | Date (`08/2026`) | `date` (`"2026-08"`) |
 | Consignes (séparées par « / ») | `instructions` (liste) |
 | Consigne de la ligne | `instructions` de la ligne, dans `lines` |
-| Profil (`vertical - dévers+`) | rien : le profil se règle dans QuickDrawn, sur la ligne, tronçon par tronçon |
+| Profil (`vertical - dévers+`) | rien : le profil se règle dans Quickdrawn, sur la ligne, tronçon par tronçon |
 | Relais | `pitch`, quand ce n'est pas le numéro de la ligne : le nom de la branche (`"24b"`) ou du détour (`"23b"`). Pour un détour, c'est le nom que l'étape « Voies » écrit à côté de lui, pas celui du relais où il finit (`"24"`), qui est refusé |

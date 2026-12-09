@@ -3,7 +3,7 @@
  * profiles of their lines (see testing/exampleImages): the profile of a line can only change where
  * it goes from a panel to another, so each line must cross at least as many panels as its profile
  * has parts. The reference does not tell where a profile changes: only how many times. A top rope up
- * to its anchor alone has no stretch, and so no profile in QuickDrawn: it is left out.
+ * to its anchor alone has no stretch, and so no profile in Quickdrawn: it is left out.
  */
 import { describe, expect, it } from 'vitest';
 import { tracedWall } from '../lines/trace';

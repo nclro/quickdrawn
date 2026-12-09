@@ -29,7 +29,7 @@ export type PdfPageSummary = ReadablePdfPage | UnreadablePdfPage;
 
 /**
  * An image as pdf.js hands it over. The bitmap is missing only where the worker of pdf.js has no
- * OffscreenCanvas, which every browser QuickDrawn runs in has.
+ * OffscreenCanvas, which every browser Quickdrawn runs in has.
  */
 interface PdfImageObject {
   width: number;

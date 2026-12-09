@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert a routes CSV into a QuickDrawn routes file (JSON).
+"""Convert a routes CSV into a Quickdrawn routes file (JSON).
 
 The input is a CSV with one row per route, columns
 Ligne;Cotation;Couleur;Nom;Ouvreur;Date;Consignes;Consigne de la ligne;Profil;Relais,
@@ -10,7 +10,7 @@ described in docs/format-voies.md.
 Usage:
     python3 tools/csv_to_routes.py voies.csv couleurs.json -o voies.json [--wall "Grand mur"]
 
-Each route is on a pitch, named as QuickDrawn names it: a line of one pitch by its number, a branch
+Each route is on a pitch, named as Quickdrawn names it: a line of one pitch by its number, a branch
 of one pitch by the name of its anchor (24b), as the step of the lines shows it. The Relais column
 gives this name when it is not the number of the line. A detour of a line up to the anchor of
 another line has a name of its own, which the step of the routes writes beside it (1b): the Relais
@@ -18,7 +18,7 @@ column gives this name for it, not that of the anchor (2), which is refused. The
 route on one pitch: it does not describe multi-pitch routes.
 
 Not carried over, and reported on the terminal: the Profil column, as profiles are set in
-QuickDrawn, on the line or on the route.
+Quickdrawn, on the line or on the route.
 
 The script checks its own output: it reads the JSON back and compares every route with the CSV.
 """
@@ -71,7 +71,7 @@ def convert(rows, lookup):
     lines, routes, problems, notes = {}, [], [], []
     with_profile = sum(1 for row in rows if row['Profil'].strip())
     if with_profile:
-        notes.append(f'{with_profile} routes have a profile in the CSV (not in the file: profiles are set in QuickDrawn)')
+        notes.append(f'{with_profile} routes have a profile in the CSV (not in the file: profiles are set in Quickdrawn)')
     seen = set()
     for number, row in enumerate(rows, start=2):   # row 1 is the header
         where = f'CSV row {number}'
@@ -179,7 +179,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('csv', help='routes CSV')
     parser.add_argument('colors', help='colour palette (JSON)')
-    parser.add_argument('-o', '--output', required=True, help='QuickDrawn routes file to write (JSON)')
+    parser.add_argument('-o', '--output', required=True, help='Quickdrawn routes file to write (JSON)')
     parser.add_argument('--wall', help='name of the wall, written in the file')
     args = parser.parse_args()
 

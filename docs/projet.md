@@ -1,6 +1,6 @@
 # Le projet en détail
 
-Où en est QuickDrawn, le rangement de ses dossiers, ses commandes, et son fonctionnement : les
+Où en est Quickdrawn, le rangement de ses dossiers, ses commandes, et son fonctionnement : les
 méthodes, les réglages et les mesures. Ce qu'il doit faire, et pourquoi, est dans **`besoins.md`** ;
 les fichiers qu'il lit et écrit, dans `format-voies.md` (la liste des voies) et `format-plan.md`
 (l'export pour le site).
@@ -31,22 +31,22 @@ Ce qui reste à faire est dans `a-faire.md`, les défauts constatés et pas enco
 |---|---|
 | `README.md`, `README.fr.md` | la présentation courte, en anglais et en français : les deux disent la même chose |
 | `CLAUDE.md` | les consignes pour Claude Code, l'assistant de code ; celles d'un poste ou d'une personne vont dans `CLAUDE.local.md`, qui reste sur l'ordinateur |
-| `LICENSE` | le texte de la GNU GPL version 3 ; QuickDrawn est sous cette version ou une ultérieure |
+| `LICENSE` | le texte de la GNU GPL version 3 ; Quickdrawn est sous cette version ou une ultérieure |
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
 | `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |
 | `.tool-versions` | la version de Node.js, pour asdf |
-| `.github/workflows/ci.yml` | ce que GitHub fait à chaque envoi : vérifier, construire et tester ; sur `main`, publier QuickDrawn sur GitHub Pages, à l'adresse `/quickdrawn/` que pdf.js doit connaître pour trouver ses décodeurs |
+| `.github/workflows/ci.yml` | ce que GitHub fait à chaque envoi : vérifier, construire et tester ; sur `main`, publier Quickdrawn sur GitHub Pages, à l'adresse `/quickdrawn/` que pdf.js doit connaître pour trouver ses décodeurs |
 
 | Dossier | Contenu |
 |---|---|
 | `src/` | le code : `main.ts` démarre l'application, `App.svelte` est l'écran principal, `ui/` ses parties, `i18n/` les textes en français et en anglais, et `engine/` le moteur, rangé par étape : `open/` (l'ouverture des fichiers), `framing/` (le recadrage et la rotation), `detection/`, `lines/` (le tracé des lignes, leurs corrections, leurs longueurs et les noms des relais), `profiles/` (les tronçons, les pans et les profils), `routes/` (la liste des voies, leurs couleurs, leur rattachement aux longueurs, leurs traits côte à côte, les alertes et le modèle de fichier), `project/` (l'enregistrement des projets), `export/` (l'archive pour le site), et `testing/` (la lecture des images d'essai pour les mesures) |
-| `docs/` | la documentation : `besoins.md`, ce que doit faire QuickDrawn, et pourquoi ; ce fichier ; `a-faire.md`, ce qui reste à faire ; `anomalies.md`, les défauts connus ; `format-voies.md` et `format-plan.md`, les fichiers que QuickDrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur QuickDrawn ; `screenshots.md`, les captures d'écran de chaque onglet, dont les images sont dans `screenshots/` |
-| `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de QuickDrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test`. `screenshots.py` refait les captures d'écran de `docs/screenshots.md`, en français et en anglais, sur l'exemple publié (`python3 tools/screenshots.py docs/screenshots`, une fois QuickDrawn servi par `npx vite preview --port 5199 --strictPort`) |
+| `docs/` | la documentation : `besoins.md`, ce que doit faire Quickdrawn, et pourquoi ; ce fichier ; `a-faire.md`, ce qui reste à faire ; `anomalies.md`, les défauts connus ; `format-voies.md` et `format-plan.md`, les fichiers que Quickdrawn lit et écrit ; `contribuer.md`, les règles pour travailler sur Quickdrawn ; `screenshots.md`, les captures d'écran de chaque onglet, dont les images sont dans `screenshots/` |
+| `tools/` | `csv_to_routes.py` convertit le CSV des voies du site au format de Quickdrawn. `invent_plan.py` dessine deux murs inventés dans le style d'un plan, chacun avec son tracé de référence, ses exemples et les profils de ses lignes (`python3 tools/invent_plan.py <dossier>`, qui crée le dossier s'il n'existe pas) : le premier a une ligne à branche, le second aussi un toit, deux lignes qui montent au même relais et une moulinette. Ces images ne viennent d'aucune vraie salle ; copiées dans `_exemples/`, elles servent aux mesures de `npm test`. `screenshots.py` refait les captures d'écran de `docs/screenshots.md`, en français et en anglais, sur l'exemple publié (`python3 tools/screenshots.py docs/screenshots`, une fois Quickdrawn servi par `npx vite preview --port 5199 --strictPort`) |
 | `input/` | l'exemple publié : le second mur inventé, renommé `plan`. `plan.png` est son image, `plan.routes.json` sa liste des voies (65 entrées, une par voie et par longueur : 59 voies partent du pied), `plan.quickdrawn` son projet, à l'étape des voies. Le projet suit le parcours d'un utilisateur : la détection avec les exemples de l'outil, les 19 dégaines du toit qu'elle manque ajoutées à la main, les points douteux validés, les lignes corrigées, quatre jalons ajoutés, quatre commentaires (sur le disque de la moulinette 22, le relais commun aux lignes 19 et 20, une dégaine de la ligne 2 et le jalon de la ligne 10), un profil pour chaque tronçon et la liste des voies chargée. On y trouve les cas limites : le relais commun aux lignes 19 et 20, la moulinette 22, qui ne monte pas droit (deux jalons), le haut des lignes 10 et 16, qui s'écarte avant le relais (un jalon chacune), et trois grandes voies, faites en modifiant le projet : la ligne 2, de deux longueurs (relais 2-1) ; les lignes 4 et 5, côte à côte, de deux et trois longueurs, la ligne 5 traversant en biais jusqu'au relais 4-1, montant avec la ligne 4 jusqu'à son relais (les longueurs 4.2 et 5.2), puis revenant en biais à son propre relais (les deux dégaines au coin de ces traversées ont été supprimées) ; la ligne 6, de deux longueurs, dont la branche, qui part de son relais 6-1, est une variante de la deuxième (6.2 et 6b.2). Le relais du haut de la colonne 4 et quatre dégaines de la colonne 5, que ces changements laissaient sans ligne, ont été supprimés ; sans elles, l'écart habituel entre les points change un peu, et le grand écart sous le relais de la ligne 12, juste au-dessus du seuil, a été écarté comme les trois autres |
-| `output/` | ce que QuickDrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
+| `output/` | ce que Quickdrawn exporte de `input/plan.quickdrawn` : le contenu de l'archive `plan.zip` (`plan.json`, `plan.webp` et `routes.json`) |
 | `_exemples/` | les plans, photos et captures de murs qui servent aux essais, avec, pour certaines, leur tracé validé `<nom>.json`, la référence pour mesurer la détection. Chaque image est décrite dans `_exemples/LISEZMOI.md` |
-| `_dist/` | QuickDrawn construit, par `npm run build` |
+| `_dist/` | Quickdrawn construit, par `npm run build` |
 
 Les dossiers dont le nom commence par `_` restent sur l'ordinateur : ils ne sont pas dans git et ne
 seront pas publiés. `node_modules/` (les outils installés par `npm install`) non plus : il se refait
@@ -57,10 +57,10 @@ seront pas publiés. `node_modules/` (les outils installés par `npm install`) n
 | Commande | Ce qu'elle fait |
 |---|---|
 | `npm install` | installe les outils, après avoir récupéré le projet ou changé `package.json` |
-| `npm run dev` | lance QuickDrawn pour travailler : la page se recharge à chaque modification du code |
+| `npm run dev` | lance Quickdrawn pour travailler : la page se recharge à chaque modification du code |
 | `npm run check` | vérifie le code : types, code inutilisé, textes oubliés dans une langue, erreurs Svelte |
 | `npm test` | lance les tests du moteur ; ceux qui portent sur `_exemples/`, dont les mesures de la détection, des lignes et des pans, ne tournent que sur cet ordinateur |
-| `npm run build` | vérifie, puis construit QuickDrawn dans `_dist/` |
+| `npm run build` | vérifie, puis construit Quickdrawn dans `_dist/` |
 | `npm run preview` | sert la version construite, pour l'essayer telle quelle |
 
 ## Les textes de l'interface
@@ -73,7 +73,7 @@ navigateur ; les boutons FR et EN, en haut à droite, en changent, et le navigat
 
 ## La détection
 
-Chaque exemple est un petit morceau de l'image, découpé dans le cadre qu'on a entouré. QuickDrawn le
+Chaque exemple est un petit morceau de l'image, découpé dans le cadre qu'on a entouré. Quickdrawn le
 compare à chaque endroit de l'image et note leur ressemblance, de −1 à 1 ; cette note ne dépend ni
 de la luminosité ni du contraste (« corrélation normalisée »). Un endroit qui ressemble plus à un
 exemple que tous ses voisins devient un point trouvé.
@@ -100,7 +100,7 @@ exemple que tous ses voisins devient un point trouvé.
 - **Les grands exemples**, sur une photo en très haute résolution, rendraient la recherche lente :
   l'image est alors réduite, juste assez pour que le plus petit exemple garde 12 pixels dans sa
   largeur. En dessous, les formes fines comme les dégaines se reconnaissent moins bien.
-- **Comparer l'image à un exemple** prend environ une seconde sur un plan de mur. QuickDrawn garde
+- **Comparer l'image à un exemple** prend environ une seconde sur un plan de mur. Quickdrawn garde
   le résultat de chaque comparaison tant que l'image reste ouverte : un exemple ajouté ne demande
   que la sienne, un exemple retiré presque rien, et revenir à l'étape sans avoir changé le cadre, ou
   annuler une décision, retrouve aussitôt les points de la dernière recherche. De chaque
@@ -110,7 +110,7 @@ exemple que tous ses voisins devient un point trouvé.
   l'échelle de l'image réduite.
 
 **La mesure** : pour chaque image de `_exemples/` qui a un fichier d'exemples `<nom>.examples.json`
-(le cadre et les exemples qu'on donnerait à QuickDrawn) et un tracé de référence `<nom>.json`,
+(le cadre et les exemples qu'on donnerait à Quickdrawn) et un tracé de référence `<nom>.json`,
 `npm test` lance la détection et compte les dégaines et relais trouvés, manqués et en trop, à 60 %,
 avec une tolérance de quelques pixels. Le test échoue s'il trouve moins de 90 % des dégaines ou
 70 % des relais, ou plus de 10 % en trop. Sur les images d'essai, avec trois dégaines et trois
@@ -211,7 +211,7 @@ la légende et les menus, les profils sont rangés par angle.
   vives, mais avec des cassures ; une palette arc-en-ciel toute faite est trop claire près de 0°
   pour se voir sur les pans clairs d'un plan. Revers : deux profils d'angles très proches ont des
   couleurs presque pareilles.
-- **Les pans** : QuickDrawn prend l'image redressée et coupée au cadre, la réduit à 400 000 pixels
+- **Les pans** : Quickdrawn prend l'image redressée et coupée au cadre, la réduit à 400 000 pixels
   au plus, et la lisse (la médiane sur 7 pixels, qui efface les traits fins et les prises
   dessinées). Un pan part d'un pixel et gagne de proche en proche les pixels voisins dont la teinte
   diffère de 12 au plus de celle de ce premier pixel (sur la somme des écarts des trois couleurs, de
@@ -253,7 +253,7 @@ comptée.
 
 ## Les voies
 
-- **La lecture de la liste** : QuickDrawn lit le JSON avec son propre lecteur, qui retient la ligne
+- **La lecture de la liste** : Quickdrawn lit le JSON avec son propre lecteur, qui retient la ligne
   de chaque valeur : une erreur est signalée à sa ligne et à sa colonne, avec ce que le format
   attend à cet endroit (« ligne 12 : erreur dans « date » de la voie n° 5. Année et mois : "date":
   "2026-08". »). Un champ que le format n'a pas est refusé de la même façon, avec les champs
@@ -287,7 +287,7 @@ comptée.
   prendre ; par-dessus le bout des traits, les relais sont des losanges gris.
 - **La taille des traits** : le site dessine avec des traits larges de 4,5 et espacés de 5,5, sur un
   plan où deux disques voisins sont à 52 pixels l'un de l'autre (l'écart habituel, la médiane).
-  QuickDrawn mesure cet écart sur le mur et en déduit l'échelle des traits ; ils sont un peu plus
+  Quickdrawn mesure cet écart sur le mur et en déduit l'échelle des traits ; ils sont un peu plus
   fins que sur le site (3,5, avec le même liseré de 0,9 de chaque côté) et séparés par un léger vide
   (2) : ils sont espacés de 7,3 à l'échelle du site.
 - **La taille des disques** suit les proportions du site (un disque de rayon 19 pour un centre de
@@ -312,7 +312,7 @@ Un projet, c'est une image et tout le travail fait dessus : le recadrage, les ex
 sensibilité et les décisions de la détection, les lignes et leurs corrections (et si elles suivent
 le cadre et la détection actuels), les profils, les voies, et l'étape affichée.
 
-- **Dans le navigateur** : QuickDrawn enregistre le projet ouvert une demi-seconde après chaque
+- **Dans le navigateur** : Quickdrawn enregistre le projet ouvert une demi-seconde après chaque
   changement, et tout de suite quand on quitte l'onglet ou qu'on ouvre un autre fichier. Un projet
   rouvert sans rien y changer garde sa date. « Reprendre » rouvre un projet à l'étape où on l'a
   laissé ; « Supprimer » l'efface après confirmation. Le navigateur range ces données par site (le
@@ -320,7 +320,7 @@ le cadre et la détection actuels), les profils, les voies, et l'étape affiché
   (`http://localhost:5173`) ne se voient pas sur GitHub Pages, ni l'inverse. Pour passer de l'un à
   l'autre, télécharger le projet, puis l'ouvrir de l'autre côté. Sur GitHub Pages, le site est
   `https://nclro.github.io`, commun à toutes les pages publiées par ce compte GitHub : chacune
-  pourrait lire les projets enregistrés par QuickDrawn dans ce navigateur. Ce compte ne doit donc
+  pourrait lire les projets enregistrés par Quickdrawn dans ce navigateur. Ce compte ne doit donc
   publier sur GitHub Pages que des pages dont on est sûr.
 - **Dans un fichier** : « Télécharger le projet », en haut, produit un fichier `.quickdrawn` qui
   porte le nom de l'image (`plan-p3.quickdrawn` pour la page 3 d'un PDF). On le rouvre comme une
@@ -334,12 +334,12 @@ le cadre et la détection actuels), les profils, les voies, et l'étape affiché
   pendant le développement, et les projets enregistrés avant ne s'ouvrent plus.
 - **La lecture vérifie chaque valeur**, pour un fichier comme pour un projet du navigateur : un
   fichier abîmé est refusé avec l'endroit de la valeur fausse (`wall.points[3].centre.x`), et un
-  projet d'une version plus récente demande de mettre QuickDrawn à jour.
+  projet d'une version plus récente demande de mettre Quickdrawn à jour.
 
 ## L'export
 
 - **« Exporter les fichiers »**, en haut, à côté de « Télécharger le projet », télécharge l'archive
-  au nom de l'image (`grand-mur.zip`). QuickDrawn l'écrit lui-même, sans compression (l'image l'est
+  au nom de l'image (`grand-mur.zip`). Quickdrawn l'écrit lui-même, sans compression (l'image l'est
   déjà) et sans outil en plus.
 - **Les numéros des points et des profils** sont donnés à l'export, de 1 à leur nombre : ils ne
   durent que le temps d'un export. Les commentaires y sont, sur les lignes et sur leurs points, dans
@@ -374,5 +374,5 @@ tracé de ces lignes est fait par un outil du site :
 - les erreurs (un bord de panneau pris pour une dégaine) se corrigent en donnant les dégaines à la
   main, en coordonnées de pixels, dans ce même fichier.
 
-QuickDrawn va plus loin : il trouve aussi les relais tout seul, marche sur le plan d'une autre
+Quickdrawn va plus loin : il trouve aussi les relais tout seul, marche sur le plan d'une autre
 salle, et le tracé se retouche en cliquant sur l'image plutôt qu'en écrivant des coordonnées.

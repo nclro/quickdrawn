@@ -1,5 +1,5 @@
 /**
- * Reading values written by QuickDrawn and read back, from a file or from the browser, or written by
+ * Reading values written by Quickdrawn and read back, from a file or from the browser, or written by
  * hand, as a list of routes, checking each one: a value of the wrong kind is told with its place,
  * such as `wall.points[3].centre.x`, instead of breaking the screen later.
  */

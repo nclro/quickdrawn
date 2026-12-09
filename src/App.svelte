@@ -300,7 +300,7 @@
     );
   }
 
-  /** Firefox would open a file dropped beside the drop zone in place of QuickDrawn, losing the work. */
+  /** Firefox would open a file dropped beside the drop zone in place of Quickdrawn, losing the work. */
   function refuseDrop(event: DragEvent) {
     if (event.defaultPrevented) return;
     event.preventDefault();
@@ -320,7 +320,7 @@
 <svelte:document onvisibilitychange={saveWhenHidden} />
 
 <header>
-  <h1>QuickDrawn</h1>
+  <h1>Quickdrawn</h1>
   <p>{translation.texts.tagline}</p>
   {#if screen.name === 'project'}
     <button aria-expanded={isHelpShown} aria-controls="help" title={translation.texts.help.title} onclick={() => (isHelpShown = !isHelpShown)}>

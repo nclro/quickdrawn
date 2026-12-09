@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Take the screenshots of QuickDrawn, in French and in English, on the published example.
+"""Take the screenshots of Quickdrawn, in French and in English, on the published example.
 
 Firefox, without a window and with a profile of its own, opens the screen where a file is chosen,
 then the example project (input/plan.quickdrawn), and shows each step in turn. It is driven by
@@ -10,7 +10,7 @@ without loss (half the size of a PNG):
 - open.<language>.webp, the screen where a file is chosen;
 - <step>.<language>.webp for each step: framing, detection, lines, profiles, routes.
 
-QuickDrawn must be served first, built as it is published:
+Quickdrawn must be served first, built as it is published:
     npm run build
     npx vite preview --port 5199 --strictPort
 
@@ -165,9 +165,9 @@ def show_each_screen(browser: Marionette, url: str, language: str, folder: Path)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description='Take the screenshots of QuickDrawn, in French and in English.')
+    parser = argparse.ArgumentParser(description='Take the screenshots of Quickdrawn, in French and in English.')
     parser.add_argument('folder', type=Path, help='where to write the screenshots')
-    parser.add_argument('--url', default='http://localhost:5199/', help='where QuickDrawn is served')
+    parser.add_argument('--url', default='http://localhost:5199/', help='where Quickdrawn is served')
     args = parser.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
     for language in LANGUAGES:

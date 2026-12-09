@@ -26,7 +26,7 @@ import { STEPS, type Project, type ProjectWork } from './project';
 
 /** The name of the format, written first: it tells a project apart from any other file. */
 export const PROJECT_FORMAT = 'quickdrawn-project';
-/** The version of the format: a project of a newer one, written by a newer QuickDrawn, is not read. */
+/** The version of the format: a project of a newer one, written by a newer Quickdrawn, is not read. */
 export const PROJECT_FORMAT_VERSION = 1;
 
 /**
@@ -47,7 +47,7 @@ export interface ReadProject {
 
 /**
  * Why a written project cannot be read: a value is wrong, at its place, or the whole file when the
- * place is null; or it was written by a newer QuickDrawn.
+ * place is null; or it was written by a newer Quickdrawn.
  */
 export type ProjectReadingFailure = { reason: 'damagedProject'; place: string | null } | { reason: 'newerProject' };
 
