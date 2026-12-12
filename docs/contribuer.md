@@ -144,20 +144,26 @@ dans `besoins.md`).
 
 - Une branche par développement. La personne qui tient le projet regarde le résultat avant qu'il
   entre dans `main`.
-- Les messages de commit sont en français, sous la forme « [nature] Partie : ce qui change » (par
-  exemple « [moteur+ui] Étape des voies : disques jamais plus grands qu'aux autres étapes »). Ils ne
-  nomment pas l'outil qui a aidé à écrire le code : pas de ligne « Co-Authored-By » ou « Generated
-  with » ajoutée automatiquement.
-- La nature dit ce que le commit modifie, dans cet ordre quand il y en a plusieurs, reliées par
-  `+` :
-  - `moteur` : `src/engine/` ;
-  - `ui` : `src/ui/`, `src/i18n/`, `App.svelte`, `main.ts`, `index.html` ;
-  - `doc` : `docs/`, les README, `CLAUDE.md`, la licence, l'exemple `input/` et son export
-    `output/` ;
-  - `tests` : les `*.test.ts` ;
-  - `outils` : `tools/`, la CI, le `.gitignore`, la configuration de build et les dépendances.
+- Les messages de commit suivent [Conventional Commits](https://www.conventionalcommits.org/fr/) :
+  une première ligne « type(partie): description », par exemple « feat(lignes): commenter les points
+  et les lignes ». La description est en français, à l'infinitif, sans majuscule au début ni point
+  final ; la ligne fait 72 caractères au plus (50 si possible), les détails vont dans le corps. Les
+  messages ne nomment pas l'outil qui a aidé à écrire le code : pas de ligne « Co-Authored-By » ou
+  « Generated with » ajoutée automatiquement.
+- Le type dit l'intention du commit, un seul par commit :
+  - `feat` : une fonction nouvelle ou un changement visible ;
+  - `fix` : une correction ;
+  - `refactor` : du code réorganisé, sans changement visible ;
+  - `docs` : la documentation seule ;
+  - `test` : les tests seuls ;
+  - `ci` : `.github/` ;
+  - `chore` : le reste (`tools/`, le `.gitignore`, la configuration de build, les dépendances).
 
-  Les tests et la doc qui suivent un changement du code vont dans le même commit sans s'ajouter à
-  la nature.
+  Les tests et la doc qui suivent un changement du code vont dans le même commit, sans changer le
+  type. Deux intentions font deux commits.
+- La partie, facultative, en minuscules et sans espace, dit où porte le changement : une étape
+  (`ouverture`, `recadrage`, `détection`, `lignes`, `profils`, `voies`), `export`, `projet`,
+  `interface`, ou un document (`contribuer`, `readme`, `à-faire`…). Un `!` après la partie (ou le
+  type) signale une rupture : un format de fichier qui change sans rester lisible.
 - L'identité git (`user.name`, `user.email`) se règle dans le dépôt, sans `--global`. Pour ne pas
   publier son adresse, utiliser celle que GitHub fournit (`…@users.noreply.github.com`).
