@@ -1,0 +1,41 @@
+#!/bin/sh
+# Checks a commit message against docs/contribuer.md, « Git »: a first line « type(partie): description »
+# (Conventional Commits) of at most 72 characters, and no line that names the tool that helped write the code.
+# Enabled once per clone with: git config --local core.hooksPath tools/git-hooks
+# Tried by: sh tools/git-hooks/test-commit-msg.sh
+
+TYPE='(feat|fix|refactor|docs|test|ci|chore)'
+MAX_LENGTH=72
+
+# The message as git will record it: cut at the scissors line of "git commit -v", then cleaned by git itself.
+# Git strips the comment lines only when it opened an editor; it tells hooks it did not (git commit -m) with
+# GIT_EDITOR=:.
+strip=
+[ "$GIT_EDITOR" = : ] || strip=--strip-comments
+message=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace $strip)
+first_line=$(printf '%s\n' "$message" | sed -n '/./{p;q;}')
+
+case "$first_line" in
+  # Messages that git writes itself.
+  'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) ;;
+  *)
+    if ! printf '%s\n' "$first_line" | grep -q -E "^$TYPE(\([^()[:space:]]+\))?!?: [^ ]"; then
+      echo "commit-msg: the first line must read « type(partie): description »," >&2
+      echo "  types: $TYPE, partie optional. It reads:" >&2
+      echo "  $first_line" >&2
+      exit 1
+    fi
+    # Characters, not bytes: the continuation bytes of UTF-8 are not counted.
+    length=$(($(printf '%s' "$first_line" | LC_ALL=C tr -d '\200-\277' | wc -c)))
+    if [ "$length" -gt "$MAX_LENGTH" ]; then
+      echo "commit-msg: the first line has $length characters, more than $MAX_LENGTH:" >&2
+      echo "  $first_line" >&2
+      exit 1
+    fi
+    ;;
+esac
+# "Generated with" may follow symbols, as in "🤖 Generated with [Claude Code](...)", not words.
+if printf '%s\n' "$message" | grep -i -E '^co-authored-by:|^[^a-z]*generated with' >&2; then
+  echo "commit-msg: no « Co-Authored-By » or « Generated with » line (above)." >&2
+  exit 1
+fi

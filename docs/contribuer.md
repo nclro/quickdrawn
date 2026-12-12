@@ -165,5 +165,9 @@ dans `besoins.md`).
   (`ouverture`, `recadrage`, `détection`, `lignes`, `profils`, `voies`), `export`, `projet`,
   `interface`, ou un document (`contribuer`, `readme`, `à-faire`…). Un `!` après la partie (ou le
   type) signale une rupture : un format de fichier qui change sans rester lisible.
+- Le crochet `tools/git-hooks/commit-msg` refuse un message qui n'a pas cette forme, dont la première
+  ligne dépasse 72 caractères, ou qui a une ligne « Co-Authored-By » ou « Generated with ». Il
+  s'active une fois par clone : `git config --local core.hooksPath tools/git-hooks`. Après toute
+  modification du crochet, `sh tools/git-hooks/test-commit-msg.sh` l'essaie.
 - L'identité git (`user.name`, `user.email`) se règle dans le dépôt, sans `--global`. Pour ne pas
   publier son adresse, utiliser celle que GitHub fournit (`…@users.noreply.github.com`).
