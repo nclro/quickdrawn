@@ -130,10 +130,6 @@ dans `besoins.md`).
   club, ni celui de la salle, ni celui du constructeur du plan, ni l'adresse du dépôt du site, ni de
   vrais noms de voies ou d'ouvreurs. On écrit « le club », « le site du club », « le plan d'essai »,
   et des noms inventés dans les exemples (« Grand mur »).
-- **Avant chaque commit**, `git grep -i -E -f _exemples/mots-interdits.txt` ne doit rien trouver
-  dans le contenu des fichiers (ajouter `--untracked` pour ceux pas encore suivis), ni
-  `git ls-files --cached --others --exclude-standard | grep -i -E -f _exemples/mots-interdits.txt`
-  dans leurs noms. Cette liste des mots à ne jamais publier est elle-même hors git.
 - **Les fichiers propres à un poste ou à un outil personnel** restent hors de git. Le `.gitignore`
   publié exclut les plus courants (réglages d'IntelliJ IDEA, sauvegardes d'éditeur, consignes
   privées de Claude Code) ; chacun exclut les autres chez soi, dans `.git/info/exclude`.
