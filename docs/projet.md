@@ -287,9 +287,9 @@ comptée.
   prendre ; par-dessus le bout des traits, les relais sont des losanges gris.
 - **La taille des traits** : le site dessine avec des traits larges de 4,5 et espacés de 5,5, sur un
   plan où deux disques voisins sont à 52 pixels l'un de l'autre (l'écart habituel, la médiane).
-  Quickdrawn mesure cet écart sur le mur et en déduit l'échelle des traits ; ils sont un peu plus
-  fins que sur le site (3,5, avec le même liseré de 0,9 de chaque côté) et séparés par un léger vide
-  (2) : ils sont espacés de 7,3 à l'échelle du site.
+  Quickdrawn mesure cet écart sur le mur et en déduit l'échelle des traits ; ils sont aussi larges
+  que sur le site, avec le même liseré de 0,9 de chaque côté, mais séparés par un léger vide (2) :
+  ils sont espacés de 8,3 à l'échelle du site.
 - **La taille des disques** suit les proportions du site (un disque de rayon 19 pour un centre de
   12,5 et un numéro de 16), à l'échelle du mur, mais leur centre blanc n'a jamais plus à l'écran
   que le rayon des disques des autres étapes, 11 pixels : l'anneau des couleurs a alors un rayon

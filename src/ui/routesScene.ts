@@ -33,7 +33,7 @@ const ANCHOR_OPACITY = 1;
 const PATH_OPACITY = 0.8;
 /** The dark edge of the traits, see-through, and the traits, a little see-through, as on the site. */
 const EDGE_COLOUR = 'rgba(0, 0, 0, 0.55)';
-const TRAIT_OPACITY = 0.85;
+const TRAIT_OPACITY = 0.95;
 /** The routes other than the one chosen in the menu fade, while the menu is open. */
 const FADED_OPACITY = 0.25;
 /** A dash of a two-coloured route, or of a route of a top-rope line, is this many trait widths long. */

@@ -32,13 +32,13 @@ export interface RouteSizes extends DiscSizes {
   edgeWidth: number;
 }
 
-/** The colour of a trait: a little thinner than on the site, where it is 4.5 wide. */
-const TRAIT_WIDTH = 3.5;
+/** The colour of a trait, as wide as on the site. */
+const TRAIT_WIDTH = 4.5;
 /** The dark edge on each side of the colour of a trait, as on the site. */
 const TRAIT_EDGE = 0.9;
 /** A light gap between the edges of two traits side by side, where the plan shows: on the site, the edges overlap. */
 const TRAIT_GAP = 2;
-/** The sizes on a plan whose lines are SITE_LINE_SPACING apart: those of the site for the discs; the traits are thinner, and apart. */
+/** The sizes on a plan whose lines are SITE_LINE_SPACING apart: those of the site, but the traits are apart. */
 const SITE_SIZES: RouteSizes = {
   discRadius: 19,
   centreRadius: 12.5,

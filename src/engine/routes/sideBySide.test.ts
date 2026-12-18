@@ -52,7 +52,7 @@ describe('routes side by side', () => {
     expect(lineSpacing(discs)).toBe(104);
     const sizes = routeSizes(discs, null);
     expect(sizes.discRadius).toBe(38);
-    expect([sizes.traitWidth, sizes.edgeWidth, sizes.traitSpacing].map((size) => size.toFixed(1))).toEqual(['7.0', '10.6', '14.6']);
+    expect([sizes.traitWidth, sizes.edgeWidth, sizes.traitSpacing].map((size) => size.toFixed(1))).toEqual(['9.0', '12.6', '16.6']);
     expect(routeSizes(new Map([[1, { x: 0, y: 0 }]]), 26)).toMatchObject({ discRadius: 9.5 });
   });
 

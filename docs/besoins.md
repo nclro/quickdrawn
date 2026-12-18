@@ -191,7 +191,7 @@ une voie, on change la liste, puis on la charge de nouveau.
   d'une ligne sont plus larges que son disque (en zoomant), leurs départs se resserrent vers son
   centre, pour partir de sous le disque. L'extension du site devra faire de même. Les
   chevauchements des disques se vérifient à l'échelle du mur, aux proportions du site ;
-- **des traits un peu plus fins que sur le site, séparés par un léger vide**, là où le site fait se
+- **des traits aussi larges que sur le site, mais séparés par un léger vide**, là où le site fait se
   chevaucher leurs liserés : l'extension du site devra dessiner de même.
 
 **L'extension du site sera adaptée** pour lire l'export de Quickdrawn : c'est elle qui dessine les
