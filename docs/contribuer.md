@@ -20,8 +20,7 @@ Lire, dans cet ordre :
 
 ## Installer
 
-Node.js, dans la version indiquée par `.tool-versions` (avec asdf : `asdf plugin add nodejs`, puis
-`asdf install`), puis `npm install`.
+Comme indiqué dans `README.fr.md`, section « Installation ».
 
 TypeScript reste en version 6 (`~6.0.3` dans `package.json`) : `svelte-check`, qui vérifie le code,
 ne prend pas encore la version 7. Ne pas accepter une mise à jour qui la ferait monter.

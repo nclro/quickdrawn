@@ -35,7 +35,7 @@ Ce qui reste à faire est dans `a-faire.md`, les défauts constatés et pas enco
 | `index.html` | la page que le navigateur ouvre ; elle charge le code de `src/` |
 | `package.json`, `package-lock.json` | les outils utilisés (Vite, Svelte, TypeScript), leurs versions exactes et les commandes `npm run …` |
 | `vite.config.ts`, `tsconfig.json` | les réglages de Vite et de TypeScript (mode strict) ; Vite sert aussi les décodeurs que pdf.js charge pour les images JPEG 2000 et JBIG2, fréquentes dans les plans scannés |
-| `.tool-versions` | la version de Node.js, pour asdf |
+| `mise.toml` | la version de Node.js |
 | `.github/workflows/ci.yml` | ce que GitHub fait à chaque envoi : vérifier, construire et tester ; sur `main`, publier Quickdrawn sur GitHub Pages, à l'adresse `/quickdrawn/` que pdf.js doit connaître pour trouver ses décodeurs |
 
 | Dossier | Contenu |

@@ -23,7 +23,7 @@ Quickdrawn s'ouvre en ligne, à l'adresse <https://nclro.github.io/quickdrawn/>.
 le navigateur, sans rien envoyer sur internet.
 
 Pour le lancer sur votre ordinateur, il demande Node.js, dans la version indiquée par
-`.tool-versions` (avec asdf : `asdf plugin add nodejs`, puis `asdf install`).
+`mise.toml` (avec mise : `mise install`).
 
 ```sh
 npm install      # installe les outils, une seule fois

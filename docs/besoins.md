@@ -511,8 +511,8 @@ pour l'afficher dans la salle, ne sera pas fait.
   serveur ne fait tourner de code.
 - **Sur GitHub Pages, et en local** : Quickdrawn construit est publié sur GitHub Pages
   (`https://nclro.github.io/quickdrawn/`) à chaque envoi sur `main`, pas sur le site du club. Il se
-  lance aussi sur l'ordinateur, avec Node.js (installé avec asdf). Dans les deux cas, il tourne dans
-  le navigateur et n'envoie rien sur internet.
+  lance aussi sur l'ordinateur, avec Node.js. Dans les deux cas, il tourne dans le navigateur et
+  n'envoie rien sur internet.
 - **pdf.js**, le lecteur de PDF de Mozilla (licence Apache 2.0, compatible avec la GPL v3), chargé
   seulement à l'ouverture d'un PDF (environ 1 Mo).
 - **La détection écrite en TypeScript** : comparer l'image aux exemples et garder ce qui leur
